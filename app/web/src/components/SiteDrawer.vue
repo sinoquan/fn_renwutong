@@ -48,6 +48,12 @@ const submitting = ref(false)
 const showFullDesc = ref(false)
 const typeDefs = ref([])
 
+// WorkBuddy 保号站点：账号不从 NAS 手填 Cookie，而是读 wb2api 目录，让用户勾选导入
+const isWorkbuddy = computed(() => site.value.id === 'workbuddy')
+const wbAccounts = ref([])      // 后端 /api/workbuddy/accounts 返回的账号列表
+const wbChecked = ref([])       // 勾选的账号 uid 集合
+const wbLoading = ref(false)
+
 // 站点声明的任务与"已添加"的 key 都来自 /api/sites（后端算好下发）。
 const specs = computed(() => site.value.tasks || [])
 const addedKeys = computed(() => site.value.taskKeys || [])
@@ -130,6 +136,26 @@ function initPicks() {
   })
 }
 
+// 拉 WorkBuddy 账号列表
+async function loadWbAccounts() {
+  wbLoading.value = true
+  try {
+    const d = await api.workbuddyAccounts()
+    wbAccounts.value = d.accounts || []
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    wbLoading.value = false
+  }
+}
+
+// 勾选/取消勾选某个 WorkBuddy 账号
+function toggleWbAccount(uid, on) {
+  wbChecked.value = on
+    ? [...new Set([...wbChecked.value, uid])]
+    : wbChecked.value.filter(u => u !== uid)
+}
+
 async function loadPrefilled() {
   loadingSite.value = true
   try {
@@ -155,6 +181,7 @@ onMounted(async () => {
   if (!props.site && props.prefillSiteId) await loadPrefilled()
   typeDefs.value = await api.taskTypes()
   initPicks()
+  if (isWorkbuddy.value) await loadWbAccounts()
   if (!multiTask.value) {
     const td = typeDef(specs.value[0] ? specs.value[0].type : '')
     if (td) {
@@ -206,8 +233,12 @@ const exists = computed(() => !!site.value.hasTask)
 const showSimSwitch = computed(() => !multiTask.value && isPT.value && !hasLoginTask.value)
 
 function submit() {
-  const missing = (site.value.fields || []).filter(f => f.required && !String(values.value[f.key] || '').trim())
-  if (missing.length) { toast(`请填写「${missing[0].label}」`); return }
+  if (isWorkbuddy.value) {
+    if (!wbChecked.value.length) { toast('请至少勾选一个账号'); return }
+  } else {
+    const missing = (site.value.fields || []).filter(f => f.required && !String(values.value[f.key] || '').trim())
+    if (missing.length) { toast(`请填写「${missing[0].label}」`); return }
+  }
   if (multiTask.value && !selectedKeys.value.length) { toast('请至少勾选一个任务'); return }
   doSubmit()
 }
@@ -215,6 +246,24 @@ function submit() {
 async function doSubmit() {
   submitting.value = true
   try {
+    // WorkBuddy 站点：对每个勾选的账号各建一条 checkin 任务
+    if (isWorkbuddy.value) {
+      const picked = wbAccounts.value.filter(a => wbChecked.value.includes(a.uid))
+      for (const a of picked) {
+        await api.createTask({
+          siteId: site.value.id,
+          // 账号名直接用后端下发的 nickname，用户在列表里已经能看到谁是谁
+          name: a.nickname || a.uid,
+          fields: { uid: a.uid },
+          simulateLogin: false
+        })
+      }
+      toast(`已添加 ${picked.length} 个账号`)
+      emit('saved')
+      emit('go', 'tasks')
+      return
+    }
+
     const payload = {
       siteId: site.value.id,
       name: taskName.value.trim() || site.value.name,
@@ -305,16 +354,40 @@ async function doSubmit() {
 
           <div class="drawer-block">
             <div class="drawer-block-title">① 账号凭据</div>
-            <div v-for="f in site.fields" :key="f.key" class="field">
-              <label>{{ f.label }}<span v-if="f.required" style="color:var(--bad)"> *</span></label>
-              <textarea v-if="f.type === 'textarea'" class="textarea" v-model="values[f.key]" :placeholder="f.placeholder"></textarea>
-              <select v-else-if="f.type === 'select'" class="select" v-model="values[f.key]">
-                <option value="">请选择</option>
-                <option v-for="o in (f.options || [])" :key="o" :value="o">{{ o }}</option>
-              </select>
-              <input v-else class="input" v-model="values[f.key]" :placeholder="f.placeholder || ''" />
-              <div v-if="f.help" class="help">{{ f.help }}</div>
-            </div>
+
+            <!-- WorkBuddy 保号站点：账号来自 NAS，展示列表让用户勾选导入，不手填 uid -->
+            <template v-if="isWorkbuddy">
+              <div v-if="wbLoading" class="empty" style="padding:20px">加载账号中…</div>
+              <div v-else-if="!wbAccounts.length" class="empty" style="padding:20px">没有可用账号</div>
+              <div v-else class="task-pick">
+                <div v-for="a in wbAccounts" :key="a.uid" class="pick-card"
+                     :class="{ 'is-on': wbChecked.includes(a.uid) }">
+                  <label class="pick-row">
+                    <input type="checkbox" class="pick-box"
+                           :checked="wbChecked.includes(a.uid)"
+                           @change="(e) => toggleWbAccount(a.uid, e.target.checked)" />
+                    <div class="pick-main">
+                      <div class="pick-name">{{ a.nickname || '未命名' }}</div>
+                      <div class="pick-desc">{{ a.uid }}</div>
+                    </div>
+                    <span v-if="a.enterpriseId" class="pick-tag">无签到</span>
+                  </label>
+                </div>
+              </div>
+            </template>
+
+            <template v-else>
+              <div v-for="f in site.fields" :key="f.key" class="field">
+                <label>{{ f.label }}<span v-if="f.required" style="color:var(--bad)"> *</span></label>
+                <textarea v-if="f.type === 'textarea'" class="textarea" v-model="values[f.key]" :placeholder="f.placeholder"></textarea>
+                <select v-else-if="f.type === 'select'" class="select" v-model="values[f.key]">
+                  <option value="">请选择</option>
+                  <option v-for="o in (f.options || [])" :key="o" :value="o">{{ o }}</option>
+                </select>
+                <input v-else class="input" v-model="values[f.key]" :placeholder="f.placeholder || ''" />
+                <div v-if="f.help" class="help">{{ f.help }}</div>
+              </div>
+            </template>
           </div>
 
           <!-- 多任务站点：勾选要跑哪几个，每条单独配次数与时段 -->
@@ -369,7 +442,7 @@ async function doSubmit() {
           <div class="drawer-block">
             <div class="drawer-block-title">{{ multiTask ? '③ 账号与网络' : '② 执行时段与次数' }}</div>
 
-            <div class="field">
+            <div v-if="!isWorkbuddy" class="field">
               <label>账号名</label>
               <input class="input" v-model="taskName" placeholder="便于区分多个账号，例如：主号 / 小号" />
               <div class="help">同一站点可以有多个账号，这个名字只用于你自己区分。</div>
@@ -423,7 +496,7 @@ async function doSubmit() {
       <div class="drawer-foot">
         <button class="btn" @click="emit('close')">取消</button>
         <button class="btn primary" :disabled="submitting || loadingSite" @click="submit">
-          {{ submitting ? '添加中…' : (multiTask ? (selectedKeys.length > 1 ? `添加 ${selectedKeys.length} 个任务` : '添加任务') : (exists ? '再添加一个账号' : '添加任务')) }}
+          {{ submitting ? '添加中…' : (isWorkbuddy ? (wbChecked.length ? `添加 ${wbChecked.length} 个账号` : '添加账号') : (multiTask ? (selectedKeys.length > 1 ? `添加 ${selectedKeys.length} 个任务` : '添加任务') : (exists ? '再添加一个账号' : '添加任务'))) }}
         </button>
       </div>
     </div>

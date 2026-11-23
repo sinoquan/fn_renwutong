@@ -31,6 +31,8 @@ export const api = {
   taskTypes: () => taskTypes(),
   taskDetail: (id) => req('GET', `/api/tasks/${id}/detail`),
   createTask: (payload) => req('POST', '/api/tasks', payload),
+  // WorkBuddy 保号站点的账号来自 NAS 上的 wb2api 目录，前端拉列表让用户勾选导入
+  workbuddyAccounts: () => req('GET', '/api/workbuddy/accounts'),
   patchTask: (id, payload) => req('PATCH', `/api/tasks/${id}`, payload),
   deleteTask: (id) => req('DELETE', `/api/tasks/${id}`),
   runNow: (id) => req('POST', `/api/tasks/${id}/run`),
