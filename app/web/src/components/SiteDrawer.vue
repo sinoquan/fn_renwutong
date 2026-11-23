@@ -420,7 +420,9 @@ async function doSubmit() {
                   <option value="">请选择</option>
                   <option v-for="o in (f.options || [])" :key="o" :value="o">{{ o }}</option>
                 </select>
-                <input v-else class="input" v-model="values[f.key]" :placeholder="f.placeholder || ''" />
+                <!-- type 之前没绑定，声明成 password 的字段（cookie、站点密码）一直明文显示 -->
+                <input v-else class="input" :type="f.type === 'password' ? 'password' : 'text'"
+                       v-model="values[f.key]" :placeholder="f.placeholder || ''" autocomplete="off" />
                 <div v-if="f.help" class="help">{{ f.help }}</div>
               </div>
             </template>
