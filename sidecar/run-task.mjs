@@ -12,6 +12,7 @@
 //   - **脚本永远不判成功**：判定权在 Go 主程序的 `judgeAll`（脚本 API 规格 §0）。
 
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,6 +26,32 @@ import { loadManifest, verifyAll, verifyScript } from './src/whitelist.mjs';
 const SIDECAR_ROOT = path.dirname(fileURLToPath(import.meta.url));
 const EXIT = { ok: 0, taskFailed: 1, usage: 2, env: 3, internal: 4 };
 const DEFAULT_TIMEOUT_MS = 45_000;
+
+/**
+ * 解析本次要用的 Chromium 可执行文件，按优先级返回**第一个存在**的路径：
+ *   1. CLI 显式 `--chromium`（调试用，最高优先）；
+ *   2. `SIDECAR_CHROMIUM` 环境变量；
+ *   3. **包内自带的 headless shell**（`<sidecar root>/chromium/chrome-headless-shell`，
+ *      由发版流程下载并随应用分发 —— "换机器也有浏览器"的关键，不再依赖系统装没装）；
+ *   4. 系统 `/usr/bin/chromium`（兜底，兼容旧的"复用系统浏览器"部署）。
+ *
+ * 为什么不在这里报"找不到"：返回空串，让 Launcher 的 available() 走既有的
+ * browser_missing 分支统一报错（文案带所有候选路径，排障一步到位）。
+ */
+export function resolveChromium(env = process.env, cliArg = '') {
+  const bundled = path.join(SIDECAR_ROOT, 'chromium', 'chrome-headless-shell');
+  const candidates = [];
+  if (cliArg) candidates.push(cliArg);
+  if (env.SIDECAR_CHROMIUM) candidates.push(env.SIDECAR_CHROMIUM);
+  candidates.push(bundled);
+  candidates.push(DEFAULT_CHROMIUM);
+  for (const p of candidates) {
+    if (p && existsSync(p)) return p;
+  }
+  // 一个都没找到：返回 bundled（最可能被装进包的那个），让报错文案指向它，
+  // 而不是"第一个非空的候选值"（那可能是 CLI/环境变量里指向的一个不存在的 ghost）。
+  return bundled;
+}
 
 /** 脚本可以用的 reason（契约 §4 的封闭集合）。不在其中的一律降级成 script_step_failed。 */
 // ⚠️ **这不是安全边界，是协作规范。**
@@ -397,7 +424,7 @@ async function main() {
 
   // ---------- 环境自检 ----------
   const launcher = new Launcher({
-    executablePath: args.chromium || process.env.SIDECAR_CHROMIUM || DEFAULT_CHROMIUM,
+    executablePath: resolveChromium(process.env, args.chromium),
     idleMs: args.idle === undefined ? 60_000 : Number(args.idle),
     // 显式 --home 才覆盖；否则 launcher 自己 mkdtemp 一个可写的（绝不继承 sudo 传下来的 HOME）
     homeDir: args.home || '',

@@ -38,7 +38,9 @@ async function loadChromium() {
   return chromiumModule;
 }
 
-/** 系统 Chromium 的默认路径（NAS 实测 /usr/bin/chromium，155.0.8059.79）。 */
+/** 系统 Chromium 的兜底路径（NAS 实测 /usr/bin/chromium，155.0.8059.79）。
+ * 注意：优先级的完整顺序在 run-task.mjs 的 resolveChromium() 里 ——
+ * CLI --chromium > SIDECAR_CHROMIUM > 包内 chromium/chrome-headless-shell > 本路径。 */
 export const DEFAULT_CHROMIUM = '/usr/bin/chromium';
 
 /** 自建 HOME 的前缀（见 #ensureHome 的注释：绝不信任继承来的 HOME）。 */
