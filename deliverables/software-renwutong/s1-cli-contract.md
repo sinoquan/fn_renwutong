@@ -262,6 +262,7 @@ node run-task.mjs --verify               # 只校验白名单与 hash，不起�
 - **除 `result.cookies` 之外的任何位置**，贴到公开 issue 都不应泄露可用凭据 —— 这是脱敏自查的范围。
 - **`result.cookies` 是交付物，不脱敏**（S2 要用它回灌 `cookiejar`），因此它**不得**出现在 stderr、日志、截图、issue、测试夹具里。也就是说，"整份 NDJSON 可公开"要理解成"**除 `cookies` 外可公开**"，否则会有人按旧口径把 `cookies` 判成漏洞。
 - S2 侧对应义务：拿到 `cookies` 后只能**进内存 + Keyring 重新加密落库**，不得原样写入 `runs.detail`。
+- **落盘/提交层面**：`*.ndjson` 必须被版本控制排除（例：`.gitignore`）。硬理由不是"防误提交"，而是 —— **`result` 行里带 `result.cookies` 原文，而 cookies 按设计不脱敏**；文件一进库，上面那条"不得原样写入"就自动失效。**脱敏规则必须同时落在"输出"和"留存"两处，只写前者等于没写。**
 
 ---
 

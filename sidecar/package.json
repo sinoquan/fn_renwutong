@@ -8,11 +8,13 @@
     "node": ">=20"
   },
   "scripts": {
+    "pretest": "node tools/reason-diff.mjs",
     "test": "node --test",
     "verify": "node run-task.mjs --verify",
     "probe": "node src/probe.mjs",
     "cleanup-check": "node tools/exit-cleanup.mjs",
-    "t5": "node tools/t5-bench.mjs"
+    "t5": "node tools/t5-bench.mjs",
+    "reason-diff": "node tools/reason-diff.mjs"
   },
   "dependencies": {
     "playwright-core": "1.65.1"

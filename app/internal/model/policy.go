@@ -46,6 +46,11 @@ var timeoutPolicy = RunPolicy{Retryable: true, CountFailure: true, Notify: true,
 // reasonPolicies 错误码 → 策略，**只放当前真的有生产者的码**。
 // 新增错误码只在这里加一行，调度器一行都不用改。
 //
+// **刻意不登记**的真失败码（走 `defaultRunPolicy`：可重试 / 计失败 / 推送）：
+// `browser_crashed` / `browser_timeout` / `browser_session_lost` / `browser_step_failed` /
+// `browser_busy`。它们是真失败，默认策略就是对的 —— 不是漏登记。
+// 所以"producedReasons 有 11 个、策略表只有几行"是正常的，别照着 producedReasons 补表。
+//
 // 判据"有没有生产者"是可以被测试的：`ActiveReasonCodes()` 就是这张表的键，
 // `internal/browser/policy_inventory_test.go` 里有一条测试把它与"仓库里实际能产出的
 // reason 集合"对齐 —— 谁往这里加了个没人产生的码，那条测试会红。
@@ -71,6 +76,15 @@ var reasonPolicies = map[string]RunPolicy{
 	// 跨语言新增的码 Go 侧不会编译报错，只会静默降级 —— 所以必须在这里显式登记。
 	"browser_home_unwritable": envPolicy,
 	"playwright_missing":      envPolicy,
+
+	// ---- sidecar（Node）侧会产出的另外三个码 ----
+	// 它们由 sidecar/src/run-task.mjs 的 SCRIPT_FAIL_REASONS / FAILURE_KINDS 产出，
+	// S2 映射成 RunResult.Reason 后必须能在这里查到，否则会落到"保守默认"
+	// （重试三次 + 计失败日 + 三天后自动停用），而契约 §4 对它们的处置是不同的。
+	// 这条是 `sidecar/tools/reason-diff.mjs` 扫出来的，不是人记得的。
+	"host_not_allowed": RunPolicy{Notify: true},                     // 配置写错：不重试、不计失败、**推送**
+	"captcha_required": RunPolicy{CountFailure: true},               // 站点类（对应 manual）：不重试、不推送
+	"internal_error":   RunPolicy{CountFailure: true, Notify: true}, // 程序错：不重试、计失败、推送
 }
 
 // plannedReasons 是**当前还没有任何生产者**、等 S2 接 sidecar 才会产生的错误码。

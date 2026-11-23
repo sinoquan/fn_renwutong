@@ -110,15 +110,34 @@ PSS 峰值                  409MB（比 P0 的 461MB 还低）
 
 **判定门槛**：S1 若在系统 Chromium 上连续 3 次跑通且无 API 报错 → 定稿复用；否则切自带。
 
-### 2.3 通信协议：**HTTP on 127.0.0.1 + Bearer token + SSE 回传进度**（推荐）
+### 2.3 通信协议：**stdio（每次 spawn CLI）——S2 定稿；HTTP+SSE 退为 S3+ 可选**
+
+> 🔓 **本节经 team-lead 批准解冻并修订（S1 结束后）**。原设计是"常驻 HTTP + Bearer token + SSE"，但 S1 实际交付的是 CLI（`run-task.mjs --task -`，stdin 进 / NDJSON 出）。**S2 定稿为 stdio**，理由与"不要把已验证的东西重新变成未验证的"一致：常驻方案要在主程序里再实现一遍进程组回收、端口、token、并发闸 —— 那三样恰好是 S1 花两轮才验干净的（`kill(-pgid)` 打不到 renderer、HOME 不可写、CLI 退出不清理）。改用 stdio 后，**"进程随 run 结束"本身就是最可靠的回收**。
+
+**S2 的传输契约（定稿）**：`spawn(node, run-task.mjs, --task -)` → 请求体从 **stdin** 传 → 结果走 **stdout 的 NDJSON** → 日志走 stderr。节点结构与 `s1-cli-contract.md` §2 **完全相同**（`start`/`step`/`log`/`result`/`error`），所以将来换成常驻方案时，行结构不用改。
+
+**stdio 特有的三条约束（常驻方案没有的，必须显式写死）**：
+
+| # | 约束 | 不做的后果 |
+|---|---|---|
+| 1 | **并发上限 `maxConcurrentSidecar = 2`，**超出**排队**（不是拒绝） | 调度器同时放 10 个到点 = 10 个 Chromium ≈ 4 GB。每个 run 只有 ~2 s，排队比报错体验好；排队由任务总超时（120 s）自然兜底 |
+| 2 | **kill 子进程必须杀整个进程组**（`syscall.Kill(-pid, SIGKILL)`），不能只 kill 直接子进程 | 主程序 `kill -9` 子进程时，子进程里的 `process.on('exit')` **不会执行** → Chromium 留下来 |
+| 3 | **回退触发条件（与 S4 同构）**：单日浏览器任务 > 200 次，或平均排队 > 60 s，才做常驻 | 没有量化触发条件，"要不要改常驻"会变成偏好之争 |
+
+**为什么原设计列出的三个优点不成立（诚实记录）**：
+- "省一次进程启动"→ 实测冷启动 1.8–2.0 s（含浏览器），40 任务/日累计多 ~2 分钟，调度窗口 30 分钟；
+- "复用浏览器 context"→ 省 ~150 ms，对 2 s 的任务是 7%，不值得为它重建回收逻辑；
+- "curl 可调试"→ `echo '{…}' | node run-task.mjs --task -` 同样可手打。
+
+
 
 | 方案 | 评价 |
 |---|---|
 | **HTTP + token + SSE**（推荐） | ① 只绑 `127.0.0.1`，不对外；② token 每次启动随机生成、由主程序写进 sidecar 的 env（不经命令行，避免 `ps` 泄露）；③ 进度用 SSE 流式回传，主程序边读边喂给现有 `sites.WithProgress`，`/api/live` 的 `step` **零改动**就能看到 sidecar 的步骤；④ 排查时可 `curl` 手打，运维友好。 |
 | Unix socket | 更"内网"，但 Go 侧要自定义 `DialContext`、要处理权限位；调试要 `socat`。**收益是"不占端口"，而我们只绑回环，这个收益等于零。** |
-| 主程序 ↔ sidecar 用 stdin/stdout（子进程管道） | 最省事也最脆：sidecar 崩溃/重启、日志混流、背压全要自己处理。不选。 |
+| **stdin/stdout（子进程管道）** | **S2 定稿**（见上方）。原先担心"崩溃/日志混流/背压要自己处理"，但 S1 的 CLI 已经把这三点都解决了：崩溃 = 非零退出码 + 无终态行；日志本就分流（stderr）；背压 = 单行 512 KB 上限 + 逐行读。 |
 
-**协议草案**（不是代码，是契约）：
+**S3+ 可选方案的协议草案**（当前 S2 **不实现**，留档以免将来重设计）：
 
 ```
 POST /run
@@ -138,7 +157,7 @@ GET  /health  → {"ok":true,"playwright":"1.5x","chromium":"155.0.8059.79","run
 POST /cancel  { "runId":"…" }        # 主程序超时/用户停止时调用
 ```
 
-**并发怎么限、超时怎么传**：并发由 sidecar 自己用信号量控制（`limit`），超时由请求体 `timeoutMs` 逐次传（不读配置文件，避免两处真相）；主程序侧再套一层 `context.WithTimeout`，谁先到谁先断。**进度**走 SSE 而不是轮询 —— 轮询会让"步骤名"跳步，而执行控制台的体验恰恰依赖逐步出现。
+**并发与超时（stdio 版）**：并发由**主程序**用信号量限（`maxConcurrentSidecar=2`，见上表约束 1）；超时由主程序 `context.WithTimeout` 控，到点 `kill(-pid)`。**进度**来自 stdout 的 `step` 行（不是轮询）—— 逐行读天然"逐步出现"，执行控制台的体验不变。
 
 ### 2.4 脚本来源：**只允许规则库来源**（强烈推荐，且要加机制）
 
@@ -182,20 +201,22 @@ sequenceDiagram
     Sch->>Key: Decrypt(taskID, field) → 明文 vars
     Sch->>Eng: RunTask(ctx, taskKey, vars)
     Eng->>Eng: 规则声明 scripts: → 走 sidecar 分支
-    Eng->>SC: POST /run (SSE, token, script@ver, vars, allowedHosts, timeoutMs)
+    Eng->>SC: spawn(node, run-task.mjs, --task -)  +  stdin 写 task.json
     SC->>SC: 校验 script 在白名单内 + hash 匹配
     SC->>Br: launch(executablePath=/usr/bin/chromium, env=HOME…)
     loop 脚本每一步
         Br-->>SC: 页面状态
-        SC-->>Eng: event: step {"name":…}
+        SC-->>Eng: stdout NDJSON: {"type":"step","name":…}
         Eng-->>Sch: ReportProgress(ctx, name) → /api/live 的 step
     end
-    SC-->>Eng: event: result {status,url,html,cookies,data}
+    SC-->>Eng: stdout NDJSON: {"type":"result",status,url,html,cookies,data}
     Eng->>Eng: 用现有 check 判定（judgeAll）
     Eng-->>Sch: RunResult{status,message,detail,data,envBlocked}
     Sch->>DB: InsertRun / InsertRunResults
     Sch->>Sch: 通知 / 重试 / 自动暂停（沿用现有策略）
 ```
+
+> 传输已定稿为 **stdio**（见 §2.3）：`resps` 从 stdout 的 NDJSON 逐行读出来，`step` 行喂 `ReportProgress`，终态行转成 `RunResult`。**行结构与将来 SSE 版本完全一致**，所以这不是"临时方案"。
 
 **"判定必须复用现有 check 语义"的落地方式**：sidecar 返回的 `html` 直接当 `stepResp.Body` 参与 `judgeAll`（和 P0 的浏览器步骤完全同一条路径）；`cookies` 回灌本次 `cookiejar`；`data` **只作为 `result[]` 抽取的补充来源，不参与成功判定**。也就是说：**sidecar 返回任何字段都不构成"成功"**，只有 `check.success/already/notLogin` 命中才算。
 
@@ -323,7 +344,7 @@ return defaultRunPolicy
 | **目标** | 从"能跑"变成"产品里能跑"：调度、凭据、进度、判定、落库、通知全通 |
 | **做** | 规则层新增 `scripts:`（与 `steps:` 互斥）；`RuleSite` 加 sidecar 分支（**复用 `RunResult` 与 `judgeAll`**）；凭据解密后随请求传；SSE 进度接进 `ReportProgress` → `/api/live`；失败分类映射（§3.2，复用 `EnvBlocked`）；sidecar 进程管理（主程序拉起/健康检查/崩溃重启/退出清理）；`/api/overview` 增加 `sidecar{available,version,limit}`；设置页开关（默认关）；`rules` 同步时校验脚本 hash |
 | **不做** | 不做 S3 的动作库扩充、不做多站点脚本、不做用户脚本上传 |
-| **验收** | ① 一条 `scripts:` 规则从"我的任务→立即执行"跑通，控制台能看到 sidecar 的分步进度；② 判定仍由现有 `check` 决定（把脚本返回的 html 改成"已签到"文案 → 状态变 `already`，证明判定没被 sidecar 篡权）；③ 杀掉 sidecar 进程 → 任务 `failed` + `EnvBlocked=true` + **不重试、不自动停用、不推送**；④ **551 条纯 HTTP 规则零回归**（解析数、warning 数、耗时±5%）；⑤ 40 条 task 同时到点：全部在 120 s 内消化完，无 OOM |
+| **验收** | ① 一条 `scripts:` 规则从"我的任务→立即执行"跑通，控制台能看到 sidecar 的分步进度；② 判定仍由现有 `check` 决定（把脚本返回的 html 改成"已签到"文案 → 状态变 `already`，证明判定没被 sidecar 篡权）；③ 杀掉 sidecar 进程 → 任务 `failed` + `EnvBlocked=true` + **不重试、不自动停用、不推送**；④ **551 条纯 HTTP 规则零回归**（解析数、warning 数、耗时±5%）；⑤ 40 条 task 同时到点：全部在 120 s 内消化完，无 OOM；⑥ **`reason-diff` 为空且 `UNPARSED` 计数为 0**（跨语言错误码不会编译报错，只能靠机械比对；`A-B` 非空意味着 sidecar 产出的码 Go 不认识 → 静默降级成重试 + 三天停用） |
 | **进程管理验收（三条，别只写"由主程序拉起"）** | ① **必须给进程组**：sidecar 以 `Setpgid` 启动，退出时 `kill(-pgid)`；验证：`kill -9` 主程序 → 5 s 内 `pgrep -f sidecar` 为 0（P0 踩过这个坑）；② **启动先探再起**：主程序启动时先查 sidecar 是否已在跑（上次异常退出留下的），在跑就复用、不在才拉起。**探活不能只看端口通不通** —— 端口可能被别的进程占着，会误判成"已就绪"；必须打 `GET /health` 并校验返回里的 `pid`/`startedAt`。验证：连续重启主程序 3 次，sidecar 进程数始终为 1、不出现端口冲突；③ **stdout/stderr 接进主程序日志**：验证：故意让 sidecar 打印到 stderr → 主程序日志里能看到（P0 教训是"Chromium 的错误全在 stderr，不接就等于瞎"，sidecar 同理）。 |
 | **工时拆** | 协议对接 2 + 规则层与判定接入 1.5 + 进程管理 1.5 + 失败分类/状态映射 1 + 设置页与 overview 0.5 |
 

@@ -42,10 +42,10 @@ const DEFAULT_TIMEOUT_MS = 45_000;
 // 刻意不给：task_invalid（那是"没跑"，脚本在 launch 之后没资格这么报）、
 // sidecar_timeout（超时由引擎的整轮 deadline 判，脚本自己"等待超时"属于脚本步骤失败）、
 // internal_error（内部错误是引擎的语义，脚本不该替引擎背锅）。
-const SCRIPT_FAIL_REASONS = new Set(['script_step_failed', 'host_not_allowed', 'captcha_required']);
+export const SCRIPT_FAIL_REASONS = new Set(['script_step_failed', 'host_not_allowed', 'captcha_required']);
 
 /** 脚本可以用的 kind（契约 §2.1.1 的封闭枚举）。自造字符串一律降级成 unclassified。 */
-const SCRIPT_FAIL_KINDS = new Set([
+export const SCRIPT_FAIL_KINDS = new Set([
   'nav_timeout',
   'selector_timeout',
   'cert_error',
@@ -272,6 +272,10 @@ async function main() {
     }
     // 架构师要求：标明本次只做了静态扫描，完整 AST 级检查在发版流程（ESLint）里跑
     logStderr('本次 --verify 只做了零依赖静态扫描；完整检查（ESLint AST 级）在发版流程里跑');
+    // 把"我认识哪些 reason / kind"打出来：让 tools/reason-diff.mjs 将来可以退化成
+    // "读两份清单做差集"，而不是靠正则扫源码。
+    logStderr(`reasons: ${[...SCRIPT_FAIL_REASONS].sort().join(' ')}`);
+    logStderr(`kinds: ${[...SCRIPT_FAIL_KINDS].sort().join(' ')}`);
     return res.ok ? EXIT.ok : EXIT.usage;
   }
 

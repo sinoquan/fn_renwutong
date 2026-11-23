@@ -70,9 +70,14 @@ func TestPolicyEnvBlockedOverridesUnknownReason(t *testing.T) {
 	}
 }
 
-// 防回归：具体码优先于 envBlocked。`script_invalid` 是"部署问题"（会带 EnvBlocked），
-// 但它**必须**保留"要推送"—— 否则我们脚本写错了没人知道，会一直坏着。
-// 这条测试挡的是"为了兜住未知环境码，把 envBlocked 又改回优先级最高"。
+// 防回归：具体码优先于 envBlocked。
+//
+// **防御性**：`script_invalid` 按契约 §4.0 **不带** EnvBlocked（它是"我们发布了坏脚本"，
+// 用户改不了，只能等发版；而 EnvBlocked 的语义是"这台机器缺东西、用户装/开就能好"，
+// 两者混在一个标志里会把标志废掉）。
+// 但即使将来有人为了"让它不重试"而给它带上 EnvBlocked，**通知也不能丢** ——
+// 否则我们脚本写错了没人知道，会一直坏着。
+// 这条测试同时挡住两个方向的改动：把 envBlocked 改回优先级最高、或给脚本类码擅自加 EnvBlocked。
 func TestPolicyReasonWinsOverEnvBlocked(t *testing.T) {
 	for _, reason := range []string{"script_invalid", "script_step_failed"} {
 		p := PolicyOf(reason, true)
