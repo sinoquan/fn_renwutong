@@ -278,3 +278,86 @@ func TestCheckinFreshTokenNoRefresh(t *testing.T) {
 		t.Fatalf("未过期不该 refresh，实际 %d 次", *refreshCalls)
 	}
 }
+
+// ---- 一账号一任务（决策 1）----
+
+// RunTask 必须用 p["uid"] 定位单个账号，缺 uid 报 workbuddy_no_account（不是批量跑）。
+func TestRunTaskRequiresUID(t *testing.T) {
+	srv, _, _ := newWBServer(t)
+	dir := t.TempDir()
+	writeAuthFixture(t, dir, "uid-success", "", "", time.Now().Add(24*time.Hour).Unix())
+	site := newWorkbuddyTestSite(dir, srv.URL)
+
+	r, err := site.RunTask(context.Background(), wbTaskCheckin, map[string]string{})
+	if err != nil {
+		t.Fatalf("RunTask 出错: %v", err)
+	}
+	if r.Status != model.StatusFailed || r.Reason != "workbuddy_no_account" {
+		t.Fatalf("缺 uid 应报 workbuddy_no_account，实际 %q / %q", r.Status, r.Reason)
+	}
+}
+
+// RunTask 指定 uid 只签那一个账号。
+func TestRunTaskSingleAccount(t *testing.T) {
+	srv, billingCalls, _ := newWBServer(t)
+	dir := t.TempDir()
+	writeAuthFixture(t, dir, "uid-success", "", "", time.Now().Add(24*time.Hour).Unix())
+	writeAuthFixture(t, dir, "uid-already", "", "", time.Now().Add(24*time.Hour).Unix())
+	site := newWorkbuddyTestSite(dir, srv.URL)
+
+	r, err := site.RunTask(context.Background(), wbTaskCheckin, map[string]string{"uid": "uid-success"})
+	if err != nil {
+		t.Fatalf("RunTask 出错: %v", err)
+	}
+	if r.Status != model.StatusSuccess {
+		t.Fatalf("指定 uid-success 应签到成功，实际 %v", r.Status)
+	}
+	if *billingCalls != 1 {
+		t.Fatalf("只该签到 1 个账号，实际 %d 次", *billingCalls)
+	}
+}
+
+// Fields 必须声明 uid 身份字段（AccountFP 据此判重，一账号一任务）。
+func TestFieldsDeclaresUID(t *testing.T) {
+	site := &workbuddySite{}
+	fields := site.Fields()
+	if len(fields) != 1 || fields[0].Key != "uid" || !fields[0].Required {
+		t.Fatalf("Fields 应声明必填的 uid 字段，实际 %+v", fields)
+	}
+}
+
+// TaskSpecs 只含 checkin（决策 2：保活删掉）。
+func TestTaskSpecsOnlyCheckin(t *testing.T) {
+	site := &workbuddySite{}
+	specs := site.TaskSpecs()
+	if len(specs) != 1 || specs[0].Key != "checkin" {
+		t.Fatalf("TaskSpecs 应只剩 checkin，实际 %+v", specs)
+	}
+	if site.HasTask("keepalive") {
+		t.Fatal("keepalive 任务已删，HasTask 不该再认它")
+	}
+}
+
+// ListAccounts 只回 uid/nickname/enterpriseId，绝不带 token。
+func TestListAccountsNoToken(t *testing.T) {
+	dir := t.TempDir()
+	writeAuthFixture(t, dir, "uid-a", "甲", "", time.Now().Add(24*time.Hour).Unix())
+	writeAuthFixture(t, dir, "uid-b", "乙", "ent-1", time.Now().Add(24*time.Hour).Unix())
+	site := &workbuddySite{authsDir: dir}
+
+	accounts, err := site.ListAccounts()
+	if err != nil {
+		t.Fatalf("ListAccounts 出错: %v", err)
+	}
+	if len(accounts) != 2 {
+		t.Fatalf("应返回 2 个账号，实际 %d", len(accounts))
+	}
+	// 序列化后绝不能出现 token 明文
+	b, _ := json.Marshal(accounts)
+	if strings.Contains(string(b), "at-uid") || strings.Contains(string(b), "rt-uid") {
+		t.Fatalf("ListAccounts 泄了 token：%s", string(b))
+	}
+	if accounts[0].UID != "uid-a" || accounts[0].Nickname != "甲" {
+		t.Fatalf("账号字段错：%+v", accounts[0])
+	}
+}

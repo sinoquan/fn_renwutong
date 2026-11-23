@@ -111,8 +111,8 @@ func (w *workbuddySite) Info() model.SiteInfo {
 		Aliases:      []string{"workbuddy", "wb", "保号"},
 		Category:     model.CatAI,
 		Icon:         "ai",
-		Summary:      "WorkBuddy 账号签到与 token 保活",
-		Description:  "复用本机 wb2api 的账号文件，对每个 WorkBuddy 账号做「每日签到 + token 保活」。凭证来自本地 auths 目录，不落库、不进日志；token 刷新后原子写回原文件，与 wb2api 兼容。",
+		Summary:      "WorkBuddy 账号签到",
+		Description:  "复用本机 wb2api 的账号文件，对每个 WorkBuddy 账号做「每日签到」。凭证来自本地 auths 目录，不落库、不进日志；accessToken 过期时临时刷新（不落盘），用完即弃。token 保活由 wb2api 负责。",
 		RiskLevel:    "none",
 		Version:      "1.0.0",
 		UpdatedAt:    mustDate("2026-11-23"),
@@ -123,8 +123,17 @@ func (w *workbuddySite) Info() model.SiteInfo {
 }
 
 func (w *workbuddySite) Fields() []model.FormField {
-	// 账号来自 auths 目录，不是用户表单。空字段列表 = 无需用户填凭据。
-	return nil
+	// 账号身份字段：uid 来自 auths 目录，前端建任务时填这个 uid，一条任务对应一个账号。
+	// 任务通的 AccountFP 判重、AccountKey 分组、failDays 统计、自动停用、任务大厅
+	// 「站点+账号」分组，全是「一账号一任务」模型 —— 这里必须用 uid 作为身份字段，
+	// 不能用空字段列表（否则会退化成"一条任务批量跑全部账号"，跟整个系统打架）。
+	return []model.FormField{{
+		Key:      "uid",
+		Label:    "账号 UID",
+		Type:     "text",
+		Required: true,
+		Help:     "来自 wb2api auths 目录里的账号 UID（GET /api/workbuddy/accounts 可查）。",
+	}}
 }
 
 // TaskSpecs 声明任务：第一期只有一个「签到」。
@@ -149,13 +158,32 @@ func (w *workbuddySite) HasTask(taskKey string) bool {
 	return taskKey == wbTaskCheckin
 }
 
-// Run 是单任务回退：等价于对全部账号做"签到"。
+// Run 是单任务回退：等价于对「单个账号」做签到（账号由 p["uid"] 指定）。
 func (w *workbuddySite) Run(ctx context.Context, p map[string]string) (model.RunResult, error) {
 	return w.RunTask(ctx, wbTaskCheckin, p)
 }
 
-// RunTask 分派两个任务。
+// RunTask 只做签到，且**必须**用 p["uid"] 定位单个账号。
+//
+// 刻意不做「未指定 uid 就批量跑全部」：任务通的 AccountFP 判重、AccountKey 分组、
+// failDays 统计、自动停用、任务大厅分组，全部是「一账号一任务」模型。批量跑会
+// 把 10 个账号的失败算在一条任务头上（一个失败整条失败、三天后整条停用）。
 func (w *workbuddySite) RunTask(ctx context.Context, taskKey string, p map[string]string) (model.RunResult, error) {
+	if taskKey != wbTaskCheckin {
+		return model.RunResult{Status: model.StatusFailed, Message: "未知任务：" + taskKey}, nil
+	}
+	uid := strings.TrimSpace(p["uid"])
+	if uid == "" {
+		uid = strings.TrimSpace(p["_wb_uid"])
+	}
+	if uid == "" {
+		return model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "缺少账号 UID（fields.uid）",
+			Reason:  "workbuddy_no_account",
+		}, nil
+	}
+
 	auths, err := parseAuths(w.authsDir)
 	if err != nil {
 		return model.RunResult{
@@ -164,81 +192,26 @@ func (w *workbuddySite) RunTask(ctx context.Context, taskKey string, p map[strin
 			Reason:  "workbuddy_auths_unavailable",
 		}, nil
 	}
-	if len(auths) == 0 {
+
+	a, ok := findByUID(auths, uid)
+	if !ok {
 		return model.RunResult{
 			Status:  model.StatusFailed,
-			Message: "auths 目录里没有账号（请确认 wb2api 已配置）",
+			Message: "找不到账号：" + uid,
 			Reason:  "workbuddy_no_account",
 		}, nil
 	}
-
-	// 指定 uid 则只对这个账号动作；否则对全部账号，取"最差"结果作为整条任务的结果。
-	target := strings.TrimSpace(p["uid"])
-	if target == "" {
-		target = strings.TrimSpace(p["_wb_uid"])
-	}
-
-	switch taskKey {
-	case wbTaskCheckin:
-		return w.runAll(ctx, auths, target, "签到", func(a workbuddyAuth) model.RunResult {
-			return w.checkin(ctx, a)
-		})
-	default:
-		return model.RunResult{Status: model.StatusFailed, Message: "未知任务：" + taskKey}, nil
-	}
+	return w.checkin(ctx, a), nil
 }
 
-// runAll 对一组账号逐个跑 fn，汇总结果。
-//
-// 汇总口径：只要有一个 failed 就 failed；全 success 则 success；有 already 且无 failed
-// 则 already；NotLogin 优先（凭据失效最该被看见）。Message/Detail 里绝不拼 token。
-func (w *workbuddySite) runAll(ctx context.Context, auths []workbuddyAuth, target string,
-	verb string, fn func(workbuddyAuth) model.RunResult) (model.RunResult, error) {
-
-	selected := auths
-	if target != "" {
-		selected = nil
-		for _, a := range auths {
-			if a.UID == target || a.Nickname == target {
-				selected = append(selected, a)
-			}
-		}
-		if len(selected) == 0 {
-			return model.RunResult{Status: model.StatusFailed, Message: "找不到账号：" + target}, nil
+// findByUID 按 uid（或 nickname）定位单个账号。
+func findByUID(auths []workbuddyAuth, uid string) (workbuddyAuth, bool) {
+	for _, a := range auths {
+		if a.UID == uid || a.Nickname == uid {
+			return a, true
 		}
 	}
-
-	// 汇总：优先级 notLogin > failed > already > success。
-	// 用显式的"升级"而不是条件覆盖，避免边界（如 summary=already 被 r=success 覆盖成 success，
-	// 或 summary=failed 被 r=success 悄悄降级）难读也难测。
-	rank := map[string]int{
-		model.StatusSuccess:  0,
-		model.StatusAlready:  1,
-		model.StatusFailed:   2,
-		model.StatusNotLogin: 3,
-	}
-	var summary model.RunResult
-	summaryRank := -1
-	var parts []string
-	for _, a := range selected {
-		r := fn(a)
-		parts = append(parts, fmt.Sprintf("%s=%s", displayName(a), r.Status))
-		if rank[r.Status] > summaryRank {
-			summary = r
-			summaryRank = rank[r.Status]
-		}
-	}
-
-	if len(selected) == 1 {
-		summary.Detail = parts[0]
-		return summary, nil
-	}
-	// 多账号：Message 说清"几个账号、各自结果"，Detail 是脱敏后的分号串
-	summary.Detail = strings.Join(parts, "; ")
-	if summary.Status == model.StatusSuccess || summary.Status == model.StatusAlready {
-		summary.Message = fmt.Sprintf("%s：%d 个账号完成", verb, len(selected))
-	}
-	return summary, nil
+	return workbuddyAuth{}, false
 }
 
 // checkin 对一个账号执行签到。
@@ -437,6 +410,34 @@ func displayName(a workbuddyAuth) string {
 		return a.UID[:8]
 	}
 	return a.UID
+}
+
+// AccountInfo 是账号发现接口下发的最小账号信息 —— **绝不含 token**。
+type AccountInfo struct {
+	UID          string `json:"uid"`
+	Nickname     string `json:"nickname"`
+	EnterpriseID string `json:"enterpriseId,omitempty"`
+}
+
+// ListAccounts 返回 auths 目录里的账号列表（uid + nickname + enterpriseId）。
+//
+// 供 `GET /api/workbuddy/accounts` 用：前端据此展示"发现 N 个账号"，用户勾选后
+// 逐个建任务（fields={"uid": ...}）。**这里 token 一个字都不能出** —— 只有
+// UID/Nickname/EnterpriseID 三个字段，它们不是凭据。
+func (w *workbuddySite) ListAccounts() ([]AccountInfo, error) {
+	auths, err := parseAuths(w.authsDir)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]AccountInfo, 0, len(auths))
+	for _, a := range auths {
+		out = append(out, AccountInfo{
+			UID:          a.UID,
+			Nickname:     a.Nickname,
+			EnterpriseID: a.EnterpriseID,
+		})
+	}
+	return out, nil
 }
 
 // redactErr / redactBody 按**字段名黑名单**脱敏：accessToken / refreshToken / device_token

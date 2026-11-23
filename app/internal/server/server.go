@@ -137,6 +137,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/update/apply", s.handleUpdateApply)
 	mux.HandleFunc("GET /api/update/status", s.handleUpdateStatus)
 	mux.HandleFunc("GET /api/backup", s.handleBackup)
+	// WorkBuddy 账号发现：前端建任务前查 auths 目录里有哪些账号（无 token）。
+	mux.HandleFunc("GET /api/workbuddy/accounts", s.handleWorkBuddyAccounts)
 	mux.HandleFunc("GET /api/icon/{id}", s.handleIcon)
 	mux.HandleFunc("GET /donate/{file}", s.handleDonate)
 	// CookieCloud 兼容端点：扩展把服务器地址填成 http://NAS:端口/cc
@@ -166,6 +168,34 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 
 func fail(w http.ResponseWriter, code int, msg string) {
 	writeJSON(w, code, map[string]string{"error": msg})
+}
+
+// handleWorkBuddyAccounts 返回 WorkBuddy 站点在 auths 目录里发现的账号列表。
+//
+// 供前端「发现账号」用：只回 uid / nickname / enterpriseId 三个字段，**绝不含 token**。
+// token 是凭据，这里下发任何 token 都是事故。
+func (s *Server) handleWorkBuddyAccounts(w http.ResponseWriter, r *http.Request) {
+	site, ok := s.reg.Get("workbuddy")
+	if !ok {
+		writeJSON(w, 200, map[string]any{"accounts": []any{}})
+		return
+	}
+	lister, ok := site.(interface {
+		ListAccounts() ([]sites.AccountInfo, error)
+	})
+	if !ok {
+		writeJSON(w, 200, map[string]any{"accounts": []any{}})
+		return
+	}
+	accounts, err := lister.ListAccounts()
+	if err != nil {
+		fail(w, 500, "读取 auths 目录失败："+err.Error())
+		return
+	}
+	if accounts == nil {
+		accounts = []sites.AccountInfo{}
+	}
+	writeJSON(w, 200, map[string]any{"accounts": accounts})
 }
 
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
