@@ -23,35 +23,28 @@ tasks:
   - key: checkin
     name: 每日签到
     type: checkin
-    description: 用浏览器打开社区首页并判定登录态与签到结果
+    description: 访问 Discuz 任务页尝试申请签到任务（HTTP 实测可过 WAF，任务页验证码另说）
     steps:
-      - name: 打开首页（浏览器）
-        transport: browser
-        url: "https://www.52pojie.cn/forum.php"
-        browser:
-          # networkidle 在这个站等不到：WAF 的验证页有常驻心跳请求，
-          # 永远凑不满 500ms 静默 → 45s 超时。用 load 即可，判定靠页面文本。
-          wait: load
-      - name: 打开任务页（浏览器）
-        transport: browser
+      - name: 打开任务页
         url: "https://www.52pojie.cn/home.php?mod=task&do=apply&id=2"
-        browser:
-          wait: load
     check:
-      notLogin: [请登录, 登录后方可, login.php, 你需要启用cookies]
-      already: [已签到, 已经签到, 今天已签到, 已完成]
-      success: [签到成功, 领取成功, 任务完成, 获得积分]
-
+      notLogin: [请先登录, 您需要先登录, 你需要启用cookies, 登录后方可]
+      already: [已签到, 已经签到, 今天已签到, 已完成, 已经申请]
+      success: [签到成功, 领取成功, 任务完成, 获得积分, 申请成功]
+      # 实测：任务页被创宇盾 WAF 强制人机验证（HTTP 返回 "Please enable JavaScript"，
+      # 真实 Chromium 返回「访问验证/验证码访问」）。两种形态都归 manual，不要报成
+      # failed「站点可能已改版」——那会误导用户去换 Cookie，实际是必须人过验证码。
+      manual: [验证码, 安全验证, 访问验证, 请完成安全验证, enable JavaScript, Please enable JavaScript]
   - key: login
     name: 模拟登录
     type: login
-    description: 用浏览器访问首页确认 Cookie 是否仍有效（无写操作，适合作为 P0 联调用例）
+    description: 访问首页确认 Cookie 是否仍有效（HTTP 实测可过创宇盾 WAF）
     steps:
-      - name: 检查登录态（浏览器）
-        transport: browser
+      - name: 检查登录态
         url: "https://www.52pojie.cn/index.php"
-        browser:
-          wait: load
     check:
-      notLogin: [takelogin.php, 登录 / 注册, 你需要启用cookies, 请登录, 登录后方可]
-      success: [logout.php, 退出登录, 个人中心, 我的账户, 我的资料]
+      # 未登录特征（实测：未登录首页含「请 登录 后使用快捷导航」「没有帐号？注册」）
+      notLogin: ["请 登录 后使用快捷导航", "没有帐号？", "注册[Register]", "takelogin.php", "你需要启用cookies"]
+      # 登录后特征：只用「退出」链接（logging&action=logout）这类确凿标志。
+      # 不要用「积分」——未登录页面导航里也有「挣悬赏…论坛积分」，会误判成功。
+      success: [logging&action=logout, 欢迎您回来, 个人中心, 我的资料]
