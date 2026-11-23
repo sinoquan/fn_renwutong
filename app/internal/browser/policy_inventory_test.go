@@ -46,6 +46,12 @@ var producedReasons = []string{
 	"manual_required",  // internal/sites/site.go RunTask 的边界收口（所有 StatusManual 统一补）
 	"sidecar_disabled", // cmd/main.go 的 sidecarGate（设置里没开）
 	"sidecar_busy",     // internal/sidecar/driver.go 的并发闸排队超时（容量类）
+	// Rousi（PeerGo）账号密码登录站点（internal/sites/rousi.go）：
+	"rousi_bad_credential",  // 登录 401/403/400 → not_login
+	"rousi_session_invalid", // 会话失效 → not_login
+	"rousi_mfa_required",    // 2FA → manual
+	"rousi_rate_limited",    // 429 限流 → failed 但不可重试
+	"rousi_upstream_error",  // 5xx 站点故障 → failed 且可重试
 }
 
 func contains(list []string, v string) bool {
@@ -95,7 +101,12 @@ func TestProducedReasonsMapToExpectedPolicy(t *testing.T) {
 		"sidecar_disabled": {},
 		// 容量类（会自愈）：重试、不计失败、不推送 —— 两个 busy 码必须同处置
 		"sidecar_busy": {Retryable: true},
-		"browser_busy": {Retryable: true},
+		// Rousi：认证失败不可重试（唯一红线）；2FA 不计失败；429 会自愈不计失败。
+		"rousi_bad_credential":  {CountFailure: true, Notify: true},
+		"rousi_session_invalid": {CountFailure: true, Notify: true},
+		"rousi_mfa_required":    {Notify: true},
+		"rousi_rate_limited":    {},
+		"browser_busy":          {Retryable: true},
 		// 会话丢失（会自愈，但重建后仍死是 infra 问题）：重试、不计失败、**推送**
 		"browser_session_lost": {Retryable: true, Notify: true},
 	}

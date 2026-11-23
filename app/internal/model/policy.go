@@ -123,6 +123,22 @@ var reasonPolicies = map[string]RunPolicy{
 	// 所以不计）；`internal_error` 更可能是**单个任务/规则触发**（计失败让那个任务三天后被隔离，
 	// 反而是逃生阀）。别为了"统一"把三者合并。
 	"manual_required": RunPolicy{Notify: true},
+
+	// ---- Rousi（PeerGo）账号密码登录站点的错误码 ----
+	//
+	// 认证失败是**唯一红线**：密码错了不会自己好，重试只会把「密码错」放大成
+	// 「一天 4 次登录失败」，按 IP 计数的站点可能直接招风控。所以这类必须不可重试。
+	// （注：`not_login` / `manual` 状态本身已在 retryable() 的状态闸里被挡掉，
+	//  这里的显式 reason 是为了"机器可读 + 不看状态也能判定"，双保险。）
+	"rousi_bad_credential":  RunPolicy{Retryable: false, CountFailure: true, Notify: true},
+	"rousi_session_invalid": RunPolicy{Retryable: false, CountFailure: true, Notify: true},
+	// 需人工（2FA）：装东西没用、改脚本也没用，必须人去站点关掉两步验证 —— 不计失败、要推送。
+	"rousi_mfa_required": RunPolicy{Retryable: false, Notify: true},
+	// 429 限流：**会自愈**（过一会儿就好），按"会自愈就不计失败"的判据 → 不重试、不计失败、
+	// 不推送。重试只会更糟（把限流窗口拉长）。
+	"rousi_rate_limited": RunPolicy{Retryable: false},
+	// 5xx 站点故障：**唯一该重试的情形** —— 临时故障往往几分钟就好。
+	"rousi_upstream_error": RunPolicy{Retryable: true, CountFailure: true, Notify: true},
 }
 
 // plannedReasons 是**当前还没有任何生产者**、等 S2 接 sidecar 才会产生的错误码。

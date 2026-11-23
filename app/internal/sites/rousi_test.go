@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"renwutong/internal/model"
 	"renwutong/internal/netx"
@@ -115,9 +116,12 @@ func TestRousiCheckinSuccess(t *testing.T) {
 	if m.gotCSRF != "csrf-xyz" {
 		t.Fatalf("X-CSRF-Token 应为登录返回的 csrf-xyz，实际 %q", m.gotCSRF)
 	}
-	// Idempotency-Key 必须是 UUID v4
+	// Idempotency-Key 必须是 UUID v4 格式，且由 (uid,日期) 确定性派生
 	if !uuidV4Re.MatchString(m.gotIdem) {
-		t.Fatalf("Idempotency-Key 必须是 UUID v4，实际 %q", m.gotIdem)
+		t.Fatalf("Idempotency-Key 必须是 UUID v4 格式，实际 %q", m.gotIdem)
+	}
+	if want := idemKeyFor("01b6fcc1", time.Now().Format("2006-01-02")); m.gotIdem != want {
+		t.Fatalf("Idempotency-Key 应由 (uid,日期) 确定性派生，期望 %q 实际 %q", want, m.gotIdem)
 	}
 }
 
@@ -187,24 +191,6 @@ func TestRousiClaim409Already(t *testing.T) {
 	}
 	if res.Status != model.StatusAlready {
 		t.Fatalf("409 幂等应判 already，实际 %q（%s）", res.Status, res.Message)
-	}
-}
-
-// 6. UUID v4 格式 + 唯一性。
-func TestUUIDv4(t *testing.T) {
-	seen := map[string]bool{}
-	for i := 0; i < 50; i++ {
-		u, err := uuidV4()
-		if err != nil {
-			t.Fatalf("uuidV4 出错: %v", err)
-		}
-		if !uuidV4Re.MatchString(u) {
-			t.Fatalf("不是合法 UUID v4：%q", u)
-		}
-		if seen[u] {
-			t.Fatalf("生成重复 UUID：%q", u)
-		}
-		seen[u] = true
 	}
 }
 
@@ -278,3 +264,117 @@ func TestRousiRewardExtracted(t *testing.T) {
 }
 
 var _ = json.Marshal
+
+// 6. Idempotency-Key 确定性派生：同 (uid,日期) 两次调用值相同；不同则不同。
+func TestIdemKeyDeterministic(t *testing.T) {
+	a := idemKeyFor("uid-1", "2026-11-24")
+	b := idemKeyFor("uid-1", "2026-11-24")
+	if a != b {
+		t.Fatalf("同 uid+日期 必须是同一个 key，实际 %q vs %q", a, b)
+	}
+	if !uuidV4Re.MatchString(a) {
+		t.Fatalf("必须是 UUID v4 格式（服务端要求），实际 %q", a)
+	}
+	// 换日期 / 换 uid 都应不同
+	if idemKeyFor("uid-1", "2026-11-25") == a {
+		t.Fatal("换日期应产生不同 key")
+	}
+	if idemKeyFor("uid-2", "2026-11-24") == a {
+		t.Fatal("换 uid 应产生不同 key")
+	}
+}
+
+// 6b. 同一天重试两次 → 服务端看到的是同一个 Idempotency-Key（幂等真正生效）。
+func TestRousiRetrySameKey(t *testing.T) {
+	var keys []string
+	// 第一次签到返回 429（可重试场景不存在，这里只验证 key 一致）
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case rousiSessionPath:
+			http.SetCookie(w, &http.Cookie{Name: "__Host-peergo_session", Value: "s", Path: "/"})
+			_, _ = io.WriteString(w, okLoginBody)
+		case rousiAttendancePath:
+			if r.Method == http.MethodGet {
+				_, _ = io.WriteString(w, `{"claimed_today":false,"current_streak":0}`)
+				return
+			}
+			keys = append(keys, r.Header.Get("Idempotency-Key"))
+			w.WriteHeader(200)
+			_, _ = io.WriteString(w, `{"message":"ok"}`)
+		}
+	}))
+	defer srv.Close()
+	site := newRousiTestSite(srv.URL)
+
+	_, _ = site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	_, _ = site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+
+	if len(keys) != 2 {
+		t.Fatalf("应发 2 次签到请求，实际 %d", len(keys))
+	}
+	if keys[0] != keys[1] {
+		t.Fatalf("同一天两次签到必须用同一个 Idempotency-Key，实际 %q vs %q", keys[0], keys[1])
+	}
+}
+
+// 11. 429 → failed + rousi_rate_limited（不可重试）。
+func TestRousiRateLimited(t *testing.T) {
+	m := newRousiMock(t, 200, okLoginBody, false, 429, `{"detail":"too many requests"}`)
+	site := newRousiTestSite(m.srv.URL)
+
+	res, _ := site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	if res.Status != model.StatusFailed || res.Reason != "rousi_rate_limited" {
+		t.Fatalf("429 应 failed+rousi_rate_limited，实际 %q / %q", res.Status, res.Reason)
+	}
+	if p := model.PolicyOf(res.Reason, res.EnvBlocked); p.Retryable {
+		t.Fatalf("429 不该重试（只会拉长限流窗口），实际 %+v", p)
+	}
+}
+
+// 12. 5xx → failed + rousi_upstream_error（可重试，唯一该重试的情形）。
+func TestRousiUpstream5xxRetryable(t *testing.T) {
+	m := newRousiMock(t, 200, okLoginBody, false, 502, `{"detail":"bad gateway"}`)
+	site := newRousiTestSite(m.srv.URL)
+
+	res, _ := site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	if res.Status != model.StatusFailed || res.Reason != "rousi_upstream_error" {
+		t.Fatalf("5xx 应 failed+rousi_upstream_error，实际 %q / %q", res.Status, res.Reason)
+	}
+	if p := model.PolicyOf(res.Reason, res.EnvBlocked); !p.Retryable {
+		t.Fatalf("5xx 应可重试，实际 %+v", p)
+	}
+}
+
+// 13. 401→not_login 不可重试；2FA→manual 不可重试（状态闸 + reason 双保险）。
+func TestRousiAuthFailuresNotRetryable(t *testing.T) {
+	m := newRousiMock(t, 401, `{}`, false, 200, `{}`)
+	site := newRousiTestSite(m.srv.URL)
+	res, _ := site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	if res.Status != model.StatusNotLogin {
+		t.Fatalf("401 应 not_login，实际 %q", res.Status)
+	}
+	// not_login 状态本身已不可重试（retryable 只看 failed），reason 也显式不可重试
+	if p := model.PolicyOf(res.Reason, res.EnvBlocked); p.Retryable {
+		t.Fatalf("密码错不该重试，实际 %+v", p)
+	}
+
+	m2 := newRousiMock(t, 200, `{"error":"mfa_required"}`, false, 200, `{}`)
+	site2 := newRousiTestSite(m2.srv.URL)
+	res2, _ := site2.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	if res2.Status != model.StatusManual {
+		t.Fatalf("2FA 应 manual（不能是 failed，否则落进重试放大链路），实际 %q", res2.Status)
+	}
+	if p := model.PolicyOf(res2.Reason, res2.EnvBlocked); p.Retryable {
+		t.Fatalf("2FA 不该重试，实际 %+v", p)
+	}
+}
+
+// 14. 429 在登录阶段也要分开（不是一律 generic failed）。
+func TestRousiLogin429(t *testing.T) {
+	m := newRousiMock(t, 429, `{"detail":"rate limited"}`, false, 200, `{}`)
+	site := newRousiTestSite(m.srv.URL)
+	res, _ := site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	if res.Status != model.StatusFailed || res.Reason != "rousi_rate_limited" {
+		t.Fatalf("登录 429 应 failed+rousi_rate_limited，实际 %q / %q", res.Status, res.Reason)
+	}
+}

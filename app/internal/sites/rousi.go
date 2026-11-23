@@ -3,7 +3,7 @@ package sites
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -204,7 +204,7 @@ func (r *rousiSite) RunTask(ctx context.Context, taskKey string, p map[string]st
 	}
 
 	// ---------- 3. 签到 ----------
-	return r.claimAttendance(ctx, jar, login.CSRFToken, who), nil
+	return r.claimAttendance(ctx, jar, login.CSRFToken, login.User.ID, who), nil
 }
 
 // login 调 /api/v1/session。成功返回登录信息；失败返回 (nil, 结果)。
@@ -244,7 +244,7 @@ func (r *rousiSite) login(ctx context.Context, jar http.CookieJar, username, pas
 		}
 	}
 
-	// 凭据错：401/403/400，或非 2xx 且没有可用 csrf_token。
+	// 凭据错：401/403（以及 400 —— PeerGo 对畸形凭据体也回 400）。不可重试。
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden ||
 		resp.StatusCode == http.StatusBadRequest {
 		return nil, &model.RunResult{
@@ -253,10 +253,29 @@ func (r *rousiSite) login(ctx context.Context, jar http.CookieJar, username, pas
 			Reason:  "rousi_bad_credential",
 		}
 	}
+	// 429 限流：重试只会更糟。
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return nil, &model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "站点限流，稍后再试",
+			Reason:  "rousi_rate_limited",
+			Detail:  rousiRedact(string(b)),
+		}
+	}
+	// 5xx 站点故障：唯一该重试的情形。
+	if resp.StatusCode >= 500 {
+		return nil, &model.RunResult{
+			Status:  model.StatusFailed,
+			Message: fmt.Sprintf("站点故障（HTTP %d），稍后自动重试", resp.StatusCode),
+			Reason:  "rousi_upstream_error",
+			Detail:  rousiRedact(string(b)),
+		}
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, &model.RunResult{
 			Status:  model.StatusFailed,
-			Message: fmt.Sprintf("登录失败（HTTP %d）：%s", resp.StatusCode, rousiRedact(string(b))),
+			Message: fmt.Sprintf("登录失败（HTTP %d）", resp.StatusCode),
+			Detail:  rousiRedact(string(b)),
 		}
 	}
 
@@ -306,6 +325,22 @@ func (r *rousiSite) getAttendance(ctx context.Context, jar http.CookieJar) (*rou
 			Reason:  "rousi_session_invalid",
 		}
 	}
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return nil, &model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "站点限流，稍后再试",
+			Reason:  "rousi_rate_limited",
+			Detail:  rousiRedact(string(b)),
+		}
+	}
+	if resp.StatusCode >= 500 {
+		return nil, &model.RunResult{
+			Status:  model.StatusFailed,
+			Message: fmt.Sprintf("站点故障（HTTP %d），稍后自动重试", resp.StatusCode),
+			Reason:  "rousi_upstream_error",
+			Detail:  rousiRedact(string(b)),
+		}
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, &model.RunResult{
 			Status:  model.StatusFailed,
@@ -323,12 +358,13 @@ func (r *rousiSite) getAttendance(ctx context.Context, jar http.CookieJar) (*rou
 	return &st, nil
 }
 
-// claimAttendance 执行签到。Idempotency-Key 必须是 UUID v4（实测非 UUID 会 400）。
-func (r *rousiSite) claimAttendance(ctx context.Context, jar http.CookieJar, csrf, who string) model.RunResult {
-	idem, err := uuidV4()
-	if err != nil {
-		return model.RunResult{Status: model.StatusFailed, Message: "生成幂等键失败"}
-	}
+// claimAttendance 执行签到。Idempotency-Key 必须是 UUID v4（实测非 UUID 会 400），
+// 且由 (uid, 本地日期) 确定性派生 —— 同一天重试用同一个 key，幂等才真正生效。
+func (r *rousiSite) claimAttendance(ctx context.Context, jar http.CookieJar, csrf, uid, who string) model.RunResult {
+	// 本地日期（按本机时区）：签到是按"站点的今天"，但用本机日期做 key 已足够
+	// —— 同一天内的多次重试必须是同一个 key，这是幂等的关键。
+	day := time.Now().Format("2006-01-02")
+	idem := idemKeyFor(uid, day)
 	cctx, cancel := context.WithTimeout(ctx, rousiStepTimeout)
 	defer cancel()
 
@@ -379,12 +415,35 @@ func (r *rousiSite) claimAttendance(ctx context.Context, jar http.CookieJar, csr
 				Detail:  fmt.Sprintf("登录成功 display_name=%s → 今日已签到（服务端幂等）", who),
 			}
 		}
+		return model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "签到被拒绝（HTTP 409）：" + rousiRedact(er.Detail),
+			Detail:  rousiRedact(string(b)),
+		}
 	}
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		return model.RunResult{
 			Status:  model.StatusNotLogin,
 			Message: "签到时会话失效，请检查账号密码",
 			Reason:  "rousi_session_invalid",
+		}
+	}
+	// 429 限流：重试只会把限流窗口拉长 —— 不重试、不计失败。
+	if resp.StatusCode == http.StatusTooManyRequests {
+		return model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "站点限流，稍后再试",
+			Reason:  "rousi_rate_limited",
+			Detail:  rousiRedact(string(b)),
+		}
+	}
+	// 5xx 站点故障：唯一该重试的情形。
+	if resp.StatusCode >= 500 {
+		return model.RunResult{
+			Status:  model.StatusFailed,
+			Message: fmt.Sprintf("站点故障（HTTP %d），稍后自动重试", resp.StatusCode),
+			Reason:  "rousi_upstream_error",
+			Detail:  rousiRedact(string(b)),
 		}
 	}
 	return model.RunResult{
@@ -431,18 +490,23 @@ func rousiLooksLikeMFA(b []byte) bool {
 	return false
 }
 
-// ---- UUID v4（crypto/rand，不引第三方库）----
+// ---- UUID v4 格式（从确定性 hash 派生，不引第三方库）----
 
-// uuidV4 生成标准 UUID v4 字符串（xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx）。
-// version 位 = 4，variant 位 = 10xx（即 8/9/a/b）。
-func uuidV4() (string, error) {
+// idemKeyFor 由 (账号 uid, 本地日期) 确定性派生 Idempotency-Key。
+//
+// 为什么不用随机 UUID：每次重试都生成新 UUID 的话，服务端看到的是两个不同的 claim 请求，
+// "幂等"就变成假的（409 只是"已签到"的 409，不是幂等保护起作用）。用 (uid, 日期) 派生后，
+// 同一天重试用的是同一个 key，服务端会返回第一次的结果，幂等语义才成立。
+//
+// 服务端要求 UUID 格式（实测非 UUID 会 400），所以把 sha256 的前 16 字节格式化成
+// xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx，并置上 version=4 / variant=10xx 位。
+func idemKeyFor(uid, day string) string {
+	sum := sha256.Sum256([]byte(uid + ":" + day))
 	var u [16]byte
-	if _, err := rand.Read(u[:]); err != nil {
-		return "", err
-	}
+	copy(u[:], sum[:16])
 	u[6] = (u[6] & 0x0f) | 0x40 // version 4
 	u[8] = (u[8] & 0x3f) | 0x80 // variant 10xx
-	return fmt.Sprintf("%x-%x-%x-%x-%x", u[0:4], u[4:6], u[6:8], u[8:10], u[10:16]), nil
+	return fmt.Sprintf("%x-%x-%x-%x-%x", u[0:4], u[4:6], u[6:8], u[8:10], u[10:16])
 }
 
 // ---- 脱敏 ----
