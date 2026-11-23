@@ -27,10 +27,9 @@ const (
 
 // 站点标识与任务 key。
 const (
-	wbSiteID        = "workbuddy"
-	wbTaskCheckin   = "checkin"
-	wbTaskKeepalive = "keepalive"
-	// refreshIfNeeded 的阈值：token 还剩 2 小时内过期就刷新。
+	wbSiteID      = "workbuddy"
+	wbTaskCheckin = "checkin"
+	// refreshIfNeeded 的阈值：token 还剩 2 小时内过期就临时刷新。
 	wbRefreshWindow = 2 * time.Hour
 )
 
@@ -128,7 +127,11 @@ func (w *workbuddySite) Fields() []model.FormField {
 	return nil
 }
 
-// TaskSpecs 声明两个任务：签到（默认）+ 保活。
+// TaskSpecs 声明任务：第一期只有一个「签到」。
+//
+// **没有「保活」任务**：token 保活完全留给 wb2api（单写者）。任务通若加保活，
+// 会变成双写者竞态 —— refreshToken 一次性轮换，两个进程拿同一个旧 RT 去刷，
+// 第二个 401 且覆盖第一个刚刷出的新 RT。见 workbuddy-checkin-plan.md §3.3。
 func (w *workbuddySite) TaskSpecs() []model.TaskSpec {
 	return []model.TaskSpec{
 		{
@@ -137,20 +140,13 @@ func (w *workbuddySite) TaskSpecs() []model.TaskSpec {
 			Type:        model.TypeCheckin,
 			TypeLabel:   "签到",
 			IsDefault:   true,
-			Description: "刷新过期 token 后调用 daily-checkin，重复执行幂等（already）",
-		},
-		{
-			Key:         wbTaskKeepalive,
-			Name:        "token 保活",
-			Type:        model.TypeKeepalive,
-			TypeLabel:   "保活",
-			Description: "token 剩余 ≤2 小时时刷新并写回 auths 文件",
+			Description: "读 auths 拿 accessToken，过期则临时 refresh（不落盘），调 daily-checkin，重复执行幂等",
 		},
 	}
 }
 
 func (w *workbuddySite) HasTask(taskKey string) bool {
-	return taskKey == wbTaskCheckin || taskKey == wbTaskKeepalive
+	return taskKey == wbTaskCheckin
 }
 
 // Run 是单任务回退：等价于对全部账号做"签到"。
@@ -186,10 +182,6 @@ func (w *workbuddySite) RunTask(ctx context.Context, taskKey string, p map[strin
 	case wbTaskCheckin:
 		return w.runAll(ctx, auths, target, "签到", func(a workbuddyAuth) model.RunResult {
 			return w.checkin(ctx, a)
-		})
-	case wbTaskKeepalive:
-		return w.runAll(ctx, auths, target, "保活", func(a workbuddyAuth) model.RunResult {
-			return w.keepalive(ctx, a)
 		})
 	default:
 		return model.RunResult{Status: model.StatusFailed, Message: "未知任务：" + taskKey}, nil
@@ -255,16 +247,21 @@ func (w *workbuddySite) checkin(ctx context.Context, a workbuddyAuth) model.RunR
 	if a.EnterpriseID != "" {
 		return model.RunResult{Status: model.StatusAlready, Message: "企业账号无签到，已跳过"}
 	}
-	// 过期 token 先刷新（签到需要有效的 accessToken）
+	// 过期 token 先临时刷新（签到需要有效的 accessToken）。
+	// ⚠️ 临时刷新**不落盘**：token 保活只有一个主人（wb2api），任务通若写回会变成
+	// 双写者竞态（refreshToken 一次性轮换，两个进程同时刷会互相覆盖）。
+	// 这里拿新 accessToken 只为发这一次签到请求，用完即弃。
 	if needsRefresh(a.ExpiresAt, wbRefreshWindow) {
-		if err := w.refresh(ctx, &a); err != nil {
+		newAT, err := w.refreshTemp(ctx, a)
+		if err != nil {
 			return model.RunResult{
 				Status:  model.StatusNotLogin,
-				Message: "token 过期且刷新失败",
+				Message: "token 过期且临时刷新失败",
 				Reason:  "workbuddy_refresh_failed",
 				Detail:  redactErr(err),
 			}
 		}
+		a.AccessToken = newAT
 	}
 
 	body, code, err := w.billingCall(ctx, a)
@@ -287,21 +284,6 @@ func (w *workbuddySite) checkin(ctx context.Context, a workbuddyAuth) model.RunR
 	}
 }
 
-// keepalive 对一个账号做保活：token 剩余 ≤2h 才刷新。
-func (w *workbuddySite) keepalive(ctx context.Context, a workbuddyAuth) model.RunResult {
-	if !needsRefresh(a.ExpiresAt, wbRefreshWindow) {
-		return model.RunResult{Status: model.StatusAlready, Message: "token 未过期，无需刷新"}
-	}
-	if err := w.refresh(ctx, &a); err != nil {
-		return model.RunResult{
-			Status:  model.StatusFailed,
-			Message: "刷新失败：" + redactErr(err),
-			Reason:  "workbuddy_refresh_failed",
-		}
-	}
-	return model.RunResult{Status: model.StatusSuccess, Message: "token 已刷新"}
-}
-
 // billingCall 调 daily-checkin，返回原始 body 与 code。
 func (w *workbuddySite) billingCall(ctx context.Context, a workbuddyAuth) (body string, code int, err error) {
 	req, err := http.NewRequestWithContext(ctx, "POST", w.billingBase+wbCheckinPath, strings.NewReader("{}"))
@@ -318,22 +300,24 @@ func (w *workbuddySite) billingCall(ctx context.Context, a workbuddyAuth) (body 
 	return string(b), codeOf(resp, b), nil
 }
 
-// refresh 调 token/refresh 并原子写回 auths 文件。
+// refreshTemp 调 token/refresh，返回新的 accessToken，**不写回 auths 文件**。
 //
-// ⚠️ 会修改 wb2api 的 auths 文件（temp + rename，与 wb2api 兼容），
-// 除此之外不碰它的 state.json / config.json。
-func (w *workbuddySite) refresh(ctx context.Context, a *workbuddyAuth) error {
+// 为什么只拿不写：一个账号的 token 保活只能有一个主人（第一期是 wb2api）。
+// 任务通写回 auths 会与 wb2api 形成双写者竞态 —— refreshToken 一次性轮换，
+// 第二个用旧 RT 的进程会 401，还会把第一个刚刷出的新 RT 覆盖掉。原子写救不了竞态，
+// 它只保证文件不写坏，不保证两个进程不打架。
+func (w *workbuddySite) refreshTemp(ctx context.Context, a workbuddyAuth) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, "POST", w.chatBase+wbRefreshPath, strings.NewReader("{}"))
 	if err != nil {
-		return err
+		return "", err
 	}
-	setWBCommonHeaders(req, *a)
+	setWBCommonHeaders(req, a)
 	req.Header.Set("X-Refresh-Token", a.RefreshToken)
 	req.Header.Set("X-Auth-Refresh-Source", "plugin")
 
 	resp, err := w.client.Do(req, w.allowed(), "")
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
@@ -348,28 +332,21 @@ func (w *workbuddySite) refresh(ctx context.Context, a *workbuddyAuth) error {
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(b, &parsed); err != nil {
-		return fmt.Errorf("refresh 响应解析失败：%v", err)
+		return "", fmt.Errorf("refresh 响应解析失败：%v", err)
 	}
 	if parsed.Code != 0 || parsed.Data.AccessToken == "" {
-		return fmt.Errorf("refresh 失败 code=%d：%s", parsed.Code, redactBody(parsed.Message))
+		return "", fmt.Errorf("refresh 失败 code=%d：%s", parsed.Code, redactBody(parsed.Message))
 	}
-
-	// 更新内存里的值，供后续签到用
-	a.AccessToken = parsed.Data.AccessToken
-	if parsed.Data.RefreshToken != "" {
-		a.RefreshToken = parsed.Data.RefreshToken
-	}
-	if parsed.Data.ExpiresAt > 0 {
-		a.ExpiresAt = parsed.Data.ExpiresAt
-	}
-
-	// 原子写回文件（temp + rename）
-	return writeAuthFile(w.authsDir, *a)
+	// 只返回新 accessToken；refreshToken 也一并拿到但**丢弃**（不落盘、不更新内存里的旧 RT）
+	return parsed.Data.AccessToken, nil
 }
 
-// ---- auths 文件读写 ----
+// ---- auths 文件读取（只读，不写回）----
 
 // parseAuths 读 auths 目录，解析全部 workbuddy-*.json。
+//
+// **只读**：任务通对 wb2api 的耦合是单向的 —— 只读 auths、绝不写回。token 保活由
+// wb2api 单写者负责（见 refreshTemp 的注释）。
 func parseAuths(dir string) ([]workbuddyAuth, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -406,34 +383,6 @@ func parseAuths(dir string) ([]workbuddyAuth, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].UID < out[j].UID })
 	return out, nil
-}
-
-// writeAuthFile 原子写回单个账号文件（temp + rename，与 wb2api 兼容）。
-func writeAuthFile(dir string, a workbuddyAuth) error {
-	file := workbuddyAuthFile{}
-	file.Account.EnterpriseID = a.EnterpriseID
-	file.Account.Nickname = a.Nickname
-	file.Account.UID = a.UID
-	file.Auth.AccessToken = a.AccessToken
-	file.Auth.RefreshToken = a.RefreshToken
-	file.Auth.Domain = a.Domain
-	file.Auth.Realm = a.Realm
-	file.Auth.ExpiresAt = a.ExpiresAt
-
-	data, err := json.MarshalIndent(file, "", "  ")
-	if err != nil {
-		return err
-	}
-	dst := filepath.Join(dir, "workbuddy-"+a.UID+".json")
-	tmp := dst + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, dst); err != nil {
-		_ = os.Remove(tmp)
-		return err
-	}
-	return nil
 }
 
 // ---- 判定与脱敏辅助 ----
@@ -490,10 +439,10 @@ func displayName(a workbuddyAuth) string {
 	return a.UID
 }
 
-// redactErr / redactBody 把可能含 token 的文本里的敏感片段替换成 ***。
-// 只是"尽力脱敏"的兜底：真正的保证是"token 根本不进这些字段"，这两个函数防的是
-// 上游把 token 回显在 message/body 里被带出来。
-var wbSensitiveRe = regexp.MustCompile(`(?i)("?(access_?token|refresh_?token|authorization)"?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)`)
+// redactErr / redactBody 按**字段名黑名单**脱敏：accessToken / refreshToken / device_token
+// 三个字段名，无论值长什么样，一律替换成 ***。不是"字符串截断"，是"字段名匹配 + 值替换"。
+// 这是兜底：真正的保证是"token 根本不进这些字段"，这里防的是上游把 token 回显出来。
+var wbSensitiveRe = regexp.MustCompile(`(?i)("?(access_?token|refresh_?token|device_?token|authorization)"?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)`)
 
 func redactErr(err error) string {
 	if err == nil {

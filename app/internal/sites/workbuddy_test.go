@@ -120,6 +120,9 @@ func TestRedactSecrets(t *testing.T) {
 	if strings.Contains(redactBody(`{"accessToken":"`+secret+`","message":"ok"}`), secret) {
 		t.Fatal("accessToken 明文没被脱敏")
 	}
+	if strings.Contains(redactBody(`{"device_token":"`+secret+`"}`), secret) {
+		t.Fatal("device_token 明文没被脱敏")
+	}
 	if strings.Contains(redactErr(&testErr{msg: "refreshToken=" + secret}), secret) {
 		t.Fatal("refreshToken 明文没被脱敏")
 	}
@@ -228,45 +231,48 @@ func TestCheckinEnterpriseSkipped(t *testing.T) {
 	}
 }
 
-func TestKeepaliveRefreshWritesBack(t *testing.T) {
-	srv, _, refreshCalls := newWBServer(t)
+// 签到前 token 已过期 → 临时 refresh 拿新 AT，**但不写回 auths 文件**（只读）。
+func TestCheckinRefreshTempNotPersisted(t *testing.T) {
+	srv, billingCalls, refreshCalls := newWBServer(t)
 	dir := t.TempDir()
-	// 已过期：应触发 refresh
-	writeAuthFixture(t, dir, "uid-a", "", "", time.Now().Add(-1*time.Hour).Unix())
+	// 已过期：应触发临时 refresh（uid 用 uid-success，刷新后能签到成功）
+	writeAuthFixture(t, dir, "uid-success", "", "", time.Now().Add(-1*time.Hour).Unix())
 	site := newWorkbuddyTestSite(dir, srv.URL)
 
-	a := mustAuth(t, site, "uid-a")
-	oldToken := a.AccessToken
-	r := site.keepalive(context.Background(), a)
+	// 记录签到前文件内容
+	before, _ := os.ReadFile(filepath.Join(dir, "workbuddy-uid-success.json"))
+
+	r := site.checkin(context.Background(), mustAuth(t, site, "uid-success"))
 	if r.Status != model.StatusSuccess {
-		t.Fatalf("保活应成功，实际 %v：%s", r.Status, r.Message)
+		t.Fatalf("过期 token 临时刷新后应签到成功，实际 %v：%s", r.Status, r.Message)
 	}
 	if *refreshCalls != 1 {
-		t.Fatalf("应 refresh 1 次，实际 %d", *refreshCalls)
+		t.Fatalf("应临时 refresh 1 次，实际 %d", *refreshCalls)
 	}
-	// 文件已原子写回，token 更新
-	auths, _ := parseAuths(dir)
-	if auths[0].AccessToken != "new-at" {
-		t.Fatalf("refresh 后 token 应写回，实际 %q", auths[0].AccessToken)
+	if *billingCalls != 1 {
+		t.Fatalf("应签到 1 次，实际 %d", *billingCalls)
 	}
-	if auths[0].AccessToken == oldToken {
-		t.Fatal("token 没有变化")
+	// 关键：auths 文件**不变**（任务通只读不写）
+	after, _ := os.ReadFile(filepath.Join(dir, "workbuddy-uid-success.json"))
+	if string(before) != string(after) {
+		t.Fatal("签到不该写回 auths 文件（只读不写，保活是 wb2api 的活）")
 	}
-	// 不残留 .tmp 文件
-	if _, err := os.Stat(filepath.Join(dir, "workbuddy-uid-a.json.tmp")); !os.IsNotExist(err) {
-		t.Fatal("应无 .tmp 残留（原子写）")
+	// 无 .tmp 残留
+	if _, err := os.Stat(filepath.Join(dir, "workbuddy-uid-success.json.tmp")); !os.IsNotExist(err) {
+		t.Fatal("应无 .tmp 残留")
 	}
 }
 
-func TestKeepaliveNoRefreshWhenFresh(t *testing.T) {
+// token 未过期时签到不触发 refresh。
+func TestCheckinFreshTokenNoRefresh(t *testing.T) {
 	srv, _, refreshCalls := newWBServer(t)
 	dir := t.TempDir()
-	writeAuthFixture(t, dir, "uid-a", "", "", time.Now().Add(24*time.Hour).Unix())
+	writeAuthFixture(t, dir, "uid-success", "", "", time.Now().Add(24*time.Hour).Unix())
 	site := newWorkbuddyTestSite(dir, srv.URL)
 
-	r := site.keepalive(context.Background(), mustAuth(t, site, "uid-a"))
-	if r.Status != model.StatusAlready {
-		t.Fatalf("token 未过期应 already，实际 %v", r.Status)
+	r := site.checkin(context.Background(), mustAuth(t, site, "uid-success"))
+	if r.Status != model.StatusSuccess {
+		t.Fatalf("应签到成功，实际 %v", r.Status)
 	}
 	if *refreshCalls != 0 {
 		t.Fatalf("未过期不该 refresh，实际 %d 次", *refreshCalls)
