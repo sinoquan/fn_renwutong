@@ -367,6 +367,20 @@ func looksLikeJSChallenge(body string) bool {
 		strings.Contains(body, "location.replace")
 }
 
+// looksLikeWzwsChallenge 识别创宇盾（知道创宇 WAF）的 JS 挑战页。
+//
+// 单独一个函数、不复用 looksLikeJSChallenge：后者靠"403 + location.href + 4KB 以内"，
+// 而创宇盾三个都不满足 —— 它返回 200、页面 30KB+、靠一段混淆 JS 而不是 location 跳转。
+// 这里只认它独有的固定文案/路径，不做任何模糊匹配，避免把正常页面误判成挑战
+// （一旦误判就会多发一次请求，对 551 条规则是全局影响）。
+func looksLikeWzwsChallenge(body string) bool {
+	if body == "" {
+		return false
+	}
+	return strings.Contains(body, "Please enable JavaScript and refresh the page") ||
+		strings.Contains(body, "wzws-waf-cgi")
+}
+
 // WarmupJar 用指定 jar 访问首页，目的是拿到 Cloudflare 下发的 clearance cookie。
 func (r *RuleSite) WarmupJar(ctx context.Context, jar http.CookieJar) error {
 	if len(r.pack.AllowedHosts) == 0 {
@@ -662,11 +676,12 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
 		resp.Body.Close()
 
-		// 有一部分站点（Discuz + WAF，比如如此玩 GM 基地）对第一次请求返回
-		// 403 + 一段 window.location.href 的跳转脚本，同时下发会话 cookie；
-		// 浏览器会带着这个 cookie 再请求一次就正常了。我们不执行 JS，
-		// 所以这里照它的做法补一次同样的请求——只对 GET 补，且只补一次。
-		if method == "GET" && resp.StatusCode == 403 && looksLikeJSChallenge(string(b)) {
+		// 有一类 WAF 对首次请求返回 JS 挑战页并下发会话 cookie，浏览器带着它重试就正常。
+		// 两种形态：① 老式 403 + location.href 跳转脚本；② 创宇盾 200 + 混淆 JS 挑战页。
+		// 都不执行 JS，只按它们的做法带 cookie 补一次同样的请求——只对 GET 补，且只补一次。
+		jsChallenge := (resp.StatusCode == 403 && looksLikeJSChallenge(string(b))) ||
+			looksLikeWzwsChallenge(string(b))
+		if method == "GET" && jsChallenge {
 			time.Sleep(400 * time.Millisecond)
 			req2, e2 := http.NewRequestWithContext(ctx, method, rawURL, nil)
 			if e2 == nil {
