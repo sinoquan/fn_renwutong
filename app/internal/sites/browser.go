@@ -79,7 +79,10 @@ func EnvBlockedReason(reason string) bool {
 		// sidecar（Node）侧的环境码：HOME 不可写、依赖没装。
 		// 它们由 sidecar/src/launcher.mjs 产出，经 S2 映射成 RunResult.Reason ——
 		// 不在这里登记的话，S2 会把它们当任务失败（重试三次 + 三天停用）。
-		"browser_home_unwritable", "playwright_missing":
+		"browser_home_unwritable", "playwright_missing",
+		// sidecar 未启用 = 用户把设置开关打开就好，属环境类。
+		// **`sidecar_busy` 不在这里**：那是容量（同时在跑的任务太多），不是环境没准备好。
+		"sidecar_disabled":
 		return true
 	}
 	return false

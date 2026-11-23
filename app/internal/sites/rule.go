@@ -76,7 +76,8 @@ type StepSpec struct {
 	// 从 HTML 里拿到 formhash / sign 令牌，再带令牌提交。令牌是按会话或按天变的，
 	// 无法写死在规则里，请求步骤不能是纯静态的。
 	Capture map[string]string `yaml:"capture"`
-	// Transport 这一步怎么发出去："" / "http"（缺省，551 条老规则都是这种）或 "browser"。
+	// Transport 这一步怎么发出去："" / "http"（缺省，551 条老规则都是这种）、
+	// "browser"（P0 内置浏览器）或 "sidecar"（Node + Playwright，S2 起）。
 	//
 	// 浏览器不是"另一条执行路径"，而是"这一步的传输层"：它只负责把页面打开、
 	// 交回渲染后的 HTML，后面的 capture / check / reward 全部走同一段代码。
@@ -84,6 +85,9 @@ type StepSpec struct {
 	Transport string `yaml:"transport"`
 	// Browser 仅 Transport == "browser" 时有效。
 	Browser *BrowserSpec `yaml:"browser"`
+	// Script 仅 Transport == "sidecar" 时有效：声明要跑哪个白名单脚本。
+	// 与 browser 的分工：browser 是"打开这一页"，sidecar 是"跑一段审过的脚本"。
+	Script *SidecarSpec `yaml:"script"`
 }
 
 type CheckSpec struct {
@@ -116,10 +120,17 @@ type RuleSite struct {
 	// 此时 transport: browser 的步骤直接报 browser_unavailable，
 	// **不会**悄悄退回 HTTP —— 回退会让规则作者以为浏览器跑通了。
 	br BrowserRunner
+	// sc 是 sidecar 执行器；nil = 本机不支持 sidecar（或 sidecarEnabled=false）。
+	// 与 br 并存不合并：两条执行器各自独立，互不影响（见 s2-tasks.md 的边界）。
+	sc SidecarRunner
 }
 
 // SetBrowserRunner 注入浏览器执行器。传 nil 表示"本机不支持浏览器步骤"。
 func (r *RuleSite) SetBrowserRunner(b BrowserRunner) { r.br = b }
+
+// SetSidecarRunner 注入 sidecar 执行器。传 nil 表示"本机不支持 sidecar 步骤"。
+// 形状与 SetBrowserRunner 完全一致 —— 注入方式不要为第二个执行器发明第二种。
+func (r *RuleSite) SetSidecarRunner(sc SidecarRunner) { r.sc = sc }
 
 func NewRuleSite(p RulePack, c *netx.Client) *RuleSite {
 	tasks, defKey, warns := resolveTasks(p)
@@ -549,6 +560,58 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 			})
 			if lastCode >= 500 {
 				return model.RunResult{Status: model.StatusFailed, Message: fmt.Sprintf("站点返回 %d", lastCode), Detail: short(lastBody, 512)}, resps, nil
+			}
+			continue
+		}
+
+		// ---------- sidecar 步骤：与 browser 同一条思路 —— 只换"发出去"这一层 ----------
+		//
+		// 拿到脚本渲染后的 HTML 之后，capture / bodies / resps / 5xx 处理
+		// 与 HTTP 分支走同一段代码，循环结束后的 judgeAll / rewardFrom / looseOK 一行都不用改。
+		// 判定权不外移：sidecar 返回什么字段都不构成"成功"。
+		if step.Transport == "sidecar" {
+			rawURL := expand(step.URL, p)
+			ReportProgress(ctx, step.Name)
+			if r.sc == nil {
+				return sidecarFail("sidecar_disabled", "sidecar_unavailable",
+					"本机未启用 sidecar（设置里打开，或本机没有 node）"), resps, nil
+			}
+			spec := SidecarSpec{URL: rawURL}
+			if step.Script != nil {
+				spec = *step.Script
+				spec.URL = rawURL // URL 不在 yaml 里声明，由这里填
+			}
+			if spec.ID == "" {
+				return sidecarFail("script_invalid", "unclassified",
+					"transport: sidecar 但缺少 script.id"), resps, nil
+			}
+			// 站点声明的域名交给 sidecar 当网络白名单（脚本只能用它的子集）
+			spec.AllowedHosts = hosts
+			sr, serr := r.sc.RunStep(ctx, spec, p)
+			if serr != nil {
+				msg := "sidecar 执行失败"
+				var se *SidecarError
+				if errors.As(serr, &se) && se.Msg != "" {
+					msg = se.Msg
+				}
+				return sidecarFail(SidecarReasonOf(serr), SidecarKindOf(serr), msg), resps, nil
+			}
+			// cookie 回灌：站点在脚本里建立的会话立刻给后续 HTTP 步骤用
+			if u, e := url.Parse(firstNonEmpty(sr.URL, rawURL)); e == nil && len(sr.Cookies) > 0 {
+				jar.SetCookies(u, httpCookies(sr.Cookies))
+			}
+			lastBody = sr.Body
+			lastCode = sr.Status
+			lastURL = firstNonEmpty(sr.URL, rawURL)
+			applyCapture(step, lastBody, params)
+			bodies = append(bodies, lastBody)
+			resps = append(resps, stepResp{
+				Name: step.Name, Body: lastBody, Header: http.Header{},
+				URL: lastURL, Code: lastCode, Data: sr.Data,
+			})
+			if lastCode >= 500 {
+				return model.RunResult{Status: model.StatusFailed,
+					Message: fmt.Sprintf("站点返回 %d", lastCode), Detail: short(lastBody, 512)}, resps, nil
 			}
 			continue
 		}

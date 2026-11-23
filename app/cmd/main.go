@@ -24,6 +24,7 @@ import (
 	"renwutong/internal/rulesync"
 	"renwutong/internal/scheduler"
 	"renwutong/internal/server"
+	"renwutong/internal/sidecar"
 	"renwutong/internal/sites"
 	"renwutong/internal/store"
 	"renwutong/internal/updater"
@@ -179,6 +180,10 @@ func main() {
 	// 规则库地址覆盖：只给开发/验收时指向本地 mock 仓库用，生产不传，
 	// 不传时 rulesBase() 走内嵌地址，行为与接入该开关前逐字一致。
 	rulesBase := flag.String("rules-base", "", "规则库地址覆盖（仅开发测试用，生产不传）")
+	// sidecar 执行器的位置（S2）：默认仓库内 ../sidecar，部署时可用参数覆盖。
+	// 两个都留成参数，是因为 NAS 上 node 与 sidecar 目录都不在默认位置。
+	sidecarDir := flag.String("sidecar-dir", "", "sidecar 目录（含 run-task.mjs；空则用 ./sidecar）")
+	sidecarNode := flag.String("sidecar-node", "node", "node 可执行文件路径")
 	// 自更新用它做自检：新下载的二进制必须能打印出版本号才算可用。
 	showVer := flag.Bool("version", false, "打印版本号后退出")
 	flag.Parse()
@@ -310,9 +315,21 @@ func main() {
 	browserDriver := browser.New(browser.Options{})
 	defer browserDriver.Close()
 	browserRunner := &browserGate{st: st, d: browserDriver}
+	// sidecar 执行器：与 browser 并存不合并（s2-tasks.md 的边界）。
+	// Root 指向仓库里的 sidecar 目录；部署时按 --sidecar-dir 覆盖。
+	sidecarRoot := *sidecarDir
+	if sidecarRoot == "" {
+		sidecarRoot = "sidecar"
+	}
+	sidecarRunner := &sidecarGate{st: st, d: sidecar.New(sidecar.Config{
+		NodePath: *sidecarNode,
+		Root:     sidecarRoot,
+		Logf:     func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
+	})}
 	for _, s := range reg.All() {
 		if rs, ok := s.(*sites.RuleSite); ok {
 			rs.SetBrowserRunner(browserRunner)
+			rs.SetSidecarRunner(sidecarRunner)
 		}
 	}
 
@@ -373,6 +390,10 @@ func main() {
 		}
 	}
 	srv := server.New(st, reg, sch, key, upd, client, *dataDir, *dist, version, rulesSvc)
+	// sidecar 能力块：只做便宜检查（设置开关 + node/清单存在），不真起进程
+	srv.SetSidecarCaps(func(ctx context.Context) (bool, string) {
+		return sidecarRunner.Available(ctx)
+	})
 	srv.SetBrowserProbe(browserDriver.ForceProbe)
 	srv.SetBrowserCaps(func(ctx context.Context) (bool, string, string, string) {
 		if !browserRunner.enabled() {
@@ -577,6 +598,38 @@ func untilRandomHour() time.Duration {
 // 为什么不在启动时按 setting 决定注入 nil：那样用户改了开关必须重启进程才生效，
 // 而设置页的开关本来就应该即时生效。每次执行读一次 setting 的成本可以忽略
 // （单条 SQL，且只在需要浏览器的步骤上读）。
+// sidecarGate 把"设置里有没有开"这层判断挡在 driver 前面（与 browserGate 同形）。
+//
+// 不在启动时按 setting 决定注入 nil 的理由同 browserGate：设置页的开关应当即时生效，
+// 不该要求重启进程。
+type sidecarGate struct {
+	st *store.Store
+	d  *sidecar.Driver
+}
+
+func (g *sidecarGate) enabled() bool {
+	return g.st.GetSetting("sidecarEnabled", "false") == "true"
+}
+
+func (g *sidecarGate) Available(ctx context.Context) (bool, string) {
+	if !g.enabled() {
+		return false, "sidecar_disabled"
+	}
+	return g.d.Available(ctx)
+}
+
+// RunStep 未启用时直接回 sidecar_disabled（EnvBlocked=true），
+// 让任务在列表里显示成"环境未就绪"而不是"失败"。
+func (g *sidecarGate) RunStep(ctx context.Context, spec sites.SidecarSpec, vars map[string]string) (sites.SidecarResult, error) {
+	if !g.enabled() {
+		return sites.SidecarResult{}, &sites.SidecarError{
+			Reason: "sidecar_disabled", Kind: "unclassified",
+			Msg: "sidecar 未启用（设置 → 任务执行 里打开）",
+		}
+	}
+	return g.d.RunStep(ctx, spec, vars)
+}
+
 type browserGate struct {
 	st *store.Store
 	d  *browser.Driver

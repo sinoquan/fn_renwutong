@@ -19,6 +19,9 @@ type stepResp struct {
 	Header http.Header
 	URL    string
 	Code   int
+	// Data 是 sidecar 脚本显式产出的结构化值（`result.data`）。
+	// **只作 result[] 抽取的补充来源，绝不参与成功判定** —— 判定仍只看 Body 里的关键词。
+	Data map[string]string
 }
 
 // extractor 四路抽取器的统一接口。

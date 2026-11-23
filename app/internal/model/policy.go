@@ -76,6 +76,12 @@ var reasonPolicies = map[string]RunPolicy{
 	// 跨语言新增的码 Go 侧不会编译报错，只会静默降级 —— 所以必须在这里显式登记。
 	"browser_home_unwritable": envPolicy,
 	"playwright_missing":      envPolicy,
+	// sidecar 未启用（设置里没开）—— 环境类：用户把开关打开就好
+	"sidecar_disabled": envPolicy,
+	// sidecar 并发闸排队超时 —— **容量类**：既不是任务错，也不是用户能"装个东西"解决的，
+	// 所以不算环境类（EnvBlocked=false），但处置与三免相同：不重试、不计失败、不推送。
+	// 若误计失败，高峰期的任务会在三天内被批量停用。
+	"sidecar_busy": RunPolicy{},
 
 	// ---- sidecar（Node）侧会产出的另外三个码 ----
 	// 它们由 sidecar/src/run-task.mjs 的 SCRIPT_FAIL_REASONS / FAILURE_KINDS 产出，

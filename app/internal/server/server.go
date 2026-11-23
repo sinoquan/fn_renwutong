@@ -44,6 +44,8 @@ type Server struct {
 	// 判据必须"真起一次浏览器"，不能只看文件存在 —— --headless=new 起不来时
 	// Chromium 会静默退出且退出码 0（见 prd-browser.md §2.4.1）。
 	browserCaps func(ctx context.Context) (capable bool, path, version, reason string)
+	// sidecarCaps 由 cmd 层注入：报告 sidecar 能力（只做便宜检查，不真起进程）。
+	sidecarCaps func(ctx context.Context) (available bool, reason string)
 	// browserProbe 由 cmd 层注入：丢弃缓存的探测结果，下一次 browserCaps 重新真起一次浏览器。
 	// 设置页「重新检测」用它 —— 装完浏览器不用重启进程。
 	//
@@ -65,6 +67,9 @@ func New(st *store.Store, reg *sites.Registry, sch *scheduler.Scheduler, key *cr
 		dataDir: dataDir, distDir: distDir, version: version, rules: rules,
 		iconSem: make(chan struct{}, 3)}
 }
+
+// SetSidecarCaps 注入 sidecar 能力探测。nil = 未接入（overview 里如实报 sidecar_disabled）。
+func (s *Server) SetSidecarCaps(fn func(ctx context.Context) (bool, string)) { s.sidecarCaps = fn }
 
 // SetBrowserCaps 注入浏览器能力探测。nil = 不支持（overview 里如实报 browser_disabled）。
 func (s *Server) SetBrowserCaps(fn func(ctx context.Context) (bool, string, string, string)) {
@@ -214,6 +219,7 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		},
 		"sites":       siteStat,
 		"browser":     s.browserCapView(r.Context()),
+		"sidecar":     s.sidecarCapView(r.Context()),
 		"nextRunAt":   next,
 		"recent":      s.decorateRuns(runs),
 		"version":     s.version,
@@ -231,6 +237,26 @@ func (s *Server) browserCapView(ctx context.Context) map[string]any {
 	}
 	capable, path, version, reason := s.browserCaps(ctx)
 	return map[string]any{"capable": capable, "path": path, "version": version, "reason": reason}
+}
+
+// sidecarCapView 是 /api/overview 里的 sidecar 能力块。
+//
+// 与 browser 块的区别：这里**故意不真跑一次**（一次 spawn 要 1.8–2.0 s），
+// 只报"设置开没开 + node/清单在不在"。真正的环境问题（依赖没装、HOME 不可写）
+// 会在执行时以 playwright_missing / browser_home_unwritable 报出来，都是环境类。
+func (s *Server) sidecarCapView(ctx context.Context) map[string]any {
+	enabled := s.st.GetSetting("sidecarEnabled", "false") == "true"
+	view := map[string]any{"enabled": enabled, "available": false, "reason": "sidecar_disabled", "limit": 2}
+	if s.sidecarCaps == nil {
+		return view
+	}
+	ok, reason := s.sidecarCaps(ctx)
+	view["available"] = ok
+	view["reason"] = reason
+	if !enabled && reason == "" {
+		view["reason"] = "sidecar_disabled"
+	}
+	return view
 }
 
 // isBadTask 是"需要人处理"的唯一判据。
@@ -1110,6 +1136,7 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		"cookiecloudHeader":    s.st.GetSetting("cookiecloudHeader", ""),
 		"logRetention":         s.st.GetSetting("logRetention", "30"),
 		"browserEnabled":       s.st.GetSetting("browserEnabled", "false") == "true",
+		"sidecarEnabled":       s.st.GetSetting("sidecarEnabled", "false") == "true",
 		"version":              s.version,
 		"updateSource":         s.st.GetSetting("updateSource", ""),
 	})

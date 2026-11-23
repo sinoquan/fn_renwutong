@@ -44,6 +44,8 @@ var producedReasons = []string{
 	"captcha_required", // sidecar 脚本用 ctx.fail 声明（契约允许的三个之一）
 	"internal_error",   // sidecar/src/run-task.mjs 兜底分类（classifyError → unknown）
 	"manual_required",  // internal/sites/site.go RunTask 的边界收口（所有 StatusManual 统一补）
+	"sidecar_disabled", // cmd/main.go 的 sidecarGate（设置里没开）
+	"sidecar_busy",     // internal/sidecar/driver.go 的并发闸排队超时（容量类）
 }
 
 func contains(list []string, v string) bool {
@@ -89,6 +91,10 @@ func TestProducedReasonsMapToExpectedPolicy(t *testing.T) {
 		"internal_error": {CountFailure: true, Notify: true},
 		// 需人工：不计失败（isFailure 本来算 manual 失败，靠这一行覆盖）、推送
 		"manual_required": {Notify: true},
+		// sidecar 未启用：环境类（打开设置就好）→ 三免
+		"sidecar_disabled": {},
+		// sidecar 排队超时：容量类，不算环境但处置同样三免（否则高峰期任务被批量停用）
+		"sidecar_busy": {},
 	}
 	for _, code := range producedReasons {
 		want, ok := special[code]
