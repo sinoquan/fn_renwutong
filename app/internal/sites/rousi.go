@@ -19,7 +19,10 @@ import (
 
 // Rousi（PeerGo）站点的固定参数。全部实测确认（见 team-lead 的任务说明）。
 const (
-	rousiSiteID         = "rousi"
+	// 站点 ID 用 rousipro：规则库里 rousi 指 rousi.zip（另一个镜像站），
+	// rousipro 指 rousi.pro（本实现的目标站）。规则版 rousipro 走 /attendance.php，
+	// 而 PeerGo 是 SPA、该路径只返回骨架页 —— 规则版本身跑不通，由本实现覆盖。
+	rousiSiteID         = "rousipro"
 	rousiTaskCheckin    = "checkin"
 	rousiBase           = "https://rousi.pro"
 	rousiSessionPath    = "/api/v1/session"
@@ -72,7 +75,8 @@ func (r *rousiSite) Info() model.SiteInfo {
 		ID:           rousiSiteID,
 		Name:         "Rousi（PeerGo）",
 		URL:          rousiBase,
-		Aliases:      []string{"rousi", "peergo", "RousiPro"},
+		// 别把裸 "rousi" 当别名：规则库里 rousi 是 rousi.zip 那个站，搜索会串台。
+		Aliases:      []string{"rousipro", "peergo", "RousiPro", "肉丝"},
 		Category:     model.CatPT,
 		Icon:         "pt",
 		Summary:      "PT 站保号 · 每日签到",

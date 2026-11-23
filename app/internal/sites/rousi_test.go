@@ -232,7 +232,7 @@ func TestRousiMissingCredential(t *testing.T) {
 func TestRousiSiteMeta(t *testing.T) {
 	site := &rousiSite{}
 	info := site.Info()
-	if info.ID != "rousi" || info.Category != model.CatPT || info.Icon != "pt" {
+	if info.ID != "rousipro" || info.Category != model.CatPT || info.Icon != "pt" {
 		t.Fatalf("站点元信息不对：%+v", info)
 	}
 	if len(info.AllowedHosts) != 1 || info.AllowedHosts[0] != "rousi.pro" {
