@@ -1,0 +1,121 @@
+id: qd-openfrp
+name: OpenFRP
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://openid.17a.ink/api/public/login
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [openid.17a.ink]
+fields:
+  - key: a
+    label: a
+    type: text
+    required: false
+  - key: authorization
+    label: authorization
+    type: text
+    required: false
+  - key: password
+    label: password
+    type: password
+    required: false
+  - key: session
+    label: session
+    type: text
+    required: false
+  - key: username
+    label: username
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: POST
+    url: "https://openid.17a.ink/api/public/login"
+    headers:
+      accept: "application/json, text/plain, */*"
+      accept-language: "zh-CN,zh;q=0.9"
+      content-type: "application/json"
+      origin: "https://openid.17a.ink"
+      referer: "https://openid.17a.ink/login?callback=L29hdXRoMi9hdXRob3JpemU/cmVzcG9uc2VfdHlwZT1jb2RlJnJlZGlyZWN0X3VyaT1odHRwczovL2NvbnNvbGUub3BlbmZycC5uZXQvb2F1dGhfY2FsbGJhY2smY2xpZW50X2lkPW9wZW5mcnA="
+      sec-ch-ua: "\"Not_A Brand\";v=\"8\", \"Chromium\";v=\"120\", \"Google Chrome\";v=\"120\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  - name: 签到
+    method: GET
+    url: "https://openid.17a.ink/api/oauth2/authorize?response_type=code&redirect_uri=https%3A%2F%2Fconsole.openfrp.net%2Foauth_callback&client_id=openfrp&log=pass"
+    headers:
+      accept: "application/json, text/plain, */*"
+      accept-language: "zh-CN,zh;q=0.9"
+      referer: "https://openid.17a.ink/oauth2/authorize?response_type=code&redirect_uri=https://console.openfrp.net/oauth_callback&client_id=openfrp&log=pass"
+      sec-ch-ua: "\"Not_A Brand\";v=\"8\", \"Chromium\";v=\"120\", \"Google Chrome\";v=\"120\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  - name: 签到
+    method: POST
+    url: "https://console.openfrp.net/web/oauth2/callback?code={{code|urlencode}}"
+    headers:
+      accept: "application/json, text/plain, */*"
+      accept-language: "zh-CN,zh;q=0.9"
+      origin: "https://console.openfrp.net"
+      referer: "https://console.openfrp.net/oauth_callback?code=MJNLMDNLOWYTZDZHYY0ZZTY4LWFMY2QTMDE4N2VLOGU5NMNM"
+      sec-ch-ua: "\"Not_A Brand\";v=\"8\", \"Chromium\";v=\"120\", \"Google Chrome\";v=\"120\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  - name: 签到
+    method: POST
+    url: "https://console.openfrp.net/web/frp/api/getUserInfo"
+    headers:
+      accept: "application/json, text/plain, */*"
+      accept-language: "zh-CN,zh;q=0.9"
+      authorization: "{{authorization}}"
+      content-type: "application/json"
+      origin: "https://console.openfrp.net"
+      referer: "https://console.openfrp.net/home/dashboard"
+      sec-ch-ua: "\"Not_A Brand\";v=\"8\", \"Chromium\";v=\"120\", \"Google Chrome\";v=\"120\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  - name: 签到
+    method: POST
+    url: "https://console.openfrp.net/web/frp/api/userSign"
+    headers:
+      accept: "application/json, text/plain, */*"
+      accept-language: "zh-CN,zh;q=0.9"
+      authorization: "{{authorization}}"
+      content-type: "application/json"
+      origin: "https://console.openfrp.net"
+      referer: "https://console.openfrp.net/home/user"
+      sec-ch-ua: "\"Google Chrome\";v=\"113\", \"Chromium\";v=\"113\", \"Not-A.Brand\";v=\"24\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

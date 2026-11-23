@@ -1,0 +1,83 @@
+id: qd-4khdr
+name: 4KHDR
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.4khdr.cn/member.php?mod=logging&action=login&infloat=yes&handlekey=login&inajax=1&ajaxtarget=fwin_content_login
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.4khdr.cn]
+fields:
+  - key: formhash
+    label: formhash
+    type: text
+    required: false
+  - key: idhash
+    label: idhash
+    type: text
+    required: false
+  - key: loginhash
+    label: loginhash
+    type: text
+    required: false
+  - key: sec
+    label: sec
+    type: text
+    required: false
+  - key: seccodeverify
+    label: seccodeverify
+    type: text
+    required: false
+  - key: uid
+    label: uid
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://www.4khdr.cn/member.php?mod=logging&action=login&infloat=yes&handlekey=login&inajax=1&ajaxtarget=fwin_content_login"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Referer: "https://www.4khdr.cn/"
+  - name: 签到
+    method: GET
+    url: "https://www.4khdr.cn/misc.php?mod=seccode&action=update&idhash={{idhash}}&{{random(0,1,16)}}=&modid=member::logging"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Referer: "https://www.4khdr.cn/member.php?mod=logging&action=login"
+  - name: 签到
+    method: GET
+    url: "https://www.4khdr.cn/{{sec}}"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Referer: "https://www.4khdr.cn/member.php?mod=logging&action=login"
+  - name: 签到
+    method: GET
+    url: "https://www.4khdr.cn/misc.php?mod=seccode&action=check&inajax=1&modid=member%3A%3Alogging&idhash={{idhash}}&secverify={{seccodeverify}}"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Referer: "https://www.4khdr.cn/"
+  - name: 签到
+    method: POST
+    url: "https://www.4khdr.cn/member.php?mod=logging&action=login&loginsubmit=yes&handlekey=login&loginhash={{loginhash}}&inajax=1"
+    headers:
+      Origin: "https://www.4khdr.cn"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Referer: "https://www.4khdr.cn/member.php?mod=logging&action=login"
+  - name: 签到
+    method: GET
+    url: "https://www.4khdr.cn/space-uid-{{uid}}.html"
+    headers:
+      Referer: "https://www.4khdr.cn/"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+check:
+  notLogin: ["登录失败", "请先登录后才能继续浏览"]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

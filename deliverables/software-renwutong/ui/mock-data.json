@@ -1,0 +1,645 @@
+{
+  "meta": {
+    "app": "任务通",
+    "version": "v2.0.20",
+    "runtime": "fnOS · 本地运行",
+    "generatedAt": "2026-11-21T19:11:00+08:00",
+    "note": "首页三套视觉稿共用的 mock 数据，字段按现有 /api/overview、/api/alerts、/api/heatmap、/api/runs 的语义整理。"
+  },
+  "overview": {
+    "stats": {
+      "success": 195,
+      "total": 265,
+      "successRate": 73.6,
+      "badTasks": 9
+    },
+    "nextRun": {
+      "label": "明天 03:11",
+      "countdown": "8 小时后",
+      "nextRunAt": "2026-11-22T03:11:00+08:00"
+    },
+    "sites": {
+      "total": 312,
+      "verified": 33,
+      "pending": 272,
+      "blocked": 7,
+      "executable": 229
+    }
+  },
+  "alerts": {
+    "total": 9,
+    "visible": 6,
+    "items": [
+      {
+        "taskId": "task-totheglory",
+        "siteId": "totheglory",
+        "siteName": "ToTheGlory",
+        "status": "not_login",
+        "reason": "登录失效，需更新 Cookie"
+      },
+      {
+        "taskId": "task-zhuque",
+        "siteId": "zhuque",
+        "siteName": "朱雀",
+        "status": "manual",
+        "reason": "需要人工处理"
+      },
+      {
+        "taskId": "task-rousi-pro",
+        "siteId": "rousi-pro",
+        "siteName": "Rousi Pro",
+        "status": "manual",
+        "reason": "需要人工处理"
+      },
+      {
+        "taskId": "task-90wd",
+        "siteId": "90wd",
+        "siteName": "90wd论坛任务",
+        "status": "manual",
+        "reason": "未匹配到预期结果"
+      },
+      {
+        "taskId": "task-haidan",
+        "siteId": "haidan",
+        "siteName": "海胆",
+        "status": "failed",
+        "reason": "站点不可达"
+      },
+      {
+        "taskId": "task-audience",
+        "siteId": "audience",
+        "siteName": "Audience",
+        "status": "failed",
+        "reason": "站点可能已改版"
+      }
+    ]
+  },
+  "heatmap": {
+    "days": 60,
+    "startDate": "2026-09-23",
+    "endDate": "2026-11-21",
+    "summary": {
+      "ok": 3416,
+      "bad": 151
+    },
+    "legend": {
+      "0": "无执行",
+      "1": "1–21",
+      "2": "22–54",
+      "3": "55–99",
+      "4": "100+"
+    },
+    "cells": [
+      {
+        "date": "2026-09-23",
+        "ok": 25,
+        "bad": 4,
+        "level": 2
+      },
+      {
+        "date": "2026-09-24",
+        "ok": 80,
+        "bad": 5,
+        "level": 3
+      },
+      {
+        "date": "2026-09-25",
+        "ok": 71,
+        "bad": 2,
+        "level": 3
+      },
+      {
+        "date": "2026-09-26",
+        "ok": 21,
+        "bad": 4,
+        "level": 1
+      },
+      {
+        "date": "2026-09-27",
+        "ok": 42,
+        "bad": 2,
+        "level": 2
+      },
+      {
+        "date": "2026-09-28",
+        "ok": 38,
+        "bad": 3,
+        "level": 2
+      },
+      {
+        "date": "2026-09-29",
+        "ok": 26,
+        "bad": 2,
+        "level": 2
+      },
+      {
+        "date": "2026-09-30",
+        "ok": 47,
+        "bad": 2,
+        "level": 2
+      },
+      {
+        "date": "2026-10-01",
+        "ok": 23,
+        "bad": 3,
+        "level": 2
+      },
+      {
+        "date": "2026-10-02",
+        "ok": 73,
+        "bad": 1,
+        "level": 3
+      },
+      {
+        "date": "2026-10-03",
+        "ok": 42,
+        "bad": 4,
+        "level": 2
+      },
+      {
+        "date": "2026-10-04",
+        "ok": 26,
+        "bad": 3,
+        "level": 2
+      },
+      {
+        "date": "2026-10-05",
+        "ok": 100,
+        "bad": 1,
+        "level": 4
+      },
+      {
+        "date": "2026-10-06",
+        "ok": 72,
+        "bad": 5,
+        "level": 3
+      },
+      {
+        "date": "2026-10-07",
+        "ok": 131,
+        "bad": 3,
+        "level": 4
+      },
+      {
+        "date": "2026-10-08",
+        "ok": 42,
+        "bad": 4,
+        "level": 2
+      },
+      {
+        "date": "2026-10-09",
+        "ok": 120,
+        "bad": 7,
+        "level": 4
+      },
+      {
+        "date": "2026-10-10",
+        "ok": 111,
+        "bad": 7,
+        "level": 4
+      },
+      {
+        "date": "2026-10-11",
+        "ok": 6,
+        "bad": 2,
+        "level": 1
+      },
+      {
+        "date": "2026-10-12",
+        "ok": 66,
+        "bad": 0,
+        "level": 3
+      },
+      {
+        "date": "2026-10-13",
+        "ok": 44,
+        "bad": 2,
+        "level": 2
+      },
+      {
+        "date": "2026-10-14",
+        "ok": 23,
+        "bad": 2,
+        "level": 2
+      },
+      {
+        "date": "2026-10-15",
+        "ok": 135,
+        "bad": 5,
+        "level": 4
+      },
+      {
+        "date": "2026-10-16",
+        "ok": 17,
+        "bad": 2,
+        "level": 1
+      },
+      {
+        "date": "2026-10-17",
+        "ok": 109,
+        "bad": 7,
+        "level": 4
+      },
+      {
+        "date": "2026-10-18",
+        "ok": 47,
+        "bad": 5,
+        "level": 2
+      },
+      {
+        "date": "2026-10-19",
+        "ok": 46,
+        "bad": 1,
+        "level": 2
+      },
+      {
+        "date": "2026-10-20",
+        "ok": 37,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-10-21",
+        "ok": 151,
+        "bad": 2,
+        "level": 4
+      },
+      {
+        "date": "2026-10-22",
+        "ok": 4,
+        "bad": 2,
+        "level": 1
+      },
+      {
+        "date": "2026-10-23",
+        "ok": 27,
+        "bad": 1,
+        "level": 2
+      },
+      {
+        "date": "2026-10-24",
+        "ok": 75,
+        "bad": 3,
+        "level": 3
+      },
+      {
+        "date": "2026-10-25",
+        "ok": 117,
+        "bad": 6,
+        "level": 4
+      },
+      {
+        "date": "2026-10-26",
+        "ok": 23,
+        "bad": 1,
+        "level": 2
+      },
+      {
+        "date": "2026-10-27",
+        "ok": 43,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-10-28",
+        "ok": 26,
+        "bad": 3,
+        "level": 2
+      },
+      {
+        "date": "2026-10-29",
+        "ok": 37,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-10-30",
+        "ok": 41,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-10-31",
+        "ok": 35,
+        "bad": 1,
+        "level": 2
+      },
+      {
+        "date": "2026-11-01",
+        "ok": 34,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-11-02",
+        "ok": 41,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-11-03",
+        "ok": 42,
+        "bad": 3,
+        "level": 2
+      },
+      {
+        "date": "2026-11-04",
+        "ok": 138,
+        "bad": 3,
+        "level": 4
+      },
+      {
+        "date": "2026-11-05",
+        "ok": 23,
+        "bad": 4,
+        "level": 2
+      },
+      {
+        "date": "2026-11-06",
+        "ok": 56,
+        "bad": 2,
+        "level": 3
+      },
+      {
+        "date": "2026-11-07",
+        "ok": 37,
+        "bad": 4,
+        "level": 2
+      },
+      {
+        "date": "2026-11-08",
+        "ok": 138,
+        "bad": 3,
+        "level": 4
+      },
+      {
+        "date": "2026-11-09",
+        "ok": 35,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-11-10",
+        "ok": 72,
+        "bad": 1,
+        "level": 3
+      },
+      {
+        "date": "2026-11-11",
+        "ok": 23,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-11-12",
+        "ok": 79,
+        "bad": 1,
+        "level": 3
+      },
+      {
+        "date": "2026-11-13",
+        "ok": 0,
+        "bad": 0,
+        "level": 0
+      },
+      {
+        "date": "2026-11-14",
+        "ok": 30,
+        "bad": 0,
+        "level": 2
+      },
+      {
+        "date": "2026-11-15",
+        "ok": 1,
+        "bad": 3,
+        "level": 1
+      },
+      {
+        "date": "2026-11-16",
+        "ok": 57,
+        "bad": 0,
+        "level": 3
+      },
+      {
+        "date": "2026-11-17",
+        "ok": 28,
+        "bad": 4,
+        "level": 2
+      },
+      {
+        "date": "2026-11-18",
+        "ok": 20,
+        "bad": 3,
+        "level": 1
+      },
+      {
+        "date": "2026-11-19",
+        "ok": 0,
+        "bad": 0,
+        "level": 0
+      },
+      {
+        "date": "2026-11-20",
+        "ok": 168,
+        "bad": 5,
+        "level": 4
+      },
+      {
+        "date": "2026-11-21",
+        "ok": 195,
+        "bad": 8,
+        "level": 4
+      }
+    ]
+  },
+  "recent": [
+    {
+      "runId": "run-1001",
+      "siteId": "90wd",
+      "siteName": "90wd论坛任务",
+      "status": "failed",
+      "statusText": "失败",
+      "message": "未匹配到预期结果",
+      "startedAt": "2026-11-21T08:42:00+08:00",
+      "durationMs": 12480,
+      "explain": {
+        "what": "这次没成功，站点返回的内容和预期不一致，可能是页面改版或需要人工确认。",
+        "todo": "系统会在 10 分钟后自动再试一次；连续失败请检查站点是否改版。"
+      },
+      "detail": "HTTP 200 · text/html\nselector mismatch\nexpected: \"签到成功\"\ngot: \"登录后跳转页\""
+    },
+    {
+      "runId": "run-1002",
+      "siteId": "totheglory",
+      "siteName": "ToTheGlory",
+      "status": "not_login",
+      "statusText": "需登录",
+      "message": "Cookie 已过期",
+      "startedAt": "2026-11-21T08:41:00+08:00",
+      "durationMs": 3201,
+      "explain": {
+        "what": "登录态失效了，站点认不出你。",
+        "todo": "点「编辑」重新粘贴这个站点的 Cookie。"
+      },
+      "detail": "HTTP 302 → /login.php\nset-cookie: 已过期\n未找到用户信息"
+    },
+    {
+      "runId": "run-1003",
+      "siteId": "zhuque",
+      "siteName": "朱雀",
+      "status": "manual",
+      "statusText": "需人工",
+      "message": "前后端分离站点",
+      "startedAt": "2026-11-21T08:40:00+08:00",
+      "durationMs": 8760,
+      "explain": {
+        "what": "这个站点需要人工处理，自动流程走不通。",
+        "todo": "按提示手动完成一次，或查看原始响应确认页面结构。"
+      },
+      "detail": "页面由前端渲染，返回 HTML 不含签到结果\nneed: headless / manual"
+    },
+    {
+      "runId": "run-1004",
+      "siteId": "rousi-pro",
+      "siteName": "Rousi Pro",
+      "status": "manual",
+      "statusText": "需人工",
+      "message": "需手动确认签到结果",
+      "startedAt": "2026-11-21T08:39:00+08:00",
+      "durationMs": 6420,
+      "explain": {
+        "what": "这个站点需要人工处理，自动流程走不通。",
+        "todo": "按提示手动完成一次，或查看原始响应确认页面结构。"
+      },
+      "detail": "未识别到签到按钮\npage structure changed?"
+    },
+    {
+      "runId": "run-1005",
+      "siteId": "hdhome",
+      "siteName": "HDHome",
+      "status": "already",
+      "statusText": "今日已签到",
+      "message": "今日已签到",
+      "startedAt": "2026-11-21T08:38:00+08:00",
+      "durationMs": 2210,
+      "explain": {
+        "what": "今天已经签过，站点直接告诉我们的，不用管。",
+        "todo": ""
+      },
+      "detail": "\"今日已签到\""
+    },
+    {
+      "runId": "run-1006",
+      "siteId": "pthome",
+      "siteName": "PTHome",
+      "status": "already",
+      "statusText": "今日已签到",
+      "message": "今日已签到",
+      "startedAt": "2026-11-21T08:37:00+08:00",
+      "durationMs": 1980,
+      "explain": {
+        "what": "今天已经签过，站点直接告诉我们的，不用管。",
+        "todo": ""
+      },
+      "detail": "\"今日已签到\""
+    },
+    {
+      "runId": "run-1007",
+      "siteId": "m-team",
+      "siteName": "M-Team",
+      "status": "success",
+      "statusText": "成功",
+      "message": "魔力值 1,204,388",
+      "startedAt": "2026-11-21T08:36:00+08:00",
+      "durationMs": 4310,
+      "explain": {
+        "what": "这次执行成功了，不用管。",
+        "todo": ""
+      },
+      "detail": "{\"ret\":0,\"data\":{\"bonus\":1204388,\"upload\":0}}"
+    },
+    {
+      "runId": "run-1008",
+      "siteId": "hdfans",
+      "siteName": "HDFans",
+      "status": "success",
+      "statusText": "成功",
+      "message": "执行成功",
+      "startedAt": "2026-11-21T08:35:00+08:00",
+      "durationMs": 3870,
+      "explain": {
+        "what": "这次执行成功了，不用管。",
+        "todo": ""
+      },
+      "detail": "{\"success\":true}"
+    },
+    {
+      "runId": "run-1009",
+      "siteId": "haidan",
+      "siteName": "海胆",
+      "status": "failed",
+      "statusText": "失败",
+      "message": "站点不可达",
+      "startedAt": "2026-11-21T08:34:00+08:00",
+      "durationMs": 15000,
+      "explain": {
+        "what": "这次没成功，站点返回的内容和预期不一致，可能是页面改版或需要人工确认。",
+        "todo": "系统会在 10 分钟后自动再试一次；连续失败请检查站点是否改版。"
+      },
+      "detail": "net/http: request canceled\n(Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "runId": "run-1010",
+      "siteId": "audience",
+      "siteName": "Audience",
+      "status": "failed",
+      "statusText": "失败",
+      "message": "站点可能已改版",
+      "startedAt": "2026-11-21T08:33:00+08:00",
+      "durationMs": 5240,
+      "explain": {
+        "what": "这次没成功，站点返回的内容和预期不一致，可能是页面改版或需要人工确认。",
+        "todo": "系统会在 10 分钟后自动再试一次；连续失败请检查站点是否改版。"
+      },
+      "detail": "HTTP 200 · 未匹配到签到表单\n站点可能已改版"
+    }
+  ],
+  "statusMeta": {
+    "success": {
+      "text": "成功",
+      "tone": "ok"
+    },
+    "already": {
+      "text": "今日已签到",
+      "tone": "ok-soft"
+    },
+    "failed": {
+      "text": "失败",
+      "tone": "bad"
+    },
+    "not_login": {
+      "text": "需登录",
+      "tone": "warn"
+    },
+    "manual": {
+      "text": "需人工",
+      "tone": "warn-soft"
+    },
+    "cred_unreadable": {
+      "text": "凭据不可解",
+      "tone": "bad"
+    },
+    "pending_confirm": {
+      "text": "待确认",
+      "tone": "warn"
+    },
+    "missed": {
+      "text": "未执行",
+      "tone": "muted"
+    },
+    "running": {
+      "text": "执行中",
+      "tone": "run"
+    }
+  }
+}

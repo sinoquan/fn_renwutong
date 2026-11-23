@@ -1,0 +1,35 @@
+id: qd-tpl-82268
+name: 绅士领域
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://91ssly.xyz/mz_pbl/app_con/add_sign.php
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [91ssly.xyz]
+fields:
+  - key: uid
+    label: uid
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: POST
+    url: "https://91ssly.xyz/mz_pbl/app_con/add_sign.php"
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+      Accept: "application/json"
+      User-Agent: "Mozilla/5.0 (iPad; CPU OS 14_7_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Html5Plus/1.0"
+      ccept-Language: "zh-cn"
+      X-Requested-With: "XMLHttpRequest"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

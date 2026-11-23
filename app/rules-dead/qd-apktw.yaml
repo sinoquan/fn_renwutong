@@ -1,0 +1,190 @@
+id: qd-apktw
+name: apktw
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://apk.tw/home.php?mod=space&do=home
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [apk.tw]
+fields:
+  - key: password
+    label: password
+    type: password
+    required: false
+  - key: ua
+    label: ua
+    type: text
+    required: false
+  - key: username
+    label: username
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/home.php?mod=space&do=home"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2"
+      Upgrade-Insecure-Requests: "1"
+      Sec-Fetch-Dest: "document"
+      Sec-Fetch-Mode: "navigate"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-User: "?1"
+      Priority: "u=0, i"
+      TE: "trailers"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/member.php?mod=logging&action=login&infloat=yes&frommessage=&inajax=1&ajaxtarget=messagelogin"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "*/*"
+      Accept-Language: "zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2"
+      Referer: "https://apk.tw/home.php?mod=space&do=home"
+      Upgrade-Insecure-Requests: "1"
+      Sec-Fetch-Dest: "empty"
+      Sec-Fetch-Mode: "cors"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-User: "?1"
+      Priority: "u=0, i"
+      TE: "trailers"
+      x-requested-with: "XMLHttpRequest"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/misc.php?mod=seccode&action=update&idhash={{seccodehash|urlencode}}&{{random(0,1,16)|urlencode}}=&modid=member%3A%3Alogging"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "*/*"
+      Accept-Language: "zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2"
+      Referer: "https://apk.tw/home.php?mod=space&do=home"
+      Sec-Fetch-Dest: "script"
+      Sec-Fetch-Mode: "no-cors"
+      Sec-Fetch-Site: "same-origin"
+      TE: "trailers"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/misc.php?mod=seccode&update={{update|urlencode}}&idhash={{seccodehash|urlencode}}"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5"
+      Accept-Language: "zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2"
+      Referer: "https://apk.tw/home.php?mod=space&do=home"
+      Sec-Fetch-Dest: "image"
+      Sec-Fetch-Mode: "no-cors"
+      Sec-Fetch-Site: "same-origin"
+      Priority: "u=4, i"
+      TE: "trailers"
+  - name: 签到
+    method: POST
+    url: "https://apk.tw/member.php?mod=logging&action=login&loginsubmit=yes&frommessage=&loginhash={{loginhash|urlencode}}&inajax=1"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2"
+      Content-Type: "application/x-www-form-urlencoded"
+      Origin: "https://apk.tw"
+      Referer: "https://apk.tw/home.php?mod=space&do=home"
+      Upgrade-Insecure-Requests: "1"
+      Sec-Fetch-Dest: "iframe"
+      Sec-Fetch-Mode: "navigate"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-User: "?1"
+      Priority: "u=4"
+      TE: "trailers"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/home.php?mod=space&do=home"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2"
+      Upgrade-Insecure-Requests: "1"
+      Sec-Fetch-Dest: "document"
+      Sec-Fetch-Mode: "navigate"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-User: "?1"
+      Priority: "u=0, i"
+      TE: "trailers"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/plugin.php?id=dsu_amupper%3Apper&ajax=1&formhash={{newformhash|urlencode}}&zjtesttimes={{sjc|urlencode}}&inajax=1&ajaxtarget=my_amupper"
+    headers:
+      accept: "*/*"
+      accept-language: "zh-CN,zh;q=0.9"
+      dnt: "1"
+      priority: "u=1, i"
+      referer: "https://apk.tw/home.php?mod=space&do=home"
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      x-requested-with: "XMLHttpRequest"
+      user-agent: "{{ua}}"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/home.php?mod=task&do=view&id=7"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2"
+      Upgrade-Insecure-Requests: "1"
+      Sec-Fetch-Dest: "document"
+      Sec-Fetch-Mode: "navigate"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-User: "?1"
+      Priority: "u=0, i"
+      TE: "trailers"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/home.php?mod=task&do=apply&id=7"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      Accept-Language: "zh-CN,zh;q=0.9"
+      Upgrade-Insecure-Requests: "1"
+      Sec-Fetch-Dest: "document"
+      Sec-Fetch-Mode: "navigate"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-User: "?1"
+      Priority: "u=0, i"
+      referer: "https://apk.tw/home.php?mod=task&do=view&id=7"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/home.php?mod=task&do=draw&id=7"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      Accept-Language: "zh-CN,zh;q=0.9"
+      Upgrade-Insecure-Requests: "1"
+      Sec-Fetch-Dest: "document"
+      Sec-Fetch-Mode: "navigate"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-User: "?1"
+      Priority: "u=0, i"
+      referer: "https://apk.tw/home.php?mod=task&do=view&id=7"
+  - name: 签到
+    method: GET
+    url: "https://apk.tw/home.php?mod=spacecp&ac=credit&op=base"
+    headers:
+      User-Agent: "{{ua}}"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.8,zh-TW;q=0.7,zh-HK;q=0.5,en-US;q=0.3,en;q=0.2"
+      Upgrade-Insecure-Requests: "1"
+      Sec-Fetch-Dest: "document"
+      Sec-Fetch-Mode: "navigate"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-User: "?1"
+      Priority: "u=0, i"
+      TE: "trailers"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: ["regex:302"]

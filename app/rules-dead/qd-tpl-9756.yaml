@@ -1,0 +1,144 @@
+id: qd-tpl-9756
+name: 捌零发烧音乐网
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://hifi.juyincar.com/
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [hifi.juyincar.com]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+      Cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/space-uid-{{random(2000,4446,0)}}.html"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://hifi.juyincar.com/home.php?mod=spacecp&ac=credit&op=base"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0.4664.110 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+      Referer: "https://hifi.juyincar.com/home.php?mod=space&do=notice"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

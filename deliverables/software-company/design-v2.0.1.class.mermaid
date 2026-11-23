@@ -1,0 +1,155 @@
+%% 任务通 v2.0.1 增量类图（只画本次新增/修改的类型与状态）
+classDiagram
+    direction LR
+
+    class Server {
+        -Store st
+        -Registry reg
+        -rulesync.Service rules
+        +sync.Mutex rulesMu
+        +RunDailyRulesCheck()
+        +ensureDailyRulesCheck(force bool) rulesSnapshot
+        +buildSnapshot(checkedNow bool) rulesSnapshot
+        +applyPendingLocked() ApplyResult
+        +handleRulesPending(w, r)
+        +handleRulesDailyCheck(w, r)
+        +handleRulesDismiss(w, r)
+        +handleRulesApplyPending(w, r)
+        +handleRulesStatus(w, r)
+        +handleRulesCheck(w, r)
+        +handleRulesApply(w, r)
+    }
+
+    class Service {
+        <<rulesync>>
+        -netx.Client client
+        -string dataDir
+        -string progDir
+        +Check(base string) CheckResult, Manifest
+        +Apply(base string, m Manifest) ApplyResult
+        +LocalRulesDir() string
+        -loadLocalVersions() map~string,string~
+    }
+
+    class CheckResult {
+        +string ManifestVersion
+        +string ManifestAt
+        +int New
+        +int Outdated
+        +int Same
+        +Item[] Items
+    }
+
+    class Item {
+        +string ID
+        +string Name
+        +string LocalVer
+        +string RemoteVer
+        +string State  %% new | outdated | same
+        +string Note
+    }
+
+    class ApplyResult {
+        +int Updated
+        +int Added
+        +int Removed
+        +string[] Failed
+        +bool Reload
+        +string[] Changed  %% 2.0.1 新增
+    }
+
+    class Manifest {
+        +string Version
+        +string UpdatedAt
+        +Entry[] Rules
+    }
+
+    class pendingRules {
+        <<settings JSON 值>>
+        +int New
+        +int Outdated
+        +int Same
+        +int Total
+        +string ManifestVersion
+        +string ManifestAt
+        +int64 CheckedAt
+        +Item[] Items  %% 只存 new/outdated
+    }
+
+    class rulesSnapshot {
+        <<REST 响应体>>
+        +string Version
+        +string Day
+        +bool CheckedToday
+        +int64 CheckedAt
+        +bool CheckedNow
+        +string Base
+        +int RuleCount
+        +int64 LastUpdate
+        +string LastError
+        +pendingRules Pending
+        +bool Prompt
+        +bool DismissedToday
+    }
+
+    class SettingsKeys {
+        <<settings 表 key/value>>
+        +rulesCheckedDay
+        +rulesCheckedAt
+        +rulesPending
+        +rulesPendingManifest
+        +rulesDismissedDay
+        +rulesFailAt
+        +rulesFailMsg
+        +rulesLastUpdate
+        +rulesRepo %% 仅迁移写一次，不再读
+    }
+
+    class RulesAuto {
+        <<web/src/rulesAuto.js 模块单例>>
+        +rulesSnapshot snapshot
+        +bool prompt
+        +bool busy
+        +string[] changed
+        +int rev
+        +bootstrap()
+        +checkManual()
+        +applyPending()
+        +dismissPending()
+        +hasChanged(id) bool
+        +clearChanged()
+        +setToast(fn)
+        +appVersion
+        +pendingOf
+    }
+
+    class RulesUpdateModal {
+        <<web/src/components/RulesUpdateModal.vue>>
+        +Object pending
+        +bool open
+        +bool busy
+        +emit apply
+        +emit later
+    }
+
+    class Sites {
+        <<web/src/views/Sites.vue>>
+        +Object[] sites
+        +string activeCat
+        +bool onlyMissing
+        +string keyword
+        -groups 排序：pinned → hasTask → 名称
+        +checkManual()
+    }
+
+    Server --> Service : 调用 Check / Apply
+    Service ..> CheckResult : 返回
+    Service ..> ApplyResult : 返回
+    CheckResult *-- Item
+    Service ..> Manifest : 解析
+    Server ..> pendingRules : 序列化进 settings
+    Server ..> rulesSnapshot : 组装返回
+    SettingsKeys ..> pendingRules : 承载
+    RulesAuto ..> rulesSnapshot : 消费
+    RulesAuto --> Sites : changed 参与排序
+    RulesAuto ..> RulesUpdateModal : prompt/ busy 驱动

@@ -1,0 +1,98 @@
+# 示例规则：多步执行 + 四种抽取方式全覆盖（body / header / json / url）
+#
+# 这个样例的作用是给规则作者一份"照抄就能用"的模板：
+#   - 第 1 步 POST 领取，从响应正文抽 applied（step: 0）
+#   - 第 2 步 GET 详情页，从正文抽 balance、从响应头抽 request_id、
+#     从最终 URL 抽 sign（step: 1）
+#   - 第 3 步 GET 等级接口，从 JSON 正文里按点路径抽 level（step: 2）
+#
+# 三段是刻意分开的：详情页是 HTML，等级接口是 JSON，
+# 作者要看清"不同字段可以来自不同步骤、不同格式"。
+#
+# 同样不会被正常启动加载，需要 --rules-sample-dir ./rules-sample 才生效。
+id: two-phase-demo
+name: 多步执行示例
+category: other
+icon: tool
+summary: 多步执行与四种结果抽取示例
+description: |
+  先领、再查、最后取等级：三个步骤，结果分别从正文、响应头、URL、JSON 里取。
+  字段抽取支持 body / header / json / url 四种来源，用 step 指定取第几步的响应。
+risk: none
+version: 2.0.0
+updatedAt: 2026-12-01
+allowedHosts: [example-demo.com]
+defaultTask: daily
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+    help: 示例用，填任意值即可走通流程
+
+tasks:
+  - key: daily
+    name: 每日任务
+    type: custom
+    description: 三步执行，五个字段分别来自正文 / 响应头 / URL / JSON
+    steps:
+      - name: 领取
+        method: POST
+        url: "https://example-demo.com/api/claim"
+        headers:
+          cookie: "{{cookie}}"
+          content-type: "application/json"
+        body: '{"action":"daily"}'
+      - name: 查询详情
+        method: GET
+        url: "https://example-demo.com/api/profile?from=daily"
+        headers:
+          cookie: "{{cookie}}"
+      - name: 查询等级
+        method: GET
+        url: "https://example-demo.com/api/level"
+        headers:
+          cookie: "{{cookie}}"
+    check:
+      notLogin: [未登录, 请先登录]
+      already: [今日已领取]
+      success: [领取成功, 成功]
+    result:
+      # 1) 第 1 步正文
+      - key: applied
+        label: 本次领取
+        type: number
+        from: body
+        step: 0
+        pattern: '领取成功[^0-9]{0,8}([0-9.]+)'
+        primary: true
+      # 2) 第 2 步正文（数字被标签/实体夹断时，body 抽取会再跑一遍纯文本）
+      - key: balance
+        label: 余额
+        type: number
+        unit: 金币
+        from: body
+        step: 1
+        pattern: '余额\s*[:：]?\s*([0-9.,]+)'
+        showTrend: true
+      # 3) 第 2 步响应头
+      - key: request_id
+        label: 请求号
+        type: text
+        from: header
+        step: 1
+        name: x-request-id
+      # 4) 第 2 步最终 URL 上的参数
+      - key: sign
+        label: 来源标记
+        type: text
+        from: url
+        step: 1
+        pattern: 'from=([a-z]+)'
+      # 5) 第 3 步 JSON 点路径（data.list.0.level，纯数字段当下标）
+      - key: level
+        label: 等级
+        type: number
+        from: json
+        step: 2
+        path: data.list.0.level

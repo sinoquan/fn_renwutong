@@ -1,0 +1,51 @@
+id: qd-bigfun
+name: bigfun
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.bigfun.cn/
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.bigfun.cn]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+  - key: csrfToken
+    label: csrfToken
+    type: text
+    required: false
+steps:
+  - name: 签到
+    method: GET
+    url: "https://www.bigfun.cn/"
+    headers:
+      Accept: "application/json, text/plain, */*"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.159 Safari/537.36 Edg/92.0.902.78"
+      Origin: "https://www.bigfun.cn"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6"
+      Cookie: "{{cookie}}"
+  - name: 签到
+    method: POST
+    url: "https://www.bigfun.cn/api/client/web?method=checkIn"
+    headers:
+      sec-ch-ua: "\"Chromium\";v=\"92\", \" Not A;Brand\";v=\"99\", \"Microsoft Edge\";v=\"92\""
+      Accept: "application/json, text/plain, */*"
+      x-csrf-token: "{{csrfToken}}"
+      sec-ch-ua-mobile: "?0"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.159 Safari/537.36 Edg/92.0.902.78"
+      Origin: "https://www.bigfun.cn"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-Mode: "cors"
+      Sec-Fetch-Dest: "empty"
+      Referer: "https://www.bigfun.cn/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6"
+      Cookie: "{{cookie}}"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

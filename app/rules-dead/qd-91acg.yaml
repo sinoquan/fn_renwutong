@@ -1,0 +1,76 @@
+id: qd-91acg
+name: 91ACG次元小屋
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://51acg.buzz/
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [51acg.buzz]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://51acg.buzz/"
+    headers:
+      Cache-Control: "max-age=0"
+      sec-ch-ua: "\"Chromium\";v=\"122\", \"Not(A:Brand\";v=\"24\", \"Google Chrome\";v=\"122\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.95 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-Mode: "navigate"
+      Sec-Fetch-User: "?1"
+      Sec-Fetch-Dest: "document"
+      Referer: "https://51acg.buzz/member.php?mod=register"
+      Accept-Language: "zh-CN,zh;q=0.9"
+      Cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://51acg.buzz/k_misign-sign.html?operation=qiandao&format=button&formhash={{formhash|urlencode}}&inajax=1&ajaxtarget=midaben_sign"
+    headers:
+      sec-ch-ua: "\"Chromium\";v=\"122\", \"Not(A:Brand\";v=\"24\", \"Google Chrome\";v=\"122\""
+      X-Requested-With: "XMLHttpRequest"
+      sec-ch-ua-mobile: "?0"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.95 Safari/537.36"
+      sec-ch-ua-platform: "\"Windows\""
+      Accept: "*/*"
+      Sec-Fetch-Site: "same-origin"
+      Sec-Fetch-Mode: "cors"
+      Sec-Fetch-Dest: "empty"
+      Referer: "https://51acg.buzz/"
+      Accept-Language: "zh-CN,zh;q=0.9"
+      Cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://51acg.buzz/k_misign-sign.html"
+    headers:
+      Referer: "https://51acg.buzz/"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.95 Safari/537.36"
+  - name: 签到
+    method: GET
+    url: "https://51acg.buzz/home.php?mod=spacecp&ac=credit&showcredit=1"
+    headers:
+      Cache-Control: "max-age=0"
+      sec-ch-ua: "\"Chromium\";v=\"122\", \"Not(A:Brand\";v=\"24\", \"Google Chrome\";v=\"122\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.95 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      Sec-Fetch-Site: "same-origin"
+      Accept-Language: "zh-CN,zh;q=0.9"
+      Cookie: "{{cookie}}"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

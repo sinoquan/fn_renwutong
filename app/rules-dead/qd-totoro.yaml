@@ -1,0 +1,61 @@
+id: qd-totoro
+name: Totoro论坛
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://totoro.im/sg_sign.htm
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [totoro.im]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: POST
+    url: "https://totoro.im/sg_sign.htm"
+    headers:
+      accept: "text/plain, */*; q=0.01"
+      accept-language: "zh-CN,zh;q=0.9"
+      cache-control: "no-cache"
+      origin: "https://totoro.im"
+      pragma: "no-cache"
+      priority: "u=1, i"
+      referer: "https://totoro.im/"
+      sec-ch-ua: "\"Not)A;Brand\";v=\"8\", \"Chromium\";v=\"138\", \"Google Chrome\";v=\"138\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"macOS\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36"
+      x-requested-with: "XMLHttpRequest"
+      cookie: "{{ cookie }}"
+  - name: 签到
+    method: GET
+    url: "https://totoro.im/user-1.htm"
+    headers:
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      accept-language: "zh-CN,zh;q=0.9"
+      dnt: "1"
+      priority: "u=0, i"
+      referer: "https://totoro.im/thread-43.htm"
+      sec-ch-ua: "\"Not)A;Brand\";v=\"8\", \"Chromium\";v=\"138\", \"Microsoft Edge\";v=\"138\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "document"
+      sec-fetch-mode: "navigate"
+      sec-fetch-site: "same-origin"
+      sec-fetch-user: "?1"
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36 Edg/138.0.0.0"
+      cookie: "{{ cookie }}"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

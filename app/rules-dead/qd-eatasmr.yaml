@@ -1,0 +1,83 @@
+id: qd-eatasmr
+name: eatASMR
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://eatasmr.com/wp-admin/admin-ajax.php?callback=jQuery351015413481821931363_1645003224387
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [eatasmr.com]
+fields:
+  - key: username
+    label: username
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: POST
+    url: "https://eatasmr.com/wp-admin/admin-ajax.php?callback=jQuery351015413481821931363_1645003224387"
+    headers:
+      pragma: "no-cache"
+      cache-control: "no-cache"
+      accept: "text/javascript, application/javascript, application/ecmascript, application/x-ecmascript, */*; q=0.01"
+      content-type: "application/x-www-form-urlencoded; charset=UTF-8"
+      x-requested-with: "XMLHttpRequest"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.82 Safari/537.36"
+      origin: "https://eatasmr.com"
+      referer: "https://eatasmr.com/"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://eatasmr.com/tasks/attendance"
+    headers:
+      pragma: "no-cache"
+      cache-control: "no-cache"
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.82 Safari/537.36"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: POST
+    url: "https://eatasmr.com/tasks/attendance?a=check&__v={{formhash|urlencode}}"
+    headers:
+      pragma: "no-cache"
+      cache-control: "no-cache"
+      upgrade-insecure-requests: "1"
+      origin: "https://eatasmr.com"
+      content-type: "application/x-www-form-urlencoded"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.82 Safari/537.36"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      referer: "https://eatasmr.com/tasks/attendance"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://eatasmr.com/tasks/attendance"
+    headers:
+      pragma: "no-cache"
+      cache-control: "no-cache"
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.82 Safari/537.36"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://eatasmr.com/home?c=biscuit"
+    headers:
+      pragma: "no-cache"
+      cache-control: "no-cache"
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.82 Safari/537.36"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      referer: "https://eatasmr.com/"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

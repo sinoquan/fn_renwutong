@@ -1,0 +1,104 @@
+# 示例规则：PT 站双任务（签到 + 领魔力）
+#
+# 注意：这里只做格式示范，不会被程序加载（正常启动时站点库仍是 341 个）。
+# 要用它验证多任务，请带开发开关启动：
+#   go run ./cmd --rules-sample-dir ./rules-sample --data ./data-tmp --port 35498
+#
+# id 用 hdhome-demo 而不是 hdhome：真实规则库里已经有 hdhome，
+# 同 id 会互相覆盖，示例就把线上规则顶掉了。
+id: hdhome-demo
+name: HDHome（示例）
+category: pt
+icon: pt
+summary: PT 站每日任务（签到 + 领魔力）
+description: |
+  PT 站：每日签到、领取魔力两条任务，各自独立调度、独立失败。
+risk: high
+version: 2.0.0
+updatedAt: 2026-12-01
+allowedHosts: [hdhome.org]
+defaultTask: checkin          # 从 2.0.1 单任务升级上来的老用户，落在"每日签到"这条
+fields:                       # 站点级凭据，所有 task 共用
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+    help: 登录站点后按 F12 → Network → 复制 Request Headers 里的 Cookie 整串
+
+tasks:
+  # ---------- 任务 1：签到 ----------
+  - key: checkin
+    name: 每日签到
+    type: checkin
+    description: 打开 attendance.php 完成每日签到，并读取连续签到天数
+    steps:
+      - name: 签到
+        method: GET
+        url: "https://hdhome.org/attendance.php"
+        headers:
+          cookie: "{{cookie}}"
+          referer: "https://hdhome.org/index.php"
+          user-agent: "{{UA}}"
+    check:
+      notLogin: [请登录, 登录后方可, login.php]
+      already: [已签到, 今日已签到]
+      success: [签到成功, 签到获得, 成功签到]
+    result:
+      - key: streak
+        label: 连续签到
+        type: number
+        unit: 天
+        from: body
+        pattern: '连续签到\s*[:：]?\s*(\d+)\s*天'
+        primary: true
+        showTrend: true
+      - key: today_bonus
+        label: 今日获得魔力
+        type: number
+        from: body
+        pattern: '获得\s*([0-9.]+)\s*魔力'
+
+  # ---------- 任务 2：领魔力 ----------
+  - key: reward
+    name: 领取魔力
+    type: reward
+    description: 领取每日魔力奖励，并读取当前魔力总量（两段式：先领取，再回首页取数）
+    steps:
+      - name: 领取
+        method: POST
+        url: "https://hdhome.org/plugin/bonus.php"
+        headers:
+          cookie: "{{cookie}}"
+          content-type: "application/x-www-form-urlencoded"
+        body: "action=claim"
+      - name: 查询魔力
+        method: GET
+        url: "https://hdhome.org/index.php"
+        headers:
+          cookie: "{{cookie}}"
+    check:
+      notLogin: [请登录, 登录后方可]
+      already: [今日已领取, 已经领取]
+      success: [领取成功, 获得]
+    result:
+      - key: claimed
+        label: 本次领取
+        type: number
+        from: body
+        step: 0                       # 从第 1 步（领取响应）抽
+        pattern: '领取成功[^0-9]{0,8}([0-9.]+)'
+        primary: true
+      - key: magic_total
+        label: 魔力值
+        type: number
+        from: body
+        step: 1                       # 从第 2 步（首页）抽
+        pattern: '魔力值?[:：]?\s*([0-9.,]+)'
+        showTrend: true
+      - key: uid
+        label: UID
+        type: text
+        from: header
+        step: 1                       # 从第 2 步（首页）响应的头里抽
+        name: x-user-id
+        pattern: '(\d+)'

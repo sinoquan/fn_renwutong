@@ -1,0 +1,7 @@
+{
+  "runId": "t5-run",
+  "script": { "id": "52pojie/login", "version": "1.0.0" },
+  "vars": { "cookie": "<占位即可：52pojie 现在无论 cookie 真假都返回滑块页，判定应为 manual>" },
+  "timeoutMs": 45000,
+  "headless": true
+}

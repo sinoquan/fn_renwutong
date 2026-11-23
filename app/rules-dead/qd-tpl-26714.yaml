@@ -1,0 +1,159 @@
+id: qd-tpl-26714
+name: 国配影迷社区
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://club.ccmnn.com/index.php
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [club.ccmnn.com]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/index.php"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/index.php"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+      Cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/plugin.php?id=hux_miner%3Ahux_miner"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/index.php"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: POST
+    url: "https://club.ccmnn.com/plugin.php?id=hux_miner%3Ahux_miner&ac=re&formhash={{formhash|urlencode}}&t={{random(0,1,17)|urlencode}}"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Accept: "text/plain, */*; q=0.01"
+      X-Requested-With: "XMLHttpRequest"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Origin: "https://club.ccmnn.com"
+      Referer: "https://club.ccmnn.com/plugin.php?id=hux_miner:hux_miner"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: POST
+    url: "https://club.ccmnn.com/plugin.php?id=hux_miner%3Ahux_miner&ac=draw&formhash={{formhash|urlencode}}&t={{random(0,1,15)|urlencode}}"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Accept: "text/plain, */*; q=0.01"
+      X-Requested-With: "XMLHttpRequest"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Origin: "https://club.ccmnn.com"
+      Referer: "https://club.ccmnn.com/plugin.php?id=hux_miner:hux_miner"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/plugin.php?id=dsu_paulsign%3Asign"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/plugin.php?id=hux_miner:hux_miner"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: POST
+    url: "https://club.ccmnn.com/plugin.php?id=dsu_paulsign%3Asign&operation=qiandao&infloat=1&inajax=1"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      Origin: "https://club.ccmnn.com"
+      Content-Type: "application/x-www-form-urlencoded"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/plugin.php?id=dsu_paulsign:sign"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/?{{random(200000,339800,0)|urlencode}}"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/?{{random(200000,339800,0)|urlencode}}"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/?{{random(200000,339800,0)|urlencode}}"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/?{{random(200000,339800,0)|urlencode}}"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/?{{random(200000,339800,0)|urlencode}}"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: GET
+    url: "https://club.ccmnn.com/home.php?mod=spacecp&ac=credit&op=base"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Upgrade-Insecure-Requests: "1"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/98.0.4758.102 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      Referer: "https://club.ccmnn.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

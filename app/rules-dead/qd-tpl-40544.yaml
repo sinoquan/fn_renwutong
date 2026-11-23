@@ -1,0 +1,48 @@
+id: qd-tpl-40544
+name: 普广打印机论坛
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.oahelp.net/
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.oahelp.net]
+fields:
+  - key: password
+    label: password
+    type: password
+    required: false
+  - key: username
+    label: username
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://www.oahelp.net/"
+  - name: 签到
+    method: POST
+    url: "https://www.oahelp.net/member.php?mod=logging&action=login&loginsubmit=yes&infloat=yes&lssubmit=yes&inajax=1"
+  - name: 签到
+    method: GET
+    url: "https://www.oahelp.net/home.php?mod=spacecp&ac=credit&showcredit=1"
+  - name: 签到
+    method: GET
+    url: "https://www.oahelp.net/plugin.php?id=k_misign%3Asign&operation=qiandao&format=global_usernav_extra&formhash={{formhash|urlencode}}&inajax=1&ajaxtarget=k_misign_topb"
+  - name: 签到
+    method: GET
+    url: "https://www.oahelp.net/home.php?mod=space&uid={{random(111111,333333,0)|urlencode}}"
+  - name: 签到
+    method: GET
+    url: "https://www.oahelp.net/home.php?mod=spacecp&ac=credit&showcredit=1"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: ["regex:登录成功"]

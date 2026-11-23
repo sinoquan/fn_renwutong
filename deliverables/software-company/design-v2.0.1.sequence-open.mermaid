@@ -1,0 +1,79 @@
+%% 任务通 v2.0.1 时序图 ①：用户打开页面 → 判定 → 弹窗 → 确认 → 应用 → 列表置顶
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant A as App.vue
+    participant RA as rulesAuto.js
+    participant SRV as Server(rules.go)
+    participant RS as rulesync.Service
+    participant ST as Store(settings)
+    participant REG as sites.Registry
+    participant S as Sites.vue
+
+    U->>A: 打开/刷新页面
+    A->>RA: setToast(toast); bootstrap()
+    RA->>SRV: POST /api/rules/daily-check
+    SRV->>SRV: rulesMu.Lock()
+    SRV->>ST: GetSetting(rulesCheckedDay)
+    alt 今天已比对
+        ST-->>SRV: "2025-06-01"
+        SRV->>ST: GetSetting(rulesPending / rulesDismissedDay)
+        Note over SRV: 不发任何网络请求<br/>checkedNow=false
+    else 今天未比对
+        SRV->>RS: Check(RepoBase)
+        RS-->>SRV: CheckResult{new,outdated,same,items}, Manifest
+        alt 本地一条都识别不出且 New>0（首次安装）
+            SRV->>RS: Apply(RepoBase, manifest)
+            RS-->>SRV: ApplyResult{Added:N, Reload:true, Changed:[...]}
+            SRV->>REG: LoadRuleDir(dataDir/rules) → Register
+            SRV->>ST: SetSetting(rulesLastUpdate)
+            Note over SRV: 静默落库，不弹窗
+        else 有差异
+            SRV->>ST: SetSetting(rulesPending=JSON)
+            SRV->>ST: SetSetting(rulesPendingManifest=manifest 原文)
+        else 无差异
+            SRV->>ST: SetSetting(rulesPending="")
+        end
+        SRV->>ST: SetSetting(rulesCheckedDay=today, rulesCheckedAt=now)
+    end
+    SRV->>ST: GetSetting(rulesPending / rulesDismissedDay)
+    SRV-->>RA: snapshot{pending, prompt, version, ruleCount}
+    SRV->>SRV: rulesMu.Unlock()
+
+    alt prompt == true
+        RA->>A: rulesState.prompt = true
+        A->>U: RulesUpdateModal「发现新的任务规则」<br/>本次共 N 个站点规则有变化，新增 X 个、修改 Y 个
+        alt 用户点「暂不更新」
+            U->>A: later
+            A->>RA: dismissPending()
+            RA->>SRV: POST /api/rules/daily-dismiss
+            SRV->>ST: SetSetting(rulesDismissedDay=today)
+            SRV-->>RA: snapshot{prompt:false, pending 保留}
+            Note over ST: 当天不再询问；数据库规则零变化
+        else 用户点「立即更新」
+            U->>A: apply
+            A->>RA: applyPending()
+            RA->>SRV: POST /api/rules/apply-pending
+            SRV->>ST: GetSetting(rulesPendingManifest)
+            SRV->>RS: Apply(RepoBase, manifest)
+            RS-->>SRV: ApplyResult{updated,added,failed,changed,Reload}
+            SRV->>REG: LoadRuleDir(dataDir/rules) → Register（热加载）
+            SRV->>ST: SetSetting(rulesLastUpdate)
+            SRV->>ST: SetSetting(rulesPending="", rulesPendingManifest="")
+            SRV->>ST: SetSetting(rulesDismissedDay=today)
+            SRV-->>RA: {updated,added,changed:[...],ruleCount}
+            RA->>RA: rulesState.changed = changed; rev++
+            RA->>A: toast「规则已更新（新增 X / 修改 Y）」
+            A->>U: 关闭弹窗
+            U->>A: 点击左侧「任务中心」
+            A->>S: mount
+            S->>SRV: GET /api/sites
+            S->>RA: hasChanged(id) 参与 groups 排序
+            Note over S: 本次新增/修改的站点排在每组最前
+            U->>S: 切分类 / 勾「仅看未添加」/ 输入搜索词
+            S->>RA: clearChanged()
+            Note over S: 恢复默认排序（hasTask → 名称），一次性语义达成
+        end
+    else prompt == false
+        Note over A: 静默结束，无弹窗、无 toast
+    end

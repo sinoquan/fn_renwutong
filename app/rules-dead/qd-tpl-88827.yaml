@@ -1,0 +1,49 @@
+id: qd-tpl-88827
+name: 小栗子社区
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://f.xiaolz.cn/dsu_paulsign-sign.html
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [f.xiaolz.cn]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+  - key: formhash
+    label: formhash
+    type: text
+    required: false
+steps:
+  - name: 签到
+    method: GET
+    url: "https://f.xiaolz.cn/dsu_paulsign-sign.html"
+    headers:
+      Referer: "https://f.xiaolz.cn/"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+      Cookie: "{{cookie}}"
+  - name: 签到
+    method: POST
+    url: "https://f.xiaolz.cn/plugin.php?id=dsu_paulsign%3Asign&operation=qiandao&infloat=1&inajax=1"
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+      Origin: "https://f.xiaolz.cn"
+      Referer: "https://f.xiaolz.cn/dsu_paulsign-sign.html"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+      Cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://f.xiaolz.cn/dsu_paulsign-sign.html"
+    headers:
+      Referer: "https://f.xiaolz.cn/"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+      Cookie: "{{cookie}}"
+check:
+  notLogin: ["自动登录|只需一步，快速开始|您需要先登录才能继续本操作", "您需要先登录才能继续本操作", "自动登录|只需一步，快速开始|您需要先登录才能继续本操作"]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

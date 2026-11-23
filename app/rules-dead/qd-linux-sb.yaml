@@ -1,0 +1,37 @@
+id: qd-linux-sb
+name: Linux_SB
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://linux.sb/daily_checkin
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [linux.sb]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://linux.sb/daily_checkin"
+    headers:
+      Cookie: "{{ cookie|regex_replace('(?:^|; *)__daily_checkin_stats=[^;]*', '') }}"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+  - name: 签到
+    method: POST
+    url: "https://linux.sb/daily_checkin"
+    headers:
+      Cookie: "{{ cookie|regex_replace('(?:^|; *)__daily_checkin_stats=[^;]*', '') }}"
+      Content-Type: "application/x-www-form-urlencoded"
+      X-Requested-With: "XMLHttpRequest"
+      Referer: "https://linux.sb/daily_checkin"
+      Accept: "application/json, text/plain, */*"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: ["regex:今天(?:待|已)签到", "regex:(?s)(?=.*\"ok\"\\s*:\\s*(?:true|1))(?=.*\"redirect\"\\s*:\\s*\"[^\"]*/daily_checkin(?:\\?[^\"]*)?\")"]

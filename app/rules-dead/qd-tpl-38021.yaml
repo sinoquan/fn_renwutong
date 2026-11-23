@@ -1,0 +1,77 @@
+id: qd-tpl-38021
+name: 落叶次元
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.lyocy.com/wp-json/jwt-auth/v1/token
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.lyocy.com]
+fields:
+  - key: token
+    label: token
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: POST
+    url: "https://www.lyocy.com/wp-json/jwt-auth/v1/token"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Accept: "application/json, text/plain, */*"
+      Content-Type: "application/x-www-form-urlencoded"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Origin: "https://www.lyocy.com"
+      Referer: "https://www.lyocy.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+  - name: 签到
+    method: POST
+    url: "https://www.lyocy.com/wp-json/b2/v1/getUserMission"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Accept: "application/json, text/plain, */*"
+      Content-Type: "application/x-www-form-urlencoded"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Origin: "https://www.lyocy.com"
+      Referer: "https://www.lyocy.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+      Authorization: "Bearer {{token}}"
+  - name: 签到
+    method: POST
+    url: "https://www.lyocy.com/wp-json/b2/v1/userMission"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Accept: "application/json, text/plain, */*"
+      Content-Type: "application/x-www-form-urlencoded"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Origin: "https://www.lyocy.com"
+      Referer: "https://www.lyocy.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+      Authorization: "Bearer {{token}}"
+  - name: 签到
+    method: POST
+    url: "https://www.lyocy.com/wp-json/b2/v1/getUserInfo"
+    headers:
+      Pragma: "no-cache"
+      Cache-Control: "no-cache"
+      Accept: "application/json, text/plain, */*"
+      Content-Type: "application/x-www-form-urlencoded"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4636.4 Safari/537.36"
+      Origin: "https://www.lyocy.com"
+      Referer: "https://www.lyocy.com/"
+      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
+      Authorization: "Bearer {{token}}"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

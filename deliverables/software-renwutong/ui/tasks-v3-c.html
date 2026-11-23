@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务通 · 我的任务 · 方向 C：左右分栏（列表 + 常驻详情）</title>
+<style>
+  :root{
+    --shell:#F3F3F3; --bg:#FFFFFF;
+    --line:rgba(28,28,31,.08); --line-2:rgba(28,28,31,.16);
+    --text:#1C1C1F; --text-1:rgba(28,28,31,.75); --text-2:rgba(28,28,31,.5);
+    --fill-0:rgba(28,28,31,.04); --fill-1:rgba(28,28,31,.06);
+    --brand:#0066FF; --ok:#009E61; --warn:#FFA100; --bad:#DB382C;
+    --r:6px; --r-sm:3px; --r-lg:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--shell);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{display:flex;height:100vh;overflow:hidden;background:var(--shell)}
+
+  .sidebar{width:180px;flex:0 0 180px;display:flex;flex-direction:column;padding:12px 8px 10px 10px;background:var(--shell)}
+  .nav{display:flex;flex-direction:column}
+  .nav-group{margin-bottom:15px}
+  .nav-group:last-child{margin-bottom:0}
+  .nav-group-title{font-size:11.5px;color:var(--text-2);padding:0 10px 6px;font-weight:500;user-select:none}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;
+    color:var(--text-1);font-size:14px;cursor:pointer;white-space:nowrap;transition:background .12s,color .12s}
+  .nav-item svg{flex:0 0 auto;opacity:.7}
+  .nav-item:hover{background:var(--fill-0)}
+  .nav-item.active{background:rgba(0,102,255,.08);color:var(--brand);font-weight:500}
+  .nav-item.active svg{opacity:1}
+  .sidebar-foot{margin-top:auto;padding:10px 10px 0;border-top:1px solid var(--line);
+    font-size:11px;color:var(--text-2);display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .up{font-size:10px;line-height:16px;color:var(--brand);background:rgba(0,102,255,.08);border-radius:3px;padding:0 5px;cursor:pointer}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--shell)}
+  .topbar{flex:0 0 auto;height:56px;display:flex;align-items:center;justify-content:space-between;
+    gap:16px;padding:0 24px;background:var(--shell);border-bottom:1px solid var(--line)}
+  .tb-left{display:flex;align-items:baseline;gap:10px;min-width:0}
+  .page-title{font-size:20px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+  .page-sub{font-size:12px;color:var(--text-2);white-space:nowrap}
+  .page-sub b{color:var(--text-1);font-weight:600;font-variant-numeric:tabular-nums}
+  .page-sub b.bad{color:var(--bad)}
+  .tb-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .btn{height:32px;padding:0 14px;border:1px solid var(--line-2);background:#fff;border-radius:6px;
+    font-size:13px;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
+  .btn:hover{background:var(--fill-0)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:500}
+  .btn.sm{height:28px;padding:0 10px;font-size:12px}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--text-1)}
+  .btn.ghost:hover{background:var(--fill-1);color:var(--text)}
+
+  /* ===== 双栏工作区：整块定高，左右各自滚动 → 页面永不跳位 ===== */
+  .work{flex:1;min-height:0;display:flex;background:var(--bg);border-top:1px solid var(--line)}
+
+  /* ---------- 左：列表 ---------- */
+  .col-list{width:392px;flex:0 0 392px;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:#fff}
+  .list-top{flex:0 0 auto;padding:12px 12px 0;border-bottom:1px solid var(--line)}
+  .tabs{display:flex;align-items:stretch;gap:16px}
+  .tab{position:relative;padding:0 0 9px;font-size:12.5px;color:var(--text-1);cursor:pointer;white-space:nowrap}
+  .tab sup{font-size:10px;color:var(--text-2);margin-left:2px;top:-.5em;position:relative;font-variant-numeric:tabular-nums}
+  .tab.on{color:var(--brand);font-weight:500}
+  .tab.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--brand);border-radius:1px}
+  .list-tools{display:flex;gap:6px;padding:9px 0 10px;align-items:center}
+  .search{position:relative;flex:1;min-width:0}
+  .search svg{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--text-2)}
+  .search input{width:100%;height:30px;padding:0 8px 0 27px;border:1px solid var(--line-2);border-radius:6px;
+    font-size:12.5px;font-family:inherit;color:var(--text);background:#fff;outline:none}
+  .search input::placeholder{color:var(--text-2)}
+  .select{height:30px;padding:0 22px 0 8px;border:1px solid var(--line-2);border-radius:6px;background:#fff
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%238B919A' stroke-width='2.6'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 6px center;
+    font-size:12.5px;font-family:inherit;color:var(--text);appearance:none;cursor:pointer;outline:none;max-width:104px}
+
+  .list{flex:1;min-height:0;overflow-y:auto;padding:4px 0 24px}
+  .li{position:relative;display:grid;grid-template-columns:3px minmax(0,1fr) auto;gap:0 10px;align-items:start;
+    padding:9px 12px 9px 0;cursor:pointer;border-bottom:1px solid var(--line)}
+  .li:hover{background:rgba(28,28,31,.02)}
+  .li .bar{grid-row:1/3;width:3px;height:100%;min-height:30px;border-radius:0 2px 2px 0;background:transparent;margin-top:-1px}
+  .li.t-bad .bar{background:var(--bad)}
+  .li.t-warn .bar{background:var(--warn)}
+  .li.t-ok .bar{background:rgba(0,158,97,.35)}
+  .li.t-idle .bar{background:rgba(28,28,31,.16)}
+  .li.on{background:#EAF1FE}
+  .li.on::after{content:"";position:absolute;inset:0;box-shadow:inset 2px 0 0 var(--brand);border-radius:2px;pointer-events:none}
+  .li .l1{display:flex;align-items:center;gap:6px;min-width:0}
+  .li .site{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:168px}
+  .li .acct{font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58px}
+  .li .l2{display:flex;align-items:center;gap:6px;margin-top:2px;min-width:0}
+  .li .tt{font-size:11px;color:var(--text-2);flex:0 0 auto}
+  .li .out{font-size:11.5px;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  .li.t-bad .out,.li.t-warn .out{color:var(--text);font-weight:500}
+  .li.t-idle .out{color:var(--text-2)}
+  .li .right{grid-row:1/3;text-align:right;padding-top:1px}
+  .li .when{font-size:10.5px;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .li .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
+  .li.t-bad .dot{background:var(--bad)} .li.t-warn .dot{background:var(--warn)}
+  .li.t-ok .dot{background:var(--ok)} .li.t-idle .dot{background:#8B919A}
+  .reward{font-size:10.5px;color:#0B7A4B;background:rgba(0,158,97,.1);border-radius:3px;padding:0 4px;line-height:15px;flex:0 0 auto}
+  /* 同站点相邻的第二条：站点名不重复，靠左侧竖线连成一组 */
+  .li.cont{padding-top:6px}
+  .li.cont .site{display:none}
+  .li.cont .l1::before{content:"↳";color:var(--text-2);font-size:11px;margin-left:2px}
+
+  .list-foot{flex:0 0 auto;padding:8px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--text-2);
+    display:flex;justify-content:space-between}
+
+  /* ---------- 右：常驻详情 ---------- */
+  .col-detail{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:#fff}
+  .d-head{flex:0 0 auto;display:flex;align-items:center;gap:11px;padding:13px 18px;border-bottom:1px solid var(--line);background:#fff}
+  .logo{flex:0 0 32px;width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff}
+  .d-htxt{min-width:0;flex:1}
+  .d-title{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:600;min-width:0}
+  .d-title .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d-sub{font-size:11.5px;color:var(--text-2);margin-top:2px;display:flex;gap:10px;flex-wrap:wrap}
+  .badge{font-size:11px;border-radius:3px;padding:1px 6px;flex:0 0 auto;font-weight:500}
+  .badge.warn{color:#9A6100;background:rgba(255,161,0,.13)}
+  .badge.ok{color:#0B7A4B;background:rgba(0,158,97,.11)}
+  .badge.bad{color:#B4332A;background:rgba(219,56,44,.11)}
+  .badge.idle{color:var(--text-2);background:var(--fill-1)}
+  .d-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+
+  .d-body{flex:1;min-height:0;overflow-y:auto;padding:16px 18px 26px}
+  /* 详情内部也横过来：左「发生了什么 + 数据」，右「执行历史」—— 5 块不再竖着堆 */
+  .dcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:22px;align-items:start}
+  .col-l{min-width:0}
+  .col-r{min-width:0}
+
+  .verdict{border:1px solid rgba(255,161,0,.28);background:rgba(255,161,0,.05);border-left:3px solid var(--warn);
+    border-radius:6px;padding:12px 13px}
+  .verdict.bad{border-color:rgba(219,56,44,.24);background:rgba(219,56,44,.045);border-left-color:var(--bad)}
+  .v-title{font-size:14px;font-weight:600;line-height:1.45}
+  .verdict.bad .v-title{color:#B4332A}
+  .v-what{font-size:12.5px;color:var(--text-1);margin-top:5px;line-height:1.65}
+  .v-where{font-size:11px;color:var(--text-2);margin-top:7px;word-break:break-all;font-variant-numeric:tabular-nums}
+  .v-todo{margin-top:10px;padding:9px 11px;background:#fff;border:1px solid var(--line);border-radius:6px;font-size:12px;line-height:1.65}
+  .v-todo b{font-weight:600}
+  .v-act{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+
+  .sec-h{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-2);font-weight:500;margin:16px 0 8px}
+  .sec-h .at{margin-left:auto;font-weight:400;font-size:11px}
+
+  .primary{display:flex;align-items:baseline;gap:8px;padding:10px 12px;background:var(--fill-0);border-radius:6px}
+  .primary .lab{font-size:11.5px;color:var(--text-2)}
+  .primary .val{font-size:21px;font-weight:600;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+  .primary .unit{font-size:11.5px;color:var(--text-2)}
+  .primary .rw{margin-left:auto;font-size:11px;color:#0B7A4B;background:rgba(0,158,97,.11);border-radius:3px;padding:1px 6px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:8px}
+  .cell{background:#fff;padding:8px 10px;min-width:0}
+  .cell .lab{font-size:10.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell .val{font-size:12.5px;font-variant-numeric:tabular-nums;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell .val.none{color:var(--text-2);font-size:11.5px}
+  .rawlink{font-size:11.5px;color:var(--brand);cursor:pointer;margin-top:9px;display:inline-block}
+
+  .facts{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:11.5px;color:var(--text-2);margin-top:12px;
+    padding-top:10px;border-top:1px solid var(--line)}
+  .facts b{color:var(--text-1);font-weight:500;font-variant-numeric:tabular-nums}
+  .facts .fb b{color:var(--bad)}
+
+  /* 右栏：最近执行（时间轴） */
+  .run{position:relative;padding:7px 0 7px 14px;border-left:1px solid var(--line-2)}
+  .run::before{content:"";position:absolute;left:-3.5px;top:12px;width:6px;height:6px;border-radius:50%;background:#C9CDD4}
+  .run.s-bad::before{background:var(--bad)}
+  .run.s-warn::before{background:var(--warn)}
+  .run.s-ok::before{background:var(--ok)}
+  .run .r1{display:flex;align-items:center;gap:6px;font-size:11.5px}
+  .run .rt{color:var(--text-1);font-variant-numeric:tabular-nums}
+  .run .rw2{font-size:10.5px;color:#0B7A4B}
+  .run .rm{color:var(--text-2);margin-top:1px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .run .rx{margin-left:auto;color:var(--text-2);font-size:10.5px;cursor:pointer;flex:0 0 auto}
+  .run-x{margin:2px 0 6px 14px;padding:8px 10px;background:var(--fill-0);border:1px solid var(--line);border-radius:6px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.6;
+    white-space:pre-wrap;max-height:112px;overflow:auto;color:var(--text-1)}
+  .meta{margin-top:14px;font-size:11px;color:var(--text-2);line-height:1.9}
+  .meta code{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:var(--fill-1);padding:1px 4px;border-radius:3px}
+  .empty{padding:40px 20px;text-align:center;color:var(--text-2);font-size:12.5px}
+
+  .note{margin:18px 0 0;border-top:1px dashed var(--line-2);padding-top:12px;font-size:11.5px;color:var(--text-2);line-height:1.85}
+  .note b{color:var(--text-1)}
+  .note code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:var(--fill-1);padding:1px 4px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <nav class="nav">
+      <div class="nav-group">
+        <div class="nav-group-title">任务</div>
+        <div class="nav-item active">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          <span>我的任务</span>
+        </div>
+        <div class="nav-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>任务大厅</span>
+        </div>
+        <div class="nav-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+          <span>站点验证</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">运行</div>
+        <div class="nav-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>实时日志</span>
+        </div>
+        <div class="nav-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3"/></svg>
+          <span>规则同步</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">系统</div>
+        <div class="nav-item">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 008.6 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09A1.65 1.65 0 0015 4.6a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.2.5.7.9 1.51 1H21a2 2 0 010 4h-.09c-.8 0-1.3.4-1.51 1z"/></svg>
+          <span>设置</span>
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-foot"><span>本地运行 · v2.0.21</span><span class="up">更新</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="page-title">我的任务</div>
+        <div class="page-sub"><b>42</b> 条任务 · <b class="bad">4</b> 条待处理</div>
+      </div>
+      <div class="tb-right">
+        <button class="btn">重试失败 2</button>
+        <button class="btn primary">+ 添加任务</button>
+      </div>
+    </header>
+
+    <div class="work">
+      <!-- ================= 左：任务列表（窄） ================= -->
+      <div class="col-list">
+        <div class="list-top">
+          <div class="tabs">
+            <div class="tab">全部<sup>42</sup></div>
+            <div class="tab on">异常<sup>4</sup></div>
+            <div class="tab">未执行<sup>0</sup></div>
+            <div class="tab">停用<sup>0</sup></div>
+          </div>
+          <div class="list-tools">
+            <div class="search">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input placeholder="搜索站点或任务">
+            </div>
+            <select class="select"><option>全部</option><option>PT</option><option>论坛</option></select>
+          </div>
+        </div>
+
+        <div class="list">
+          <!-- 选中项：凭据失效 -->
+          <div class="li t-warn on">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">经管之家</span></div>
+              <div class="l2"><span class="tt">每日签到</span><span class="out">站点把我们当游客，Cookie 已失效</span></div>
+            </div>
+            <div class="right"><div class="when">明天 08:00</div></div>
+          </div>
+
+          <div class="li t-bad">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">Piggo</span></div>
+              <div class="l2"><span class="tt">每日签到</span><span class="out">站点 404 · 页面不存在</span></div>
+            </div>
+            <div class="right"><div class="when">明天 07:30</div></div>
+          </div>
+
+          <div class="li t-warn">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">自由农场</span></div>
+              <div class="l2"><span class="tt">每日任务</span><span class="out">需人工：先完成前置任务</span></div>
+            </div>
+            <div class="right"><div class="when">明天 08:00</div></div>
+          </div>
+
+          <div class="li t-idle">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">hdhome</span></div>
+              <div class="l2"><span class="tt">领积分</span><span class="out">规则已下架，不会执行</span></div>
+            </div>
+            <div class="right"><div class="when">不执行</div></div>
+          </div>
+
+          <!-- 同站点两条任务：站点名只出现一次，第二行用 ↳ 连起来 -->
+          <div class="li t-ok">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">PTSBao</span><span class="acct">主号</span></div>
+              <div class="l2"><span class="tt">签到</span><span class="out">签到成功</span><span class="reward">+ 魔力 3.2</span></div>
+            </div>
+            <div class="right"><div class="when">3 小时后</div></div>
+          </div>
+          <div class="li t-ok cont">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="acct">主号 · 模拟登录</span></div>
+              <div class="l2"><span class="out">魔力值 105,243 · 分享率 3.42</span></div>
+            </div>
+            <div class="right"><div class="when">3 小时后</div></div>
+          </div>
+          <div class="li t-ok">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">PTSBao</span><span class="acct">我弟的号</span></div>
+              <div class="l2"><span class="tt">签到</span><span class="out">站点今天已签到</span></div>
+            </div>
+            <div class="right"><div class="when">3 小时后</div></div>
+          </div>
+          <div class="li t-ok cont">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="acct">我弟的号 · 模拟登录</span></div>
+              <div class="l2"><span class="out">魔力值 318,904 · 分享率 5.08</span></div>
+            </div>
+            <div class="right"><div class="when">3 小时后</div></div>
+          </div>
+
+          <div class="li t-ok">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">90wd论坛任务</span></div>
+              <div class="l2"><span class="tt">每日签到</span><span class="out">签到成功</span><span class="reward">+ 九零币 21</span></div>
+            </div>
+            <div class="right"><div class="when">5 小时后</div></div>
+          </div>
+
+          <div class="li t-ok">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">攻城狮论坛</span></div>
+              <div class="l2"><span class="tt">每日签到</span><span class="out">签到成功</span><span class="reward">+ 金币 4</span></div>
+            </div>
+            <div class="right"><div class="when">5 小时后</div></div>
+          </div>
+
+          <div class="li t-ok">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">3DMGAME论坛</span></div>
+              <div class="l2"><span class="tt">每日打卡签到</span><span class="out">今天已经打过卡了</span></div>
+            </div>
+            <div class="right"><div class="when">5 小时后</div></div>
+          </div>
+
+          <div class="li t-ok">
+            <i class="bar"></i>
+            <div>
+              <div class="l1"><span class="dot"></span><span class="site">M-Team</span></div>
+              <div class="l2"><span class="tt">保号</span><span class="out">账号状态正常</span></div>
+            </div>
+            <div class="right"><div class="when">6 小时后</div></div>
+          </div>
+        </div>
+
+        <div class="list-foot"><span>14 条任务 · 4 条待处理</span><span>每 15 秒刷新</span></div>
+      </div>
+
+      <!-- ================= 右：常驻详情（宽） ================= -->
+      <div class="col-detail">
+        <div class="d-head">
+          <div class="logo" style="background:#B7791F">经</div>
+          <div class="d-htxt">
+            <div class="d-title"><span class="t">经管之家 · 每日签到</span><span class="badge warn">凭据失效</span></div>
+            <div class="d-sub"><span>论坛</span><span>下次 明天 08:00</span><span>累计 5 成功 / 2 失败</span><span>连续失败 2 天</span></div>
+          </div>
+          <div class="d-acts">
+            <button class="btn sm primary">重新填写 Cookie</button>
+            <button class="btn sm">立即执行</button>
+            <button class="btn sm ghost" title="更多">···</button>
+          </div>
+        </div>
+
+        <div class="d-body">
+          <div class="dcols">
+            <!-- 左列：发生了什么 + 数据 -->
+            <div class="col-l">
+              <div class="verdict">
+                <div class="v-title">Cookie 过期了，站点不认你的登录状态</div>
+                <div class="v-what">请求发出去了，但站点把我们当成了没登录的游客 —— 不是站点坏了，是这个站点保存的 Cookie 已经失效。</div>
+                <div class="v-where">站点返回 HTTP 200 · https://bbs.pinggu.org/plugin.php?id=dsu_paulsign:sign</div>
+                <div class="v-todo"><b>怎么办：</b>浏览器登录这个站 → F12 → Network 里随便点一个请求 → 复制 Request Headers 里整串 <code style="background:var(--fill-1);padding:1px 4px;border-radius:3px">Cookie</code>，粘到「重新填写 Cookie」里即可。</div>
+                <div class="v-act">
+                  <button class="btn sm primary">重新填写 Cookie</button>
+                  <button class="btn sm">打开站点</button>
+                  <button class="btn sm ghost">我先停用</button>
+                </div>
+              </div>
+
+              <div class="sec-h">本次结果<span class="at">没有拿到数据 · 下面是上次成功（08-12 08:03）</span></div>
+              <div class="primary">
+                <span class="lab">累计积分</span>
+                <span class="val">1,284</span>
+                <span class="unit">分</span>
+                <span class="rw">上次 + 九零币 12</span>
+              </div>
+              <div class="grid3">
+                <div class="cell"><div class="lab">今日排名</div><div class="val none">本次未取到</div></div>
+                <div class="cell"><div class="lab">连续签到</div><div class="val">17 天</div></div>
+                <div class="cell"><div class="lab">上次奖励</div><div class="val">九零币 12</div></div>
+              </div>
+              <span class="rawlink">看字段明细（规则从页面里取到的原始值）</span>
+
+              <div class="facts">
+                <span>下次 <b>明天 08:00</b></span>
+                <span>连续成功 <b>0</b> 天</span>
+                <span class="fb">连续失败 <b>2</b> 天</span>
+                <span>近 7 天 <b>5</b> / <b>2</b>（71%）</span>
+              </div>
+            </div>
+
+            <!-- 右列：执行历史（时间轴） -->
+            <div class="col-r">
+              <div class="sec-h">最近执行<span class="at">相同状态已合并</span></div>
+
+              <div class="run s-warn">
+                <div class="r1"><span class="rt">08-14 08:00</span><span class="rx">×2 · 看原文</span></div>
+                <div class="rm">凭据过期：站点把我们当游客</div>
+              </div>
+              <div class="run-x">POST https://bbs.pinggu.org/plugin.php?id=dsu_paulsign:sign
+← 200 OK (418ms)
+&lt;title&gt;请先登录&lt;/title&gt;
+未匹配到「您今天已经签到过了」
+→ 判定为凭据失效</div>
+
+              <div class="run s-warn">
+                <div class="r1"><span class="rt">08-13 08:00</span><span class="rx">看原文</span></div>
+                <div class="rm">凭据过期：站点把我们当游客</div>
+              </div>
+
+              <div class="run s-ok">
+                <div class="r1"><span class="rt">08-12 08:03</span><span class="rw2">+ 九零币 12</span><span class="rx">看原文</span></div>
+                <div class="rm">签到成功</div>
+              </div>
+
+              <div class="run s-ok">
+                <div class="r1"><span class="rt">08-11 08:02</span><span class="rw2">+ 九零币 8</span><span class="rx">看原文</span></div>
+                <div class="rm">签到成功</div>
+              </div>
+
+              <div class="meta">
+                任务类型 签到 · key <code>checkin</code><br>
+                规则版本 r2024.11 · 每天 1 次 · 08:00–10:00<br>
+                站点分类 论坛 · 账号 经管之家（默认账号）
+              </div>
+            </div>
+          </div>
+
+          
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

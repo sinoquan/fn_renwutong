@@ -1,0 +1,28 @@
+# ===== 依赖与构建产物（不入库）=====
+node_modules/
+app/web/dist/
+app/build/
+app/out/
+app/*.exe
+
+# ===== 数据与凭据（硬要求：绝不能入库）=====
+# 临时 QA / 测试副本里也含 .db 与 keyring，整目录排除
+tmp-*/
+*.bak
+*.bak-*
+# renwutong.db 里是加密后的 Cookie，keyring 是解密密钥；
+# 一旦提交并推到任何远端，等于把用户凭据公开。
+app/data/
+tmp-g8/
+*.db
+*.db-wal
+*.db-shm
+keyring
+*.key
+*.pem
+
+# ===== 临时与噪音 =====
+app/*.png
+*.log
+.DS_Store
+Thumbs.db

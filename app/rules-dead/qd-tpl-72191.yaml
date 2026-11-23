@@ -1,0 +1,65 @@
+id: qd-tpl-72191
+name: 漫画补档
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.manhuabudangbbs.com/u.php
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.manhuabudangbbs.com]
+fields:
+  - key: UA
+    label: UA
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://www.manhuabudangbbs.com/u.php"
+    headers:
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      accept-language: "zh-CN,zh;q=0.9"
+      cache-control: "no-cache"
+      dnt: "1"
+      pragma: "no-cache"
+      referer: "https://www.manhuabudangbbs.com/"
+      upgrade-insecure-requests: "1"
+      user-agent: "{{UA}}"
+      cookie: "{{cookie}}"
+  - name: 签到
+    method: POST
+    url: "https://www.manhuabudangbbs.com/jobcenter.php?action=punch&verify={{verifyhash|urlencode}}&nowtime={{timestamp('int')|urlencode}}{{random(100,999,0)|urlencode}}"
+    headers:
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      accept-language: "zh-CN,zh;q=0.9"
+      cache-control: "no-cache"
+      content-type: "application/x-www-form-urlencoded"
+      dnt: "1"
+      origin: "https://www.manhuabudangbbs.com"
+      pragma: "no-cache"
+      referer: "https://www.manhuabudangbbs.com/u.php"
+      upgrade-insecure-requests: "1"
+      user-agent: "{{UA}}"
+  - name: 签到
+    method: GET
+    url: "https://www.manhuabudangbbs.com/userpay.php"
+    headers:
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      accept-language: "zh-CN,zh;q=0.9"
+      cache-control: "no-cache"
+      dnt: "1"
+      pragma: "no-cache"
+      referer: "https://www.manhuabudangbbs.com/u.php"
+      upgrade-insecure-requests: "1"
+      user-agent: "{{UA}}"
+check:
+  notLogin: ["您没有登录或者您没有权限访问此页面"]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

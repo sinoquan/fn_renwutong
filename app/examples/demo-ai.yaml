@@ -1,0 +1,40 @@
+id: demo-ai
+name: 示例 AI 平台（规则包）
+aliases: [demoai, ai演示, 示例AI]
+category: ai
+icon: ai
+summary: 每日领取免费额度
+description: |
+  这是一个用 YAML 规则包实现的示例站点，用来演示「大多数站点不需要写 Go 代码」。
+
+  规则包只描述：向哪个地址、带哪些凭据、发什么请求、按哪些文案判定结果。
+  新增同类站点时，只要复制一份 YAML 改几行即可，不需要重新编译程序。
+
+  体验方式：Cookie 随便填 → 成功；填 expired → 凭据失效；重复执行 → 今日已签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts:
+  - 127.0.0.1
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+    placeholder: 粘贴整串 Cookie
+    help: 打开站点 → F12 → Network → 任意请求 → 复制 Request Headers 里的 Cookie
+    example: session=abc123; uid=1001
+steps:
+  - name: 领取额度
+    method: POST
+    url: "{{__base}}/api/mock/checkin"
+    headers:
+      X-Site: demo-ai
+      Cookie: "{{cookie}}"
+check:
+  notLogin:
+    - 请登录
+  already:
+    - 已签到
+  success:
+    - 签到成功

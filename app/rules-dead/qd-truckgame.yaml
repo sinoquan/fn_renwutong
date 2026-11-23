@@ -1,0 +1,52 @@
+id: qd-truckgame
+name: TruckGame
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://truckgame.cn/wp-admin/admin-ajax.php
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [truckgame.cn]
+fields:
+  - key: nonce
+    label: nonce
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: POST
+    url: "https://truckgame.cn/wp-admin/admin-ajax.php"
+    headers:
+      origin: "https://truckgame.cn"
+      referer: "https://truckgame.cn/"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+  - name: 签到
+    method: GET
+    url: "https://truckgame.cn/user"
+    headers:
+      referer: "https://truckgame.cn/"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+  - name: 签到
+    method: POST
+    url: "https://truckgame.cn/wp-admin/admin-ajax.php"
+    headers:
+      origin: "https://truckgame.cn"
+      referer: "https://truckgame.cn/user"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+  - name: 签到
+    method: GET
+    url: "https://truckgame.cn/user"
+    headers:
+      referer: "https://truckgame.cn/"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: ["regex:\\\\u767b\\\\u5f55\\\\u6210\\\\u529f", "regex:400", "regex:\\\\u4eca\\\\u65e5\\\\u5df2\\\\u7b7e\\\\u5230\\\\uff0c\\\\u8bf7\\\\u660e\\\\u65e5\\\\u518d\\\\u6765"]

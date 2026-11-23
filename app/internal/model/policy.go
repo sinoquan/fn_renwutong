@@ -1,0 +1,143 @@
+package model
+
+import "sort"
+
+// 失败处理策略：一个错误码应该"怎么被对待"的唯一真相。
+//
+// 为什么要有这张表：同一件事（这次失败该不该重试、该不该记成任务失败、
+// 该不该推送）原本散在调度器的三个函数里，各自 if 一遍。加一类错误就要改三处，
+// 漏一处不会有编译错误，只会表现成"又开始重试/又开始自动暂停"这种很难发现的回归。
+//
+// 三条硬约定（写下来防复发）：
+//  1. **键是机器可读的 reason**（写进 RunResult.Reason），不是 Detail 里的文案，
+//     也不是 Data["reason"] 的展示值。三处各自独立，改文案不会影响策略。
+//  2. **调度器里不出现任何 reason 字符串字面量** —— 它只调 PolicyOf。
+//  3. **未识别的 reason（含空串）一律返回"保守默认"**：可重试、计失败、推送。
+//     默认必须保守，否则以后新增一个错误码会悄悄关掉告警与重试。
+type RunPolicy struct {
+	// Retryable 这次失败值不值得重试（窗口内 10/25/40 分钟各一次）。
+	Retryable bool
+	// CountFailure 算不算"任务失败"：会记连续失败天数，累计 3 天自动停用任务。
+	CountFailure bool
+	// Notify 要不要进通知队列（合并后推送）。
+	Notify bool
+	// MaxAttempt >0 时覆盖"按任务类型算出的重试上限"，取两者较小值。
+	MaxAttempt int
+}
+
+// defaultRunPolicy 保守默认：保持加这张表之前的行为。
+var defaultRunPolicy = RunPolicy{Retryable: true, CountFailure: true, Notify: true}
+
+// envPolicy 环境类：不是任务也不是站点的问题，装了/开了就好。
+// 不重试（重试只会再起一次注定失败的东西）、不计失败（否则 3 天后任务被自动停用）、
+// 不推送（每天一条"没有找到 Chromium"会把真正要处理的通知淹掉）。
+var envPolicy = RunPolicy{}
+
+// scriptPolicy 脚本类：我们自己的规则/脚本写错了。
+// 不重试（重放同一个错误没有意义，正确动作是改脚本发版）、
+// 不记失败（一次脚本 bug 不该把走脚本的任务全部自动停用）、
+// **要推送**（这是我们该修的，没人知道就会一直坏着）。
+var scriptPolicy = RunPolicy{Notify: true}
+
+// timeoutPolicy 超时：可能是偶发（站点慢、机器忙），值得再试一次，但只一次 ——
+// 脚本整体超时通常意味着等待条件写得太宽，多试几次只是把 45 秒拖成几分钟。
+var timeoutPolicy = RunPolicy{Retryable: true, CountFailure: true, Notify: true, MaxAttempt: 1}
+
+// reasonPolicies 错误码 → 策略，**只放当前真的有生产者的码**。
+// 新增错误码只在这里加一行，调度器一行都不用改。
+//
+// 判据"有没有生产者"是可以被测试的：`ActiveReasonCodes()` 就是这张表的键，
+// `internal/browser/policy_inventory_test.go` 里有一条测试把它与"仓库里实际能产出的
+// reason 集合"对齐 —— 谁往这里加了个没人产生的码，那条测试会红。
+// （注意那份清单的盲区：**跨 package / 跨语言**的生产者扫不到，所以它每条都标出处行号。）
+var reasonPolicies = map[string]RunPolicy{
+	// ---- 环境类：浏览器这边没准备好（由 sites.EnvBlockedReason 判定）----
+	//
+	// 只列**会出现在 RunResult.Reason 里**的码（引擎 / 规则分支 / cmd 层真的会返回它们）。
+	//
+	// `browser_low_memory` / `browser_version_failed` / `browser_unsupported_version`
+	// 不在表里：它们只出现在**能力探测**结果（overview 的 browser 块）里，
+	// 不是任何一次任务失败的原因。真有一天它们成了失败原因，`EnvBlocked`
+	// 那条冗余通道也会自动把环境类待遇兜住。
+	"browser_missing":       envPolicy,
+	"browser_unavailable":   envPolicy,
+	"browser_launch_failed": envPolicy,
+	// 生产点在 cmd/main.go 的 browserGate（sites.BrowserError{Reason:"browser_disabled"}）：
+	// 能力开关关着、而某条规则声明了 transport: browser 时，任务失败原因就是它。
+	// 注意它**不在** internal/browser 包里 —— 这条正是"跨 package 生产者扫不到"的例子。
+	"browser_disabled": envPolicy,
+	// sidecar（Node）新增的两个环境码，生产点在 sidecar/src/launcher.mjs：
+	// #ensureHome（HOME 不可写）与 loadChromium 的 catch（依赖没装）。
+	// 跨语言新增的码 Go 侧不会编译报错，只会静默降级 —— 所以必须在这里显式登记。
+	"browser_home_unwritable": envPolicy,
+	"playwright_missing":      envPolicy,
+}
+
+// plannedReasons 是**当前还没有任何生产者**、等 S2 接 sidecar 才会产生的错误码。
+//
+// 为什么单独一个 map 而不混进 reasonPolicies：半年后有人看到表里有
+// `script_step_failed` 而全仓搜不到谁返回它，会以为"生产者被谁删了"，
+// 于是去补一个不该补的东西 —— 分开存放 + 这份注释就是防这个的。
+//
+// 为什么现在就写：S2 加 sidecar 时，构造函数一上线就自动走对的口径，
+// 不需要那时候再回来改判据 —— 改判据的回归面（重试 / 暂停 / 推送 / 前端状态）
+// 比现在多写几行表大得多。口径出处：`sidecar-plan.md` §3.2。
+//
+// **S2 落地时要做的事**：把对应码从这张表搬到 reasonPolicies，并补一条断言
+// "它的构造函数确实会返回这个码"（也就是上面说的双向测试）。
+var plannedReasons = map[string]RunPolicy{
+	// 环境类：sidecar / Node 没起来、内存不足 —— 装了/开了就好
+	"sidecar_unavailable": envPolicy,
+	"sidecar_not_running": envPolicy,
+	"node_missing":        envPolicy,
+	"low_memory":          envPolicy,
+
+	// 脚本类：我们的脚本写错了。不重试（重放同一个错误没意义，正确动作是改脚本发版）、
+	// 不记失败（一次脚本 bug 不该把走脚本的任务全部自动停用）、**要推送**（我们该修）。
+	"script_step_failed": scriptPolicy,
+	"script_invalid":     scriptPolicy,
+
+	// 超时：可能偶发，重试但只一次（脚本整体超时通常意味着等待条件写得太宽）
+	"sidecar_timeout": timeoutPolicy,
+}
+
+// PolicyOf 返回这次失败应该怎么被对待。
+//
+// 判定顺序（**顺序本身是契约**）：
+//  1. 认识的 reason → 听它的。具体码永远比粗分类准：`script_invalid` 带了 EnvBlocked
+//     也仍然要"不重试、计失败=否、**要推送**"，不能被 envPolicy 的 Notify=false 接管；
+//  2. 预留码（S2 才会产生）→ 听它；
+//  3. `envBlocked` → 只兜"没登记过的码"，保证新环境码漏登记时不至于重试三次 + 三天停用；
+//  4. 都没有 → 保守默认（可重试 / 计失败 / 推送）。
+//
+// 换句话说：envBlocked 是**兜底**，不是**优先**。反过来的话，"要不要叫人"这类语义
+// 就会取决于一个粗粒度的布尔，而不是具体错误码。
+func PolicyOf(reason string, envBlocked bool) RunPolicy {
+	if p, ok := reasonPolicies[reason]; ok {
+		return p
+	}
+	if p, ok := plannedReasons[reason]; ok {
+		return p
+	}
+	if envBlocked {
+		return envPolicy
+	}
+	return defaultRunPolicy
+}
+
+// ActiveReasonCodes 返回**当前真的有生产者**的错误码（排序后）。
+// 供一致性测试与排查用；plannedReasons 刻意不在其中。
+func ActiveReasonCodes() []string { return sortedCodes(reasonPolicies) }
+
+// PlannedReasonCodes 返回 S2 之前不会有生产者的错误码（排序后）。
+// 让"这是预留、不是遗漏"这件事可以被测试和代码检索验证。
+func PlannedReasonCodes() []string { return sortedCodes(plannedReasons) }
+
+func sortedCodes(m map[string]RunPolicy) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}

@@ -1,0 +1,127 @@
+id: qd-tpl-22083
+name: 爱奇艺
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://community.iqiyi.com/openApi/score/add?authCookie={{P00001|urlencode}}&userId={{P00003|urlencode}}&channelCode=sign_pcw&agenttype=1&agentversion=0&appKey=basic_pca&appver=0&srcplatform=1&typeCode=point&verticalCode=iQIYI&scoreType=1&user_agent=Mozilla%2F5.0%20(Windows%20NT%2010.0%3B%20Win64%3B%20x64)%20AppleWebKit%2F537.36%20(KHTML%2C%20like%20Gecko)%20Chrome%2F97.0.4692.99%20Safari%2F537.36%20Edg%2F97.0.1072.69&dfp={{dfp|urlencode}}&sign={{md5(sign0)|urlencode}}
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [community.iqiyi.com]
+fields:
+  - key: P00001
+    label: P00001
+    type: text
+    required: false
+  - key: qyid
+    label: qyid
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://community.iqiyi.com/openApi/score/add?authCookie={{P00001|urlencode}}&userId={{P00003|urlencode}}&channelCode=sign_pcw&agenttype=1&agentversion=0&appKey=basic_pca&appver=0&srcplatform=1&typeCode=point&verticalCode=iQIYI&scoreType=1&user_agent=Mozilla%2F5.0%20(Windows%20NT%2010.0%3B%20Win64%3B%20x64)%20AppleWebKit%2F537.36%20(KHTML%2C%20like%20Gecko)%20Chrome%2F97.0.4692.99%20Safari%2F537.36%20Edg%2F97.0.1072.69&dfp={{dfp|urlencode}}&sign={{md5(sign0)|urlencode}}"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Referer: "https://www.iqiyi.com/u/point?vfrm=pcw_home&vfrmblk=A&vfrmrst=803141_points"
+      Origin: "https://www.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/97.0.4692.99 Safari/537.36 Edg/97.0.1072.69"
+      Accept: "application/json, text/plain, */*"
+  - name: 签到
+    method: GET
+    url: "https://community.iqiyi.com/openApi/user/info?authCookie={{P00001|urlencode}}&userId={{P00003|urlencode}}&agenttype=1&agentversion=0&appKey=basic_pcw&appver=0&srcplatform=1&typeCode=point&verticalCode=iQIYI&sign={{md5(sign1)|urlencode}}"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Referer: "https://www.iqiyi.com/u/point?vfrm=pcw_home&vfrmblk=A&vfrmrst=803141_points"
+      Origin: "https://www.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/97.0.4692.99 Safari/537.36 Edg/97.0.1072.69"
+      Accept: "application/json, text/plain, */*"
+  - name: 签到
+    method: POST
+    url: "https://community.iqiyi.com/openApi/task/execute?agentType=1&agentversion=1.0&appKey=basic_pcw&authCookie={{P00001|urlencode}}&qyid={{qyid|urlencode}}&task_code=natural_month_sign&timestamp={{_timestamp|urlencode}}&typeCode=point&userId={{P00003|urlencode}}&sign={{md5(sign2)|urlencode}}"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Referer: "https://www.iqiyi.com/u/point?vfrm=pcw_home&vfrmblk=A&vfrmrst=803141_points"
+      Origin: "https://www.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/97.0.4692.99 Safari/537.36 Edg/97.0.1072.69"
+      Accept: "application/json, text/plain, */*"
+      Content-Type: "application/json"
+  - name: 签到
+    method: GET
+    url: "https://tc.vip.iqiyi.com/taskCenter/task/queryUserTask?P00001={{P00001|urlencode}}&autoSign=yes"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Origin: "https://vip.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/77.0.3865.75 Safari/537.36"
+      DNT: "1"
+      Accept: "*/*"
+      Sec-Fetch-Site: "same-site"
+      Referer: "https://vip.iqiyi.com/pcw_task.html"
+      Accept-Language: "zh-CN,zh;q=0.9,en-GB;q=0.8,en;q=0.7"
+  - name: 签到
+    method: GET
+    url: "https://tc.vip.iqiyi.com/taskCenter/task/joinTask?P00001={{P00001|urlencode}}&taskCode={{Task|urlencode}}&platform=b6c13e26323c537d&lang=zh_CN&app_lm=cn"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Origin: "https://vip.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/77.0.3865.75 Safari/537.36"
+      DNT: "1"
+      Accept: "*/*"
+      Sec-Fetch-Site: "same-site"
+      Referer: "https://vip.iqiyi.com/pcw_task.html"
+      Accept-Language: "zh-CN,zh;q=0.9,en-GB;q=0.8,en;q=0.7"
+  - name: 签到
+    method: GET
+    url: "https://tc.vip.iqiyi.com/taskCenter/task/notify?P00001={{P00001|urlencode}}&taskCode={{Task|urlencode}}&platform=b6c13e26323c537d&lang=zh_CN&app_lm=cn"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Origin: "https://vip.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/77.0.3865.75 Safari/537.36"
+      DNT: "1"
+      Accept: "*/*"
+      Sec-Fetch-Site: "same-site"
+      Referer: "https://vip.iqiyi.com/pcw_task.html"
+      Accept-Language: "zh-CN,zh;q=0.9,en-GB;q=0.8,en;q=0.7"
+  - name: 签到
+    method: GET
+    url: "https://tc.vip.iqiyi.com/taskCenter/task/getTaskRewards?P00001={{P00001|urlencode}}&taskCode={{Task|urlencode}}&platform=b6c13e26323c537d&lang=zh_CN&app_lm=cn"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Origin: "https://vip.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/77.0.3865.75 Safari/537.36"
+      DNT: "1"
+      Accept: "*/*"
+      Sec-Fetch-Site: "same-site"
+      Referer: "https://vip.iqiyi.com/pcw_task.html"
+      Accept-Language: "zh-CN,zh;q=0.9,en-GB;q=0.8,en;q=0.7"
+  - name: 签到
+    method: GET
+    url: "https://iface2.iqiyi.com/aggregate/3.0/lottery_activity?psp_cki={{P00001|urlencode}}&lottery_chance=0&platform_id=10&psp_uid={{P00003|urlencode}}&app_lm=cn&app_k=b398b8ccbaeacca840073a7ee9b7e7e6&app_v=11.6.5&dev_os=8.0.0&dev_ua=FRD-AL10&qyid=2655b332a116d2247fac3dd66a5285011102&secure_v=1&secure_p=GPhone&net_sts=1&req_sn={{multiply(timestamp('float'),1000)|int|urlencode}}"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Origin: "https://vip.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/77.0.3865.75 Safari/537.36"
+      DNT: "1"
+      Accept: "*/*"
+      Sec-Fetch-Site: "same-site"
+      Referer: "https://vip.iqiyi.com/pcw_task.html"
+      Accept-Language: "zh-CN,zh;q=0.9,en-GB;q=0.8,en;q=0.7"
+  - name: 签到
+    method: GET
+    url: "http://serv.vip.iqiyi.com/vipgrowth/query.action?P00001={{P00001|urlencode}}"
+    headers:
+      Sec-Fetch-Mode: "cors"
+      Referer: "https://www.iqiyi.com/u/point?vfrm=pcw_home&vfrmblk=A&vfrmrst=803141_points"
+      Origin: "https://www.iqiyi.com"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/77.0.3865.75 Safari/537.36"
+      DNT: "1"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: ["regex:\"code\":\"A00000\""]

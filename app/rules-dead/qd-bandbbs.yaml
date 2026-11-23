@@ -1,0 +1,78 @@
+id: qd-bandbbs
+name: 米坛社区BandBBS_账号密码版
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.bandbbs.cn/login/
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.bandbbs.cn]
+fields:
+  - key: password
+    label: password
+    type: password
+    required: false
+  - key: username
+    label: username
+    type: text
+    required: false
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://www.bandbbs.cn/login/"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.9"
+  - name: 签到
+    method: POST
+    url: "https://www.bandbbs.cn/login/login"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.9"
+      Content-Type: "application/x-www-form-urlencoded"
+      Origin: "https://www.bandbbs.cn"
+      Referer: "https://www.bandbbs.cn/login/"
+  - name: 签到
+    method: GET
+    url: "https://www.bandbbs.cn/members/"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.9"
+  - name: 签到
+    method: GET
+    url: "https://www.bandbbs.cn/"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.9"
+  - name: 签到
+    method: POST
+    url: "https://www.bandbbs.cn/mjc-credits/clock"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.9"
+      Content-Type: "application/x-www-form-urlencoded"
+      Origin: "https://www.bandbbs.cn"
+      Referer: "https://www.bandbbs.cn/"
+  - name: 签到
+    method: GET
+    url: "https://www.bandbbs.cn/"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+      Accept-Language: "zh-CN,zh;q=0.9"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: ["regex:303", "regex:303", "regex:您已经签到了"]

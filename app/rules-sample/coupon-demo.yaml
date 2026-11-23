@@ -1,0 +1,63 @@
+# 示例规则：领券（coupon）——只示范"格式 + 抽取"，不承诺线上可跑
+#
+# coupon 类型的边界（已裁决）：
+#   支持——Web 端能在 DevTools 里完整复现的领券接口（URL/方法/headers/body 全可复制）
+#   不支持——App-only 领券、依赖 App 内签名或滑块验证的场景
+# 所以本文件的域名是假域名，只用于验证格式可加载、字段可抽取。
+#
+# 不会被正常启动加载，需要 --rules-sample-dir ./rules-sample 才生效。
+id: coupon-demo
+name: 领券示例
+category: other
+icon: tool
+summary: 每日领券（JSON 抽取示例）
+description: |
+  调用领券接口后，从返回的 JSON 里取张数、最大面额与到期时间。
+  真实规则请把 url 换成浏览器 DevTools 里复制出来的那条请求。
+risk: low
+version: 2.0.0
+updatedAt: 2026-12-01
+allowedHosts: [example-mall.com]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+    help: 登录商城网页版后从 DevTools 复制 Cookie
+
+tasks:
+  - key: coupon
+    name: 领取每日券
+    type: coupon
+    description: 调用领券接口并读取券包数量与最大面额
+    steps:
+      - name: 领券
+        method: POST
+        url: "https://example-mall.com/api/coupon/daily"
+        headers:
+          cookie: "{{cookie}}"
+          content-type: "application/json"
+        body: '{"scene":"daily"}'
+    check:
+      notLogin: [未登录, 请先登录]
+      already: [今日已领取]
+      success: [领取成功, 领券成功]
+    result:
+      - key: coupon_count
+        label: 今日领到
+        type: number
+        unit: 张
+        from: json
+        path: data.total
+        primary: true
+      - key: max_amount
+        label: 最大面额
+        type: money
+        unit: 元
+        from: json
+        path: data.list.0.amount
+      - key: expire
+        label: 最早到期
+        type: date
+        from: json
+        path: data.list.0.expireAt

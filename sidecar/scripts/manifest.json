@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-11-23T18:00:00Z",
+  "generator": "manual/s1-bootstrap",
+  "scripts": [
+    {
+      "id": "52pojie/login",
+      "version": "1.0.0",
+      "entry": "52pojie/login@1.0.0.mjs",
+      "sha256": "40500644490baa01a67ab6eb43a0267b33a9bea7d5d95830786ece17a7618429",
+      "allowedHosts": [
+        "www.52pojie.cn",
+        "bbs.52pojie.cn"
+      ],
+      "timeoutMs": 45000,
+      "params": [
+        {
+          "key": "cookie",
+          "required": true,
+          "secret": true
+        }
+      ]
+    }
+  ],
+  "shared": []
+}

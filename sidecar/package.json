@@ -1,0 +1,20 @@
+{
+  "name": "renwutong-sidecar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "任务通 sidecar（S1）：独立 CLI，用 Playwright 驱动系统 Chromium 执行规则脚本。不接调度/数据库/UI。",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "verify": "node run-task.mjs --verify",
+    "probe": "node src/probe.mjs",
+    "cleanup-check": "node tools/exit-cleanup.mjs",
+    "t5": "node tools/t5-bench.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

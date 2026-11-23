@@ -1,0 +1,149 @@
+%% ---- ① 加载期：YAML → 多任务 → 注册表仍是 341 → 老任务改绑 ----
+sequenceDiagram
+    autonumber
+    participant FS as rules/*.yaml
+    participant L as sites.LoadRuleDir
+    participant RS as RuleSite
+    participant REG as sites.Registry
+    participant M as cmd/main.go
+    participant ST as Store
+
+    FS->>L: 逐文件 ReadFile + yaml.Unmarshal → RulePack
+    L->>RS: NewRuleSite(pack, client)
+    RS->>RS: resolveTasks(pack) → []resolvedTask, defaultKey, warnings
+    alt 有 tasks[]
+        Note over RS: 每条 task 独立校验<br/>坏的只跳过那一条
+    else 无 tasks[]
+        RS->>RS: 合成 {Key:"default", Type:inferType(steps)}
+        Note over RS: 与 2.0.1 完全等价
+    end
+    RS-->>L: 1 个 RuleSite（内含 N 个执行单元）
+    L->>REG: Register(site)  ← 键仍是 siteID，341 条不变
+    M->>ST: ListTasks()
+    loop 每条老任务
+        M->>ST: 解密 fields → AccountFingerprint()
+        M->>ST: SetTaskIdentity(id, task_key='default', account_fp)
+    end
+    M->>ST: CREATE UNIQUE INDEX uq_task_site_acct_key（失败仅 Warn）
+    M->>ST: SetSetting("account_fp_backfilled","1")
+    M->>M: srv.SyncTaskBindings()
+    loop 每条任务
+        M->>REG: Get(siteId) → specsFor(site)
+        alt task_key 命中 specs
+            M->>ST: SetTaskIdentity(id, key, kind=spec.Type)  ← 只刷 type 缓存
+        else task_key=='default' 但站点已有 tasks[]
+            M->>ST: SetTaskIdentity(id, defaultKeyOf(site), kind)  ← 改绑
+            Note over M,ST: 只改 task_key/task_kind<br/>enabled/时段/次数/凭据 一个字节不动
+        else 真的不存在
+            Note over M: 不写库 → 由 rule_missing 逻辑处理
+        end
+    end
+    Note over REG: reg.All() 仍返回 341<br/>站点库/verify/overview/ruleCount 全部零改动
+    Note over M,REG: 规则热加载后（apply/apply-pending）<br/>同样再调一次 SyncTaskBindings()
+
+%% ---- ② 执行期：一条任务 → 该 task 的 steps → 判定 → 抽取 → 落库 ----
+sequenceDiagram
+    autonumber
+    participant SCH as scheduler
+    participant REG as Registry
+    participant RS as RuleSite
+    participant NET as 站点
+    participant ST as Store
+
+    SCH->>ST: ClaimDue()（WHERE 不变，含 rule_state 不影响）
+    SCH->>REG: Get(task.SiteID)
+    alt 站点不存在
+        SCH->>ST: FinishRun(failed,"站点已下架")
+    else 存在
+        SCH->>RS: sites.RunTask(site, task.TaskKey, fields)
+        alt 站点不实现 TaskRunner 或 taskKey==""
+            RS->>RS: Run(ctx, fields)  ← 老路径，行为逐字不变
+        else taskKey 不存在于 resolvedTasks
+            RS-->>SCH: RunResult{Status:"rule_missing"}
+            Note over SCH: 不打网络、不计失败<br/>next_run_at 照常推进
+        else 命中
+            RS->>RS: runSteps(ctx, rt.Steps, rt.Check, p)
+            loop 每个 step
+                RS->>NET: 请求（jar / expand / hosts 白名单）
+                NET-->>RS: body + header + finalURL（存 stepResp）
+            end
+            RS->>RS: judgeAll(bodies, lastBody, rt.Check) → status
+            alt status ∈ {success, already}
+                RS->>RS: extractAll(rt.Results, stepResps) → []ResultValue
+                Note over RS: 抽不到就不产生该项<br/>绝不写 0 / 空串
+            else 其他状态
+                Note over RS: 不抽取（失败页的"0 积分"<br/>会污染趋势）
+            end
+            RS-->>SCH: RunResult{Status, Message, Detail, Results}
+        end
+        SCH->>ST: InsertRun(run) → runId
+        opt 有 Results
+            SCH->>ST: InsertRunResults(runId, taskID, siteID, Results)  ← 同事务
+        end
+        SCH->>ST: FinishRun(status, message, next, day, inc)
+    end
+
+%% ---- ③ 抽屉批量添加：勾 3 条 → 一次建 3 条 → 拒绝改名绕过 ----
+sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant D as SiteDrawer
+    participant API as POST /api/tasks
+    participant KEY as Keyring
+    participant ST as Store
+
+    U->>D: 填 Cookie，勾选「签到」「领魔力」「游戏」
+    D->>D: runsPerDay = max(1,1,2) = 2；时段取第一条默认
+    D->>API: {siteId, name, fields, tasks:[{key:checkin},{key:reward},{key:game}]}
+    API->>API: site.reg.Get → TaskProvider.TaskSpecs()
+    API->>API: 校验每个 key 存在于 TaskSpecs；未知 key → 400
+    API->>KEY: 解密/校验凭据（一次）
+    API->>API: fp := AccountFingerprint(fields)
+    API->>ST: 查重 (site_id, fp, task_key) IN (…3 个 key…)
+    alt 任一已存在
+        ST-->>API: 冲突
+        API-->>D: 409 {"error":"该账号的「每日签到」任务已存在"}
+        D->>U: toast，不创建任何一条
+    else 全部可用
+        API->>ST: BEGIN
+        loop 每个 key
+            API->>ST: CreateTask(..., task_key=key, account_fp=fp)
+            API->>KEY: Encrypt(taskId, k, v)  ← AAD 是 taskId，必须逐条
+            API->>ST: UpdateTaskFields(id, enc)
+            API->>ST: FinishRun(id,"","",next,day,0)
+        end
+        API->>ST: COMMIT
+        API-->>D: {"ids":[12,13,14],"created":3}
+        D->>U: toast「已添加 3 个任务」
+    end
+    Note over U,ST: 之后用户把任务改名 → PATCH 只改 name<br/>fp 不变 → 同类型第二次创建仍被 409 拒绝
+
+%% ---- ④ 详情页：本次值 / 上次值 / 未取到 ----
+sequenceDiagram
+    autonumber
+    participant C as TaskDetailPanel
+    participant API as GET /api/tasks/{id}/detail
+    participant ST as Store
+
+    C->>API: 展开某一行
+    API->>ST: GetTask(id)
+    API->>API: reg.Get(siteId) → spec(key,type,result[])
+    API->>ST: 最近一次 run（任意状态）
+    API->>ST: 最近一次成功 run_results（rn=1）
+    API->>ST: 上一次成功 run_results（rn=2，run_id < latestSuccess.runId）
+    API->>API: stats7d（runs 近 7 天聚合）
+    API-->>C: {spec, latestRun, latestSuccess, prevSuccess, runs, stats7d}
+
+    loop spec.result[] 每一项
+        alt latestSuccess 有该 key
+            C->>C: 显示值（type 决定格式）
+            opt showTrend 且 prevSuccess 也有该 key 且都是数字
+                C->>C: 右侧显示 +N 绿 / -N 红 / ±0 灰
+            end
+        else latestSuccess 缺失该 key 但 prevSuccess 有
+            C->>C: 「本次未取到」+ 灰字「上次：值（日期）」
+        else 两边都没有
+            C->>C: 「暂无数据」
+        end
+    end
+    Note over C: 任何分支都只影响该字段的 DOM 节点<br/>面板其余部分照常渲染（C8② 不白屏）

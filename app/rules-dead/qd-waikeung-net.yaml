@@ -1,0 +1,40 @@
+id: qd-waikeung-net
+name: waikeung.net
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://waikeung.net/plugin.php?id=k_misign%3Asign
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [waikeung.net]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://waikeung.net/plugin.php?id=k_misign%3Asign"
+    headers:
+      cookie: "{{ cookie }}"
+  - name: 签到
+    method: GET
+    url: "https://waikeung.net/plugin.php?id=k_misign%3Asign&operation=qiandao&formhash={{formhash|urlencode}}&format=empty"
+    headers:
+      cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://waikeung.net/plugin.php?id=k_misign%3Asign&operation=qiandao&formhash={{formhash|urlencode}}&format=empty"
+    headers:
+      cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://waikeung.net/home.php?mod=space&uid={{uid|urlencode}}"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: ["regex:今日已"]

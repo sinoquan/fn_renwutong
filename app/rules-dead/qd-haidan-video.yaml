@@ -1,0 +1,56 @@
+id: qd-haidan-video
+name: 海胆之家haidan.video
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.haidan.video/signin.php
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.haidan.video]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://www.haidan.video/signin.php"
+    headers:
+      upgrade-insecure-requests: "1"
+      accept: "*/*"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6"
+      cookie: "{{cookie}}"
+      referer: "https://www.haidan.video/index.php"
+      sec-ch-ua: "\"Chromium\";v=\"116\", \"Not)A;Brand\";v=\"24\", \"Microsoft Edge\";v=\"116\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.182 Safari/537.36"
+      x-requested-with: "XMLHttpRequest"
+  - name: 签到
+    method: GET
+    url: "https://www.haidan.video/index.php"
+    headers:
+      upgrade-insecure-requests: "1"
+      accept: "*/*"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6"
+      cookie: "{{cookie}}"
+      referer: "https://www.haidan.video/index.php"
+      sec-ch-ua: "\"Chromium\";v=\"116\", \"Not)A;Brand\";v=\"24\", \"Microsoft Edge\";v=\"116\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.182 Safari/537.36"
+      x-requested-with: "XMLHttpRequest"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: ["regex:302"]

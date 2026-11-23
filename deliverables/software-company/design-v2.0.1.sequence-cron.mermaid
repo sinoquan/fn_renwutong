@@ -1,0 +1,50 @@
+%% 任务通 v2.0.1 时序图 ②：后端启动 / 每 20 分钟的静默检查路径（只查不落库）
+sequenceDiagram
+    autonumber
+    participant M as main.go
+    participant SRV as Server(rules.go)
+    participant ST as Store(settings)
+    participant RS as rulesync.Service
+    participant REG as sites.Registry
+
+    M->>ST: GetSetting(rulesRepo)
+    alt 老用户残留了自填地址
+        M->>ST: SetSetting(rulesRepo=RepoHome) + 日志「已固定为内置地址」
+    end
+    M->>M: rulesSvc := rulesync.New(...); srv := server.New(...)
+    M->>M: go func(){ sleep 45s; loop }
+    loop 每 20 分钟
+        M->>SRV: RunDailyRulesCheck()
+        SRV->>SRV: rulesMu.Lock()
+        SRV->>ST: GetSetting(rulesCheckedDay)
+        alt == today
+            Note over SRV: 立即返回，零网络、零写库
+        else 失败退避中（now - rulesFailAt < 10min）
+            Note over SRV: 立即返回
+        else 需要检查
+            SRV->>RS: Check(RepoBase)
+            alt 失败（离线 / 404 / 代理不通）
+                RS-->>SRV: err
+                SRV->>ST: SetSetting(rulesFailAt=now, rulesFailMsg=err)
+                Note over SRV: 只记日志；已有 pending 则保留，<br/>prompt 仍为 true（离线可应用已存 manifest）
+            else 成功
+                RS-->>SRV: CheckResult, Manifest
+                alt 首次安装（Same+Outdated == 0 且 New > 0）
+                    SRV->>RS: Apply(RepoBase, manifest)
+                    RS-->>SRV: ApplyResult{Reload:true}
+                    SRV->>REG: LoadRuleDir → Register
+                    SRV->>ST: SetSetting(rulesLastUpdate)
+                    Note over SRV: 静默全量落库，不弹窗
+                else new+outdated == 0
+                    SRV->>ST: SetSetting(rulesPending="")
+                else 有差异
+                    SRV->>ST: SetSetting(rulesPending=JSON)
+                    SRV->>ST: SetSetting(rulesPendingManifest=manifest 原文)
+                    Note over SRV: 只记「待应用」，绝不 Apply<br/>无人访问时结果静静躺在库里
+                end
+                SRV->>ST: SetSetting(rulesCheckedDay=today, rulesCheckedAt=now)
+            end
+        end
+        SRV->>SRV: rulesMu.Unlock()
+    end
+    Note over M,REG: 用户下次打开页面 → daily-check 命中守卫 → 直接返回 pending<br/>→ prompt=true → 弹窗（跨重启有效）

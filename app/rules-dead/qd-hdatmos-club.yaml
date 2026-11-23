@@ -1,0 +1,45 @@
+id: qd-hdatmos-club
+name: hdatmos
+category: pt
+icon: pt
+summary: PT 站每日签到
+description: |
+  签到地址：https://hdatmos.club/attendance.php
+  作用：调用该站点自己的签到接口，完成每日签到/领取，比只访问首页更准确。
+  执行：每天在你设定的时间窗内随机选一个时间发起请求，失败会在首页提示。
+risk: high
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [hdatmos.club]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+    help: 登录站点后按 F12 → Network → 复制 Request Headers 里的 Cookie 整串
+steps:
+  - name: 请求
+    method: GET
+    url: "https://hdatmos.club/attendance.php"
+    headers:
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+      accept-encoding: "gzip, deflate, br"
+      accept-language: "zh-CN,zh;q=0.9"
+      cache-control: "no-cache"
+      cookie: "{{cookie}}"
+      dnt: "1"
+      pragma: "no-cache"
+      referer: "https://hdatmos.club/userdetails.php"
+      sec-ch-ua: "\"Google Chrome\";v=\"111\", \"Not(A:Brand\";v=\"8\", \"Chromium\";v=\"111\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"macOS\""
+      sec-fetch-dest: "document"
+      sec-fetch-mode: "navigate"
+      sec-fetch-site: "same-origin"
+      sec-fetch-user: "?1"
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/111.0.0.0 Safari/537.36"
+check:
+  notLogin: [请登录, 登录后方可, login.php]
+  already: [已签到, 已经签到, 今天已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分, 成功签到]

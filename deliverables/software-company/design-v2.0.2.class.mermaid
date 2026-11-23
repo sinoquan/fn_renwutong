@@ -1,0 +1,210 @@
+%% 任务通 v2.0.2 增量类图：规则 v2 执行单元、抽取器、任务模型、结果存储
+classDiagram
+    direction LR
+
+    class Site {
+        <<interface>>
+        +Info() SiteInfo
+        +Fields() []FormField
+        +Run(ctx, p) RunResult
+    }
+
+    class TaskRunner {
+        <<interface 新增>>
+        +RunTask(ctx, taskKey, p) RunResult
+        +HasTask(taskKey) bool
+    }
+
+    class TaskProvider {
+        <<interface 新增>>
+        +TaskSpecs() []TaskSpec
+    }
+
+    class RuleSite {
+        -RulePack pack
+        -netx.Client client
+        -resolvedTask[] tasks
+        -string[] warn
+        -int defaultIdx
+        +Run(ctx, p) RunResult
+        +RunTask(ctx, key, p) RunResult
+        +HasTask(key) bool
+        +TaskSpecs() []TaskSpec
+        +Capability() string
+        -runSteps(ctx, steps, check, p, warm) RunResult, stepResp[]
+        -find(key) resolvedTask
+        -defaultKey() string
+    }
+
+    class RulePack {
+        +string ID
+        +string Name
+        +FieldSpec[] Fields
+        +StepSpec[] Steps
+        +CheckSpec Check
+        +RuleTask[] Tasks
+        +string DefaultTask
+    }
+
+    class RuleTask {
+        <<YAML v2>>
+        +string Key
+        +string Name
+        +string Type
+        +string Description
+        +StepSpec[] Steps
+        +CheckSpec Check
+        +ResultDecl[] Result
+    }
+
+    class resolvedTask {
+        +string Key
+        +string Name
+        +string Type
+        +string Desc
+        +StepSpec[] Steps
+        +CheckSpec Check
+        +resolvedResult[] Results
+    }
+
+    class resolvedResult {
+        +string Key
+        +string Label
+        +string Type
+        +string Unit
+        +string From
+        +bool Primary
+        +bool ShowTrend
+        +int StepIndex
+        +extractor ex
+    }
+
+    class extractor {
+        <<interface>>
+        +extract(resps) num, hasNum, text, raw, ok
+    }
+
+    class bodyExtractor
+    class headerExtractor
+    class jsonExtractor
+    class urlExtractor
+
+    class stepResp {
+        +string Body
+        +http.Header Header
+        +string URL
+        +int Code
+    }
+
+    class TaskSpec {
+        <<下发用 不含 pattern/path>>
+        +string Key
+        +string Name
+        +string Type
+        +string Description
+        +bool IsDefault
+        +ResultSpec[] Result
+    }
+
+    class ResultSpec {
+        <<下发用>>
+        +string Key
+        +string Label
+        +string Type
+        +string Unit
+        +bool Primary
+        +bool ShowTrend
+    }
+
+    class ResultValue {
+        <<运行时>>
+        +string Key
+        +float64 Num
+        +bool HasNum
+        +string Text
+        +string Raw
+    }
+
+    class TaskModel {
+        <<tasks 表 v3>>
+        +int64 ID
+        +string SiteID
+        +string Name
+        +string TaskKey
+        +string TaskKind
+        +string AccountFP
+        +string RuleState
+        +int RunsPerDay
+        +string WindowStart
+        +string WindowEnd
+        +int64 NextRunAt
+        +string LastStatus
+    }
+
+    class RunResultsTable {
+        <<run_results 新表>>
+        +int64 ID
+        +int64 RunID
+        +int64 TaskID
+        +string SiteID
+        +string Key
+        +float64 ValueNum  %% NULL 表示无值
+        +string ValueText
+        +string Raw
+        +int64 CreatedAt
+    }
+
+    class Store {
+        +WithTx(fn) error
+        +SetTaskIdentity(id, key, kind, fp)
+        +SetTaskKind(id, kind)
+        +InsertRunResults(runID, taskID, siteID, vals)
+        +LatestResults(taskID, limit)
+        +PrevResults(taskID, excludeRunID)
+        +TaskByKey(siteID, fp, key)
+    }
+
+    class ServerTaskspec {
+        <<internal/server/taskspec.go 新增>>
+        +specsFor(site) TaskSpec[]
+        +defaultKeyOf(site) string
+        +kindLabel(kind) string
+        +SyncTaskBindings() rebound, refreshed
+    }
+
+    class Scheduler {
+        -Registry reg
+        -Store st
+        +runTask(ctx, task, trigger)
+    }
+
+    class Keyring {
+        +Encrypt(taskID, key, value) string
+        +Decrypt(taskID, key, enc) string
+    }
+
+    RuleSite ..|> Site
+    RuleSite ..|> TaskRunner
+    RuleSite ..|> TaskProvider
+    RuleSite *-- RulePack
+    RulePack *-- RuleTask
+    RuleSite *-- resolvedTask
+    resolvedTask *-- resolvedResult
+    resolvedResult --> extractor
+    extractor <|.. bodyExtractor
+    extractor <|.. headerExtractor
+    extractor <|.. jsonExtractor
+    extractor <|.. urlExtractor
+    RuleSite ..> stepResp : runSteps 产出
+    extractor ..> stepResp : 读取
+    RuleSite ..> TaskSpec : 转换下发
+    TaskSpec *-- ResultSpec
+    RuleSite ..> ResultValue : 抽取产出
+    Scheduler --> RuleSite : sites.RunTask()
+    Scheduler --> Store : InsertRunResults
+    Scheduler --> Keyring : Decrypt
+    ServerTaskspec --> RuleSite : specsFor 断言 TaskProvider
+    ServerTaskspec --> Store : SyncTaskBindings 改绑 task_key/task_kind
+    Store ..> RunResultsTable : 读写
+    Store ..> TaskModel : 读写
+    ResultValue ..> RunResultsTable : 落库

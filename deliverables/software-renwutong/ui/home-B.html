@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务通 · 首页 · 极简浅色工作台</title>
+<style>
+  :root{
+    --bg:#f7f5ef;
+    --block:#efe9dc;
+    --block-2:#f2efe6;
+    --ink:#1c1c1a;
+    --text:#2c2c28;
+    --muted:#8c887c;
+    --faint:#b0aca0;
+    --line:#e3ded2;
+    --ok:#2f7d5b;
+    --ok-soft:#4f8a6d;
+    --warn:#b06a2c;
+    --bad:#b0453b;
+    --accent:#2f5d50;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13.5px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .app{display:flex;min-height:100vh}
+
+  /* ---------- 侧栏（无底色、无边框，只靠间距） ---------- */
+  .sidebar{
+    width:180px;flex:0 0 180px;height:100vh;position:sticky;top:0;
+    display:flex;flex-direction:column;padding:34px 18px 22px;
+  }
+  .brand{padding:0 6px 34px}
+  .brand-name{font-size:15px;font-weight:600;letter-spacing:.6px;color:var(--ink)}
+  .brand-sub{font-size:10.5px;color:var(--faint);letter-spacing:.8px;margin-top:3px}
+  .nav{display:flex;flex-direction:column}
+  .group{margin-top:26px}
+  .group:first-child{margin-top:0}
+  .group-t{font-size:9.5px;letter-spacing:2px;color:var(--faint);padding:0 6px 8px}
+  .nav-item{
+    display:flex;align-items:center;gap:9px;padding:7px 6px;border-radius:6px;
+    color:#6f6c63;font-size:13px;cursor:pointer;position:relative;transition:color .15s,background .15s;
+  }
+  .nav-item svg{flex:0 0 auto;opacity:.55}
+  .nav-item:hover{color:var(--ink);background:rgba(0,0,0,.025)}
+  .nav-item.active{color:var(--ink);font-weight:600}
+  .nav-item.active svg{opacity:.9}
+  .nav-item.active::before{
+    content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);
+    width:3px;height:13px;border-radius:2px;background:var(--accent);
+  }
+  .sidebar-foot{margin-top:auto;padding:0 6px;font-size:10.5px;color:var(--faint);line-height:1.8}
+  .up{color:var(--warn);border-bottom:1px solid rgba(176,106,44,.4);cursor:pointer}
+
+  /* ---------- 主区 ---------- */
+  .main{flex:1;min-width:0}
+  .topbar{padding:38px 46px 8px}
+  .page-title{font-size:25px;font-weight:600;letter-spacing:-.2px;color:var(--ink)}
+  .page-sub{font-size:13px;color:var(--muted);margin-top:5px}
+  .page-sub b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .content{padding:0 46px 64px}
+
+  /* ---------- 告警条（一块暖色，不用边框） ---------- */
+  .alert{background:var(--block);border-radius:10px;padding:16px 20px 14px;margin-top:22px}
+  .alert-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .alert-title{font-size:13px;font-weight:600;color:#5a3d2b;letter-spacing:.2px}
+  .alert-count{font-size:12px;color:#9a6a45}
+  .alert-all{margin-left:auto;font-size:12px;color:#7a5a3f;cursor:pointer}
+  .alert-all:hover{color:#4a3225}
+  .alert-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 30px}
+  .alert-item{
+    display:flex;align-items:baseline;gap:8px;min-width:0;padding:6px 0;cursor:pointer;
+    border-bottom:1px solid rgba(120,80,50,.13);transition:border-color .15s;
+  }
+  .alert-item:hover{border-bottom-color:rgba(120,80,50,.45)}
+  .a-name{font-size:12.5px;color:#43301f;font-weight:500;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis}
+  .a-reason{font-size:11.5px;color:#8a6a52;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .a-go{font-size:11px;color:#a07a58;flex:0 0 auto;white-space:nowrap}
+
+  /* ---------- 今日进度（hero） ---------- */
+  .hero{display:grid;grid-template-columns:1.5fr 1fr;gap:54px;padding:38px 0 34px;border-bottom:1px solid var(--line)}
+  .hero-label{font-size:10.5px;letter-spacing:2px;color:var(--faint)}
+  .hero-num{display:flex;align-items:baseline;gap:12px;margin-top:12px;font-variant-numeric:tabular-nums}
+  .hero-num .n{font-size:98px;font-weight:300;line-height:.85;letter-spacing:-5px;color:var(--ink)}
+  .hero-num .d{font-size:26px;font-weight:300;color:#a8a49a;letter-spacing:0}
+  .hero-bar{height:3px;background:#e5e0d3;border-radius:2px;margin-top:28px;position:relative}
+  .hero-bar i{position:absolute;left:0;top:0;height:100%;width:73.6%;background:var(--ok);border-radius:2px}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:26px;margin-top:15px;font-size:12.5px;color:var(--muted)}
+  .hero-meta b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+  .facts{display:flex;flex-direction:column;border-left:1px solid var(--line);padding-left:34px}
+  .fact{padding:2px 0 22px}
+  .fact + .fact{border-top:1px solid var(--line);padding-top:22px}
+  .fact-label{font-size:10.5px;letter-spacing:1.8px;color:var(--faint);display:flex;align-items:center;gap:8px}
+  .fact-value{font-size:40px;font-weight:400;line-height:1.05;color:var(--ink);margin-top:8px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px}
+  .fact-value .hot{color:var(--bad)}
+  .fact-sub{font-size:12px;color:var(--muted);margin-top:3px}
+  .fact.action{cursor:pointer;position:relative;transition:color .15s}
+  .fact.action .arrow{margin-left:auto;color:var(--faint);display:flex;transition:transform .16s,color .16s}
+  .fact.action:hover .fact-value .hot{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+  .fact.action:hover .arrow{transform:translateX(4px);color:var(--bad)}
+  .fact.action:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+  .fact-time{font-size:30px;font-weight:400;letter-spacing:-.5px;color:var(--ink);margin-top:9px;font-variant-numeric:tabular-nums}
+  .fact-pill{font-size:11px;color:var(--accent);margin-top:5px}
+
+  /* ---------- 区块通用 ---------- */
+  .sec{margin-top:38px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:18px;padding-bottom:11px;border-bottom:1px solid var(--line)}
+  .sec-title{font-size:10.5px;letter-spacing:2px;color:var(--faint);display:flex;align-items:baseline;gap:12px}
+  .sec-title b{font-size:13.5px;letter-spacing:.3px;color:var(--text);font-weight:600}
+  .sec-note{font-size:11.5px;color:var(--muted);text-align:right}
+  .sec-note b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* ---------- 覆盖度 ---------- */
+  .cov-bar{display:flex;height:5px;gap:2px;margin-top:20px;border-radius:3px;overflow:hidden;background:#e5e0d3}
+  .cov-bar i{display:block;height:100%}
+  .cov-ok{flex:33;background:var(--ok)}
+  .cov-idle{flex:272;background:#d5cfc0}
+  .cov-bad{flex:7;background:var(--bad)}
+  .legend{display:flex;flex-wrap:wrap;align-items:center;gap:26px;margin-top:15px;font-size:12px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  .legend b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+  .ld{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
+  .cov-total{margin-left:auto;font-size:11.5px;color:var(--muted)}
+
+  /* ---------- 热力图 ---------- */
+  .heat-wrap{display:flex;align-items:flex-end;gap:40px;margin-top:20px;flex-wrap:wrap}
+  .heat{display:grid;grid-template-columns:repeat(30,10px);grid-auto-rows:10px;gap:4px}
+  .hc{border-radius:2px;background:#e7e2d6;transition:outline .1s}
+  .hc:hover{outline:1px solid rgba(47,125,91,.7);outline-offset:1px}
+  .l0{background:#e7e2d6}
+  .l1{background:#d7e4da}
+  .l2{background:#b9d2c0}
+  .l3{background:#7fae92}
+  .l4{background:var(--ok)}
+  .heat-legend{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--faint);margin-left:auto;padding-bottom:2px}
+  .heat-legend i{width:9px;height:9px;border-radius:2px;display:block}
+
+  /* ---------- 最近执行 ---------- */
+  .rec{margin-top:2px}
+  .rec-item{border-bottom:1px solid var(--line)}
+  .rec-row{
+    display:grid;grid-template-columns:152px minmax(0,1fr) 96px 54px 14px;
+    align-items:center;gap:16px;padding:13px 2px;cursor:pointer;transition:background .12s;
+  }
+  .rec-row:hover{background:rgba(0,0,0,.018)}
+  .rec-name{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec-msg{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec-time{font-family:var(--mono);font-size:10.5px;color:#aaa69a;text-align:right;font-variant-numeric:tabular-nums}
+  .st{font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .st .d{width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  .st-ok{color:var(--ok)}
+  .st-already{color:var(--ok-soft)}
+  .st-already .d{background:transparent;border:1px solid currentColor}
+  .st-bad{color:var(--bad)}
+  .st-warn{color:var(--warn)}
+  .st-manual .d{background:transparent;border:1px solid currentColor}
+  .chev{display:flex;color:var(--faint);transition:transform .18s}
+  .rec-item.open .chev{transform:rotate(180deg)}
+  .rec-detail{display:none;padding:0 0 18px 168px}
+  .rec-item.open .rec-detail{display:block}
+  .explain{background:var(--block-2);border-left:2px solid var(--warn);border-radius:0 8px 8px 0;padding:12px 16px}
+  .explain.ok{border-left-color:var(--ok)}
+  .ex-main{font-size:12.5px;color:var(--text)}
+  .ex-todo{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .ex-meta{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:10.5px;color:var(--faint)}
+  .ex-meta a{margin-left:auto;color:var(--accent);text-decoration:none;cursor:pointer}
+  .ex-meta a:hover{text-decoration:underline}
+  .raw{display:none;margin:10px 0 0;padding:10px 12px;background:#f0ece2;border-radius:6px;font-family:var(--mono);font-size:10px;line-height:1.55;color:#6e6a5e;white-space:pre-wrap;word-break:break-all;max-height:150px;overflow:auto}
+  .raw.show{display:block}
+
+  @media (max-width:1080px){
+    .alert-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .hero{gap:36px;grid-template-columns:1.4fr 1fr}
+    .hero-num .n{font-size:78px;letter-spacing:-4px}
+    .fact-value{font-size:34px}
+  }
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:20px}
+    .facts{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:20px;flex-direction:row;gap:40px}
+    .fact + .fact{border-top:0;padding-top:2px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ 侧栏 ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-name">任务通</div>
+      <div class="brand-sub">fnOS · 本地运行</div>
+    </div>
+
+    <nav class="nav">
+      <div class="group">
+        <div class="group-t">任务</div>
+        <div class="nav-item active">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+          <span>首页</span>
+        </div>
+        <div class="nav-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+          <span>我的任务</span>
+        </div>
+        <div class="nav-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4z"/><path d="m7 10 2.5 2L7 14"/><path d="M12.5 14H17"/></svg>
+          <span>实时日志</span>
+        </div>
+        <div class="nav-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 2.5 14.1 0 17M12 3.5c-2.5 2.4-2.5 14.1 0 17"/></svg>
+          <span>任务中心</span>
+        </div>
+      </div>
+      <div class="group">
+        <div class="group-t">账号</div>
+        <div class="nav-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17 3.5V8h-4.5M7 20.5V16h4.5"/></svg>
+          <span>同步账号</span>
+        </div>
+      </div>
+      <div class="group">
+        <div class="group-t">其他</div>
+        <div class="nav-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>
+          <span>关于我们</span>
+        </div>
+        <div class="nav-item">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+          <span>设置</span>
+        </div>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      v2.0.20 · 本地运行<br>
+      <span class="up">有新版本可升级</span>
+    </div>
+  </aside>
+
+  <!-- ============ 主区 ============ -->
+  <div class="main">
+    <header class="topbar">
+      <div class="page-title">首页</div>
+      <div class="page-sub">今天 <b>195</b> 个任务成功，<b>9</b> 个在等你处理</div>
+    </header>
+
+    <main class="content">
+      <!-- 告警条 -->
+      <section class="alert" aria-label="需要你处理的任务">
+        <div class="alert-head">
+          <span class="alert-title">需要你处理</span>
+          <span class="alert-count">9 个任务</span>
+          <span class="alert-all">全部 9 条 →</span>
+        </div>
+        <div class="alert-grid">
+          <div class="alert-item">
+            <span class="a-name">ToTheGlory</span>
+            <span class="a-reason">登录失效，需更新 Cookie</span>
+            <span class="a-go">去处理 →</span>
+          </div>
+          <div class="alert-item">
+            <span class="a-name">朱雀</span>
+            <span class="a-reason">需要人工处理</span>
+            <span class="a-go">去处理 →</span>
+          </div>
+          <div class="alert-item">
+            <span class="a-name">Rousi Pro</span>
+            <span class="a-reason">需要人工处理</span>
+            <span class="a-go">去处理 →</span>
+          </div>
+          <div class="alert-item">
+            <span class="a-name">90wd论坛任务</span>
+            <span class="a-reason">未匹配到预期结果</span>
+            <span class="a-go">去处理 →</span>
+          </div>
+          <div class="alert-item">
+            <span class="a-name">海胆</span>
+            <span class="a-reason">站点不可达</span>
+            <span class="a-go">去处理 →</span>
+          </div>
+          <div class="alert-item">
+            <span class="a-name">Audience</span>
+            <span class="a-reason">站点可能已改版</span>
+            <span class="a-go">去处理 →</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 今日进度 -->
+      <section class="hero">
+        <div>
+          <div class="hero-label">今日进度</div>
+          <div class="hero-num"><span class="n">195</span><span class="d">/ 265</span></div>
+          <div class="hero-bar"><i></i></div>
+          <div class="hero-meta">
+            <span>成功率 <b>73.6%</b></span>
+            <span>剩余 <b>70</b> 个</span>
+            <span>覆盖 <b>312</b> 个站点</span>
+          </div>
+        </div>
+        <div class="facts">
+          <div class="fact action" role="button" tabindex="0" title="查看 9 条异常任务">
+            <div class="fact-label">
+              <span>待处理</span>
+              <span class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+            <div class="fact-value"><span class="hot">9</span></div>
+            <div class="fact-sub">凭据失效 / 失败 / 需人工</div>
+          </div>
+          <div class="fact">
+            <div class="fact-label">下次执行</div>
+            <div class="fact-time">明天 03:11</div>
+            <div class="fact-pill">8 小时后</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 覆盖度 -->
+      <section class="sec">
+        <div class="sec-head">
+          <div class="sec-title"><span>站点</span><b>任务覆盖度</b></div>
+          <div class="sec-note">共 <b>312</b> 个站点 · <b>229</b> 个可执行真实任务</div>
+        </div>
+        <div class="cov-bar"><i class="cov-ok"></i><i class="cov-idle"></i><i class="cov-bad"></i></div>
+        <div class="legend">
+          <span><i class="ld" style="background:var(--ok)"></i>已验证 <b>33</b></span>
+          <span><i class="ld" style="background:#d5cfc0"></i>待验证 <b>272</b></span>
+          <span><i class="ld" style="background:var(--bad)"></i>需处理 <b>7</b></span>
+          <span class="cov-total">用实际账号跑通的越多，越省心</span>
+        </div>
+      </section>
+
+      <!-- 热力图 -->
+      <section class="sec">
+        <div class="sec-head">
+          <div class="sec-title"><span>最近 60 天</span><b>执行热力</b></div>
+          <div class="sec-note">成功 <b>3,416</b> · 失败 <b>151</b></div>
+        </div>
+        <div class="heat-wrap">
+          <div class="heat" id="heatGrid" aria-label="最近 60 天执行热力图"></div>
+          <div class="heat-legend">
+            <span>少</span>
+            <i style="background:#e7e2d6"></i>
+            <i style="background:#d7e4da"></i>
+            <i style="background:#b9d2c0"></i>
+            <i style="background:#7fae92"></i>
+            <i style="background:var(--ok)"></i>
+            <span>多</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 最近执行 -->
+      <section class="sec">
+        <div class="sec-head">
+          <div class="sec-title"><span>最近执行</span><b>10 条</b></div>
+          <div class="sec-note">点一行展开，看它这次到底发生了什么</div>
+        </div>
+        <div class="rec">
+
+          <div class="rec-item open" data-status="failed" data-name="90wd论坛任务" data-msg="未匹配到预期结果" data-time="08:42" data-dur="12480">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">90wd论坛任务</span>
+              <span class="rec-msg">未匹配到预期结果</span>
+              <span class="st st-bad"><i class="d"></i>失败</span>
+              <span class="rec-time">08:42</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="not_login" data-name="ToTheGlory" data-msg="Cookie 已过期" data-time="08:41" data-dur="3201">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">ToTheGlory</span>
+              <span class="rec-msg">Cookie 已过期</span>
+              <span class="st st-warn"><i class="d"></i>需登录</span>
+              <span class="rec-time">08:41</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="manual" data-name="朱雀" data-msg="前后端分离站点" data-time="08:40" data-dur="8760">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">朱雀</span>
+              <span class="rec-msg">前后端分离站点</span>
+              <span class="st st-warn st-manual"><i class="d"></i>需人工</span>
+              <span class="rec-time">08:40</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="manual" data-name="Rousi Pro" data-msg="需手动确认签到结果" data-time="08:39" data-dur="6420">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">Rousi Pro</span>
+              <span class="rec-msg">需手动确认签到结果</span>
+              <span class="st st-warn st-manual"><i class="d"></i>需人工</span>
+              <span class="rec-time">08:39</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="already" data-name="HDHome" data-msg="今日已签到" data-time="08:38" data-dur="2210">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">HDHome</span>
+              <span class="rec-msg">今日已签到</span>
+              <span class="st st-already"><i class="d"></i>今日已签到</span>
+              <span class="rec-time">08:38</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="already" data-name="PTHome" data-msg="今日已签到" data-time="08:37" data-dur="1980">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">PTHome</span>
+              <span class="rec-msg">今日已签到</span>
+              <span class="st st-already"><i class="d"></i>今日已签到</span>
+              <span class="rec-time">08:37</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="success" data-name="M-Team" data-msg="魔力值 1,204,388" data-time="08:36" data-dur="4310">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">M-Team</span>
+              <span class="rec-msg">魔力值 1,204,388</span>
+              <span class="st st-ok"><i class="d"></i>成功</span>
+              <span class="rec-time">08:36</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="success" data-name="HDFans" data-msg="执行成功" data-time="08:35" data-dur="3870">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">HDFans</span>
+              <span class="rec-msg">执行成功</span>
+              <span class="st st-ok"><i class="d"></i>成功</span>
+              <span class="rec-time">08:35</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="failed" data-name="海胆" data-msg="站点不可达" data-time="08:34" data-dur="15000">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">海胆</span>
+              <span class="rec-msg">站点不可达</span>
+              <span class="st st-bad"><i class="d"></i>失败</span>
+              <span class="rec-time">08:34</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+          <div class="rec-item" data-status="failed" data-name="Audience" data-msg="站点可能已改版" data-time="08:33" data-dur="5240">
+            <div class="rec-row" role="button" tabindex="0">
+              <span class="rec-name">Audience</span>
+              <span class="rec-msg">站点可能已改版</span>
+              <span class="st st-bad"><i class="d"></i>失败</span>
+              <span class="rec-time">08:33</span>
+              <span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></span>
+            </div>
+            <div class="rec-detail"></div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+  var raw = "25,4;80,5;71,2;21,4;42,2;38,3;26,2;47,2;23,3;73,1;42,4;26,3;100,1;72,5;131,3;42,4;120,7;111,7;6,2;66,0;44,2;23,2;135,5;17,2;109,7;47,5;46,1;37,0;151,2;4,2;27,1;75,3;117,6;23,1;43,0;26,3;37,0;41,0;35,1;34,0;41,0;42,3;138,3;23,4;56,2;37,4;138,3;35,0;72,1;23,0;79,1;0,0;30,0;1,3;57,0;28,4;20,3;0,0;168,5;195,8";
+  var cells = raw.split(";").map(function(p){ var a = p.split(","); return [+a[0], +a[1]]; });
+  var end = new Date(2026, 10, 21);
+  var grid = document.getElementById("heatGrid");
+  var frag = document.createDocumentFragment();
+  cells.forEach(function(c, i){
+    var d = new Date(end); d.setDate(d.getDate() - (cells.length - 1 - i));
+    var mm = String(d.getMonth() + 1).padStart(2, "0");
+    var dd = String(d.getDate()).padStart(2, "0");
+    var ok = c[0], bad = c[1];
+    var lv = ok === 0 ? 0 : ok >= 100 ? 4 : ok >= 55 ? 3 : ok >= 22 ? 2 : 1;
+    var el = document.createElement("i");
+    el.className = "hc l" + lv;
+    el.title = mm + "-" + dd + " · 成功 " + ok + " / 失败 " + bad;
+    frag.appendChild(el);
+  });
+  grid.appendChild(frag);
+
+  var EX = {
+    failed:   { what: "这次没成功，站点返回的内容和预期不一致，可能是页面改版或需要人工确认。", todo: "系统会在 10 分钟后自动再试一次；连续失败请检查站点是否改版。" },
+    not_login:{ what: "登录态失效了，站点认不出你。", todo: "点「编辑」重新粘贴这个站点的 Cookie。" },
+    manual:   { what: "这个站点需要人工处理，自动流程走不通。", todo: "按提示手动完成一次，或查看原始响应确认页面结构。" },
+    already:  { what: "今天已经签过，站点直接告诉我们的，不用管。", todo: "", ok: true },
+    success:  { what: "这次执行成功了，不用管。", todo: "", ok: true }
+  };
+  var RAW = {
+    "90wd论坛任务": "HTTP 200 · text/html\nselector mismatch\nexpected: \"签到成功\"\ngot: \"登录后跳转页\"",
+    "ToTheGlory": "HTTP 302 → /login.php\nset-cookie: 已过期\n未找到用户信息",
+    "朱雀": "页面由前端渲染，返回 HTML 不含签到结果\nneed: headless / manual",
+    "Rousi Pro": "未识别到签到按钮\npage structure changed?",
+    "HDHome": "\"今日已签到\"",
+    "PTHome": "\"今日已签到\"",
+    "M-Team": "{\"ret\":0,\"data\":{\"bonus\":1204388,\"upload\":0}}",
+    "HDFans": "{\"success\":true}",
+    "海胆": "net/http: request canceled\n(Client.Timeout exceeded while awaiting headers)",
+    "Audience": "HTTP 200 · 未匹配到签到表单\n站点可能已改版"
+  };
+
+  document.querySelectorAll(".rec-item").forEach(function(item){
+    var st = item.getAttribute("data-status");
+    var name = item.getAttribute("data-name");
+    var msg = item.getAttribute("data-msg");
+    var time = item.getAttribute("data-time");
+    var dur = item.getAttribute("data-dur");
+    var ex = EX[st] || EX.failed;
+    var detail = item.querySelector(".rec-detail");
+    detail.innerHTML =
+      '<div class="explain' + (ex.ok ? " ok" : "") + '">' +
+        '<div class="ex-main">' + ex.what + '</div>' +
+        (ex.todo ? '<div class="ex-todo">下一步：' + ex.todo + '</div>' : "") +
+      '</div>' +
+      '<div class="ex-meta"><span>' + time + ' · 耗时 ' + dur + 'ms</span>' +
+        '<a href="javascript:void(0)" class="raw-toggle">查看原始响应</a></div>' +
+      '<pre class="raw"></pre>';
+    detail.querySelector(".raw").textContent = RAW[name] || msg;
+  });
+
+  document.querySelectorAll(".rec-row").forEach(function(row){
+    row.addEventListener("click", function(){ row.parentElement.classList.toggle("open"); });
+    row.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); row.parentElement.classList.toggle("open"); }
+    });
+  });
+
+  document.addEventListener("click", function(e){
+    var t = e.target.closest(".raw-toggle");
+    if(!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var pre = t.closest(".rec-detail").querySelector(".raw");
+    pre.classList.toggle("show");
+    t.textContent = pre.classList.contains("show") ? "收起原始响应" : "查看原始响应";
+  });
+})();
+</script>
+</body>
+</html>

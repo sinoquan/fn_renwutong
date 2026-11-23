@@ -1,0 +1,44 @@
+id: qd-tpl-8815
+name: 次元狗
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.acgndog.com/wp-admin/admin-ajax.php?action=d2e5b56b75e2f3d4ab412a6d9561faee&5ced0113734a2bc46ecf3f30b0685b7b%5Btype%5D=checkSigned&6bce68d6adeec8e9a3fb135daeb30b7f%5Btype%5D=checkUnread&7a2a6dd56f97c9a9a1b3bd5ade6d8f17%5Btype%5D=getUnreadCount
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.acgndog.com]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://www.acgndog.com/wp-admin/admin-ajax.php?action=d2e5b56b75e2f3d4ab412a6d9561faee&5ced0113734a2bc46ecf3f30b0685b7b%5Btype%5D=checkSigned&6bce68d6adeec8e9a3fb135daeb30b7f%5Btype%5D=checkUnread&7a2a6dd56f97c9a9a1b3bd5ade6d8f17%5Btype%5D=getUnreadCount"
+    headers:
+      pragma: "no-cache"
+      cache-control: "no-cache"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.81 Safari/537.36"
+      accept: "*/*"
+      referer: "https://www.acgndog.com/"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8"
+      cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://www.acgndog.com/wp-admin/admin-ajax.php?_nonce={{nonce|urlencode}}&action=5ced0113734a2bc46ecf3f30b0685b7b&type=goSign"
+    headers:
+      pragma: "no-cache"
+      cache-control: "no-cache"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.81 Safari/537.36"
+      accept: "*/*"
+      referer: "https://www.acgndog.com/"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8"
+      cookie: "{{cookie}}"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

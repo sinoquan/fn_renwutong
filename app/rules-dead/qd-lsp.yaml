@@ -1,0 +1,55 @@
+id: qd-lsp
+name: LSP社区
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://lsp.ptlsp.com/
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [lsp.ptlsp.com]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+  - key: csrf
+    label: csrf
+    type: text
+    required: false
+  - key: uid
+    label: uid
+    type: text
+    required: false
+steps:
+  - name: 签到
+    method: GET
+    url: "https://lsp.ptlsp.com/"
+    headers:
+      Cookie: "{{cookie}}"
+  - name: 签到
+    method: POST
+    url: "https://lsp.ptlsp.com/api/users/{{uid}}"
+    headers:
+      Cookie: "{{cookie}}"
+      x-csrf-token: "{{csrf}}"
+      accept: "*/*"
+      accept-language: "zh-CN,zh;q=0.9,en;q=0.8"
+      content-type: "application/json; charset=UTF-8"
+      dnt: "1"
+      origin: "https://lsp.ptlsp.com"
+      referer: "https://lsp.ptlsp.com/"
+      sec-ch-ua: "\"Chromium\";v=\"118\", \"Google Chrome\";v=\"118\", \"Not=A?Brand\";v=\"99\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      sec-fetch-dest: "empty"
+      sec-fetch-mode: "cors"
+      sec-fetch-site: "same-origin"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36"
+      x-http-method-override: "PATCH"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]

@@ -1,0 +1,79 @@
+id: qd-tpl-33076
+name: 修图匠人
+category: other
+icon: community
+summary: 每日签到
+description: |
+  签到地址：https://www.tsliuyu.com/
+  作用：调用该站点自己的签到接口完成每日签到。
+risk: none
+version: 1.0.0
+updatedAt: 2026-11-20
+allowedHosts: [www.tsliuyu.com]
+fields:
+  - key: cookie
+    label: Cookie
+    type: password
+    required: true
+steps:
+  - name: 签到
+    method: GET
+    url: "https://www.tsliuyu.com/"
+    headers:
+      cache-control: "max-age=0"
+      sec-ch-ua: "\"Chromium\";v=\"21\", \" Not;A Brand\";v=\"99\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      dnt: "1"
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      sec-fetch-site: "same-origin"
+      sec-fetch-mode: "navigate"
+      sec-fetch-user: "?1"
+      sec-fetch-dest: "document"
+      referer: "https://www.tsliuyu.com/"
+      accept-language: "zh-CN,zh;q=0.9"
+      cookie: "{{cookie}}"
+  - name: 签到
+    method: POST
+    url: "https://www.tsliuyu.com/api/v1/actions/daily_sign"
+    headers:
+      sec-ch-ua: "\"Chromium\";v=\"21\", \" Not;A Brand\";v=\"99\""
+      dnt: "1"
+      sec-ch-ua-mobile: "?0"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+      content-type: "application/x-www-form-urlencoded; charset=UTF-8"
+      accept: "application/json, text/javascript, */*; q=0.01"
+      x-requested-with: "XMLHttpRequest"
+      sec-ch-ua-platform: "\"Windows\""
+      origin: "https://www.tsliuyu.com"
+      sec-fetch-site: "same-origin"
+      sec-fetch-mode: "cors"
+      sec-fetch-dest: "empty"
+      referer: "https://www.tsliuyu.com/me/credits"
+      accept-language: "zh-CN,zh;q=0.9"
+      cookie: "{{cookie}}"
+  - name: 签到
+    method: GET
+    url: "https://www.tsliuyu.com/me/credits"
+    headers:
+      cache-control: "max-age=0"
+      sec-ch-ua: "\"Chromium\";v=\"21\", \" Not;A Brand\";v=\"99\""
+      sec-ch-ua-mobile: "?0"
+      sec-ch-ua-platform: "\"Windows\""
+      dnt: "1"
+      upgrade-insecure-requests: "1"
+      user-agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.69 Safari/537.36"
+      accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.9"
+      sec-fetch-site: "same-origin"
+      sec-fetch-mode: "navigate"
+      sec-fetch-user: "?1"
+      sec-fetch-dest: "document"
+      referer: "https://www.tsliuyu.com/"
+      accept-language: "zh-CN,zh;q=0.9"
+      cookie: "{{cookie}}"
+check:
+  notLogin: [请登录, 登录后方可]
+  already: [已签到, 已经签到, 今日已签到]
+  success: [签到成功, 签到获得, 获得魔力, 获得积分]
