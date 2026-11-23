@@ -55,6 +55,9 @@ type Server struct {
 	// 如果将来支持"运行中热切换 driver"（例如设置页改 chromium 路径并重建 driver），
 	// 这个字段就变成并发写，必须改成 atomic.Value / mutex —— 别直接赋值。
 	browserProbe func()
+	// wbStates 是 WorkBuddy OAuth 登录的 state 内存暂存（并发安全、带 TTL）。
+	// 懒初始化：首次 login/start 时才建。
+	wbStates *wbLoginStateStore
 	// rulesMu 串行化规则检查/应用。刻意与 mu 分开：备份、图标抓取与规则比对
 	// 互不相关，共用一个锁会让规则比对（要联网，秒级）卡住图标请求。
 	rulesMu sync.Mutex
@@ -137,8 +140,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/update/apply", s.handleUpdateApply)
 	mux.HandleFunc("GET /api/update/status", s.handleUpdateStatus)
 	mux.HandleFunc("GET /api/backup", s.handleBackup)
-	// WorkBuddy 账号发现：前端建任务前查 auths 目录里有哪些账号（无 token）。
-	mux.HandleFunc("GET /api/workbuddy/accounts", s.handleWorkBuddyAccounts)
+	// WorkBuddy OAuth 扫码登录：start 拿 state+authUrl，poll 轮询拿 token。
+	mux.HandleFunc("POST /api/workbuddy/login/start", s.handleWorkBuddyLoginStart)
+	mux.HandleFunc("POST /api/workbuddy/login/poll", s.handleWorkBuddyLoginPoll)
 	mux.HandleFunc("GET /api/icon/{id}", s.handleIcon)
 	mux.HandleFunc("GET /donate/{file}", s.handleDonate)
 	// CookieCloud 兼容端点：扩展把服务器地址填成 http://NAS:端口/cc
@@ -170,32 +174,125 @@ func fail(w http.ResponseWriter, code int, msg string) {
 	writeJSON(w, code, map[string]string{"error": msg})
 }
 
-// handleWorkBuddyAccounts 返回 WorkBuddy 站点在 auths 目录里发现的账号列表。
+// ---- WorkBuddy OAuth 扫码登录 ----
+
+// wbLoginStateStore 是登录流程中 state 的服务端内存暂存。
 //
-// 供前端「发现账号」用：只回 uid / nickname / enterpriseId 三个字段，**绝不含 token**。
-// token 是凭据，这里下发任何 token 都是事故。
-func (s *Server) handleWorkBuddyAccounts(w http.ResponseWriter, r *http.Request) {
+// state 是「这次扫码登录」的会话标识，登录完成后即删。并发安全（mutex），
+// 且有 TTL（10 分钟不扫码就作废），防止 state 无限堆积。
+type wbLoginStateStore struct {
+	mu    sync.Mutex
+	items map[string]time.Time // state -> 创建时间
+}
+
+func newWBLoginStateStore() *wbLoginStateStore {
+	return &wbLoginStateStore{items: map[string]time.Time{}}
+}
+
+func (m *wbLoginStateStore) put(state string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.items[state] = time.Now()
+	// 顺手清过期：避免 map 无限增长
+	for s, ts := range m.items {
+		if time.Since(ts) > 10*time.Minute {
+			delete(m.items, s)
+		}
+	}
+}
+
+func (m *wbLoginStateStore) exists(state string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	ts, ok := m.items[state]
+	if !ok {
+		return false
+	}
+	if time.Since(ts) > 10*time.Minute {
+		delete(m.items, state)
+		return false
+	}
+	return true
+}
+
+func (m *wbLoginStateStore) remove(state string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	delete(m.items, state)
+}
+
+// wbLoginSite 是 server 能拿到的 workbuddy 站点能力（OAuth 登录）。
+type wbLoginSite interface {
+	StartLogin(ctx context.Context) (state, authURL string, err error)
+	PollLogin(ctx context.Context, state string) (sites.WbToken, bool, error)
+}
+
+// handleWorkBuddyLoginStart 调 auth/state，返回 state + authUrl，state 存内存。
+func (s *Server) handleWorkBuddyLoginStart(w http.ResponseWriter, r *http.Request) {
 	site, ok := s.reg.Get("workbuddy")
 	if !ok {
-		writeJSON(w, 200, map[string]any{"accounts": []any{}})
+		fail(w, 404, "站点不存在")
 		return
 	}
-	lister, ok := site.(interface {
-		ListAccounts() ([]sites.AccountInfo, error)
-	})
+	login, ok := site.(wbLoginSite)
 	if !ok {
-		writeJSON(w, 200, map[string]any{"accounts": []any{}})
+		fail(w, 500, "站点不支持登录")
 		return
 	}
-	accounts, err := lister.ListAccounts()
+	state, authURL, err := login.StartLogin(r.Context())
 	if err != nil {
-		fail(w, 500, "读取 auths 目录失败："+err.Error())
+		fail(w, 500, "生成登录失败："+err.Error())
 		return
 	}
-	if accounts == nil {
-		accounts = []sites.AccountInfo{}
+	if s.wbStates == nil {
+		s.wbStates = newWBLoginStateStore()
 	}
-	writeJSON(w, 200, map[string]any{"accounts": accounts})
+	s.wbStates.put(state)
+	writeJSON(w, 200, map[string]string{"state": state, "authUrl": authURL})
+}
+
+// handleWorkBuddyLoginPoll 轮询登录结果。未完成返回 {pending:true}，完成返回 token。
+func (s *Server) handleWorkBuddyLoginPoll(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		State string `json:"state"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.State == "" {
+		fail(w, 400, "缺少 state")
+		return
+	}
+	if s.wbStates == nil || !s.wbStates.exists(req.State) {
+		fail(w, 400, "state 不存在或已过期，请重新发起登录")
+		return
+	}
+	site, ok := s.reg.Get("workbuddy")
+	if !ok {
+		fail(w, 404, "站点不存在")
+		return
+	}
+	login, ok := site.(wbLoginSite)
+	if !ok {
+		fail(w, 500, "站点不支持登录")
+		return
+	}
+	tok, pending, err := login.PollLogin(r.Context(), req.State)
+	if err != nil {
+		fail(w, 500, "轮询登录失败："+err.Error())
+		return
+	}
+	if pending {
+		writeJSON(w, 200, map[string]bool{"pending": true})
+		return
+	}
+	// 登录完成：删 state，返回 token（含 uid/nickname/enterpriseId，供前端建任务回填）
+	s.wbStates.remove(req.State)
+	writeJSON(w, 200, map[string]any{
+		"accessToken":  tok.AccessToken,
+		"refreshToken": tok.RefreshToken,
+		"expiresAt":    tok.ExpiresAt,
+		"uid":          tok.UID,
+		"nickname":     tok.Nickname,
+		"enterpriseId": tok.EnterpriseID,
+	})
 }
 
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {

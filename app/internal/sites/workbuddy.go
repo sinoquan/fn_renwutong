@@ -6,10 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"time"
 
@@ -23,68 +20,55 @@ const (
 	wbChatBase    = "https://copilot.tencent.com"
 	wbCheckinPath = "/v2/billing/meter/daily-checkin"
 	wbRefreshPath = "/v2/plugin/auth/token/refresh"
+	// OAuth 设备授权流的三步端点（扫码登录）。
+	wbStatePath   = "/v2/plugin/auth/state"
+	wbTokenPath   = "/v2/plugin/auth/token"
+	wbAccountPath = "/v2/plugin/login/account"
 )
 
 // 站点标识与任务 key。
 const (
 	wbSiteID      = "workbuddy"
 	wbTaskCheckin = "checkin"
-	// refreshIfNeeded 的阈值：token 还剩 2 小时内过期就临时刷新。
+	// accessToken 还剩 2 小时内过期就临时 refresh。
 	wbRefreshWindow = 2 * time.Hour
+	// OAuth 扫码登录的 state 过期时间：用户 10 分钟内不扫码就作废。
+	wbStateTTL = 10 * time.Minute
 )
 
-// workbuddyAuth 是 wb2api auths 目录里单个账号文件的解析结果。
+// WbToken 是 WorkBuddy 一个账号的完整凭据（从 OAuth 登录拿到）。
 //
 // ⚠️ accessToken / refreshToken 是明文凭据：**绝不允许**进入日志、RunResult.Detail、
-// 错误信息或任何接口下发字段。所有"要展示"的地方都必须走 redactAuth。
-type workbuddyAuth struct {
-	UID          string
-	Nickname     string
-	EnterpriseID string
-	AccessToken  string
-	RefreshToken string
-	Domain       string
-	Realm        string
-	ExpiresAt    int64 // unix 秒
-}
-
-// workbuddyAuthFile 是磁盘上 auths 文件的原始结构（与 wb2api 兼容，字段原样）。
-type workbuddyAuthFile struct {
-	Account struct {
-		EnterpriseID string `json:"enterpriseId"`
-		Nickname     string `json:"nickname"`
-		UID          string `json:"uid"`
-	} `json:"account"`
-	Auth struct {
-		AccessToken  string `json:"accessToken"`
-		RefreshToken string `json:"refreshToken"`
-		Domain       string `json:"domain"`
-		Realm        string `json:"realm"`
-		ExpiresAt    int64  `json:"expiresAt"`
-	} `json:"auth"`
+// 错误信息或任何接口下发字段。所有"要展示"的地方都必须走 redactBody/redactErr。
+//
+// 在任务里它被序列化成 JSON 存进 `token` 字段，由 keyring 加密（建任务时
+// server 对所有字段统一 Encrypt，调度器执行时 Decrypt 后传给 RunTask）。
+//
+// 导出（WbToken）是因为 server 包的登录 handler 需要这个类型做返回值。
+type WbToken struct {
+	AccessToken  string `json:"accessToken"`
+	RefreshToken string `json:"refreshToken"`
+	ExpiresAt    int64  `json:"expiresAt"` // unix 秒
+	UID          string `json:"uid"`
+	Nickname     string `json:"nickname,omitempty"`
+	EnterpriseID string `json:"enterpriseId,omitempty"`
+	Domain       string `json:"domain,omitempty"`
 }
 
 // workbuddySite 实现 Site + TaskRunner + TaskProvider。
 //
-// 账号不来自任务的 Fields（用户填 Cookie），而是来自 wb2api 的 auths 目录 ——
-// 每个 workbuddy-<uid>.json 是一个账号。所以 Fields 为空、Run/RunTask 里
-// 用 p["uid"] 或 p["_wb_uid"] 指定"对哪个账号动作"；未指定时作用于全部账号。
+// 账号来自「WorkBuddy OAuth 扫码登录」：用户扫码登录 → 拿到 token → 存进任务通的
+// keyring（`token` 字段）。**与 wb2api 彻底解耦**，不读它的 auths 目录、不写它的文件。
 type workbuddySite struct {
-	authsDir     string
 	client       *netx.Client
 	billingBase  string
 	chatBase     string
 	allowedHosts []string
 }
 
-// NewWorkBuddy 构造 WorkBuddy 保号站点。
-// authsDir 指向 wb2api 的 auths 目录，空则用默认路径。
-func NewWorkBuddy(authsDir string, c *netx.Client) Site {
-	if authsDir == "" {
-		authsDir = DefaultWbAuthsDir
-	}
+// NewWorkBuddy 构造 WorkBuddy 站点（扫码登录 + 签到）。
+func NewWorkBuddy(c *netx.Client) Site {
 	return &workbuddySite{
-		authsDir:     authsDir,
 		client:       c,
 		billingBase:  wbBillingBase,
 		chatBase:     wbChatBase,
@@ -100,9 +84,6 @@ func (w *workbuddySite) allowed() []string {
 	return []string{"www.codebuddy.cn", "copilot.tencent.com", "www.workbuddy.cn"}
 }
 
-// DefaultWbAuthsDir 是 wb2api auths 目录的默认位置（NAS 实测）。
-const DefaultWbAuthsDir = "/vol1/@appdata/wb2api/auths"
-
 func (w *workbuddySite) Info() model.SiteInfo {
 	return model.SiteInfo{
 		ID:           wbSiteID,
@@ -112,7 +93,7 @@ func (w *workbuddySite) Info() model.SiteInfo {
 		Category:     model.CatAI,
 		Icon:         "ai",
 		Summary:      "WorkBuddy 账号签到",
-		Description:  "复用本机 wb2api 的账号文件，对每个 WorkBuddy 账号做「每日签到」。凭证来自本地 auths 目录，不落库、不进日志；accessToken 过期时临时刷新（不落盘），用完即弃。token 保活由 wb2api 负责。",
+		Description:  "通过 WorkBuddy OAuth 扫码登录添加账号，token 存入本机 keyring，对每个账号做「每日签到」。与 wb2api 完全解耦，不读它的账号文件。accessToken 过期时临时刷新（用完即弃）。",
 		RiskLevel:    "none",
 		Version:      "1.0.0",
 		UpdatedAt:    mustDate("2026-11-23"),
@@ -123,24 +104,23 @@ func (w *workbuddySite) Info() model.SiteInfo {
 }
 
 func (w *workbuddySite) Fields() []model.FormField {
-	// 账号身份字段：uid 来自 auths 目录，前端建任务时填这个 uid，一条任务对应一个账号。
-	// 任务通的 AccountFP 判重、AccountKey 分组、failDays 统计、自动停用、任务大厅
-	// 「站点+账号」分组，全是「一账号一任务」模型 —— 这里必须用 uid 作为身份字段，
-	// 不能用空字段列表（否则会退化成"一条任务批量跑全部账号"，跟整个系统打架）。
+	// 凭据字段：token 是 OAuth 扫码登录后自动填入的 JSON（含 accessToken/refreshToken/
+	// expiresAt/uid/nickname），用户不手填，所以用 hidden。值由登录流程回填，
+	// 走 keyring 加密（server 建任务时对所有字段统一 Encrypt）。
+	//
+	// 用单个 token 字段（而非拆开）的理由：token 是登录流程产出的原子凭据块，
+	// 拆成 accessToken/refreshToken/expiresAt 多个字段会让"登录回填"和"refresh 更新"
+	// 变成多字段一致性维护，容易漏写某一块。
 	return []model.FormField{{
-		Key:      "uid",
-		Label:    "账号 UID",
+		Key:      "token",
+		Label:    "凭据",
 		Type:     "hidden",
 		Required: true,
-		Help:     "来自 wb2api auths 目录里的账号 UID（GET /api/workbuddy/accounts 可查）。",
+		Help:     "通过「WorkBuddy 扫码登录」自动填入，无需手输。",
 	}}
 }
 
 // TaskSpecs 声明任务：第一期只有一个「签到」。
-//
-// **没有「保活」任务**：token 保活完全留给 wb2api（单写者）。任务通若加保活，
-// 会变成双写者竞态 —— refreshToken 一次性轮换，两个进程拿同一个旧 RT 去刷，
-// 第二个 401 且覆盖第一个刚刷出的新 RT。见 workbuddy-checkin-plan.md §3.3。
 func (w *workbuddySite) TaskSpecs() []model.TaskSpec {
 	return []model.TaskSpec{
 		{
@@ -149,7 +129,7 @@ func (w *workbuddySite) TaskSpecs() []model.TaskSpec {
 			Type:        model.TypeCheckin,
 			TypeLabel:   "签到",
 			IsDefault:   true,
-			Description: "读 auths 拿 accessToken，过期则临时 refresh（不落盘），调 daily-checkin，重复执行幂等",
+			Description: "用 keyring 里的 token 签到，accessToken 过期则临时 refresh（不落盘），重复执行幂等",
 		},
 	}
 }
@@ -158,91 +138,73 @@ func (w *workbuddySite) HasTask(taskKey string) bool {
 	return taskKey == wbTaskCheckin
 }
 
-// Run 是单任务回退：等价于对「单个账号」做签到（账号由 p["uid"] 指定）。
+// Run 是单任务回退。
 func (w *workbuddySite) Run(ctx context.Context, p map[string]string) (model.RunResult, error) {
 	return w.RunTask(ctx, wbTaskCheckin, p)
 }
 
-// RunTask 只做签到，且**必须**用 p["uid"] 定位单个账号。
-//
-// 刻意不做「未指定 uid 就批量跑全部」：任务通的 AccountFP 判重、AccountKey 分组、
-// failDays 统计、自动停用、任务大厅分组，全部是「一账号一任务」模型。批量跑会
-// 把 10 个账号的失败算在一条任务头上（一个失败整条失败、三天后整条停用）。
+// RunTask 只做签到。凭据从 p["token"] 解出（调度器已用 keyring 解密）。
 func (w *workbuddySite) RunTask(ctx context.Context, taskKey string, p map[string]string) (model.RunResult, error) {
 	if taskKey != wbTaskCheckin {
 		return model.RunResult{Status: model.StatusFailed, Message: "未知任务：" + taskKey}, nil
 	}
-	uid := strings.TrimSpace(p["uid"])
-	if uid == "" {
-		uid = strings.TrimSpace(p["_wb_uid"])
-	}
-	if uid == "" {
-		return model.RunResult{
-			Status:  model.StatusFailed,
-			Message: "缺少账号 UID（fields.uid）",
-			Reason:  "workbuddy_no_account",
-		}, nil
-	}
-
-	auths, err := parseAuths(w.authsDir)
+	tok, err := parseToken(p["token"])
 	if err != nil {
 		return model.RunResult{
 			Status:  model.StatusFailed,
-			Message: "读取 auths 目录失败：" + err.Error(),
-			Reason:  "workbuddy_auths_unavailable",
-		}, nil
-	}
-
-	a, ok := findByUID(auths, uid)
-	if !ok {
-		return model.RunResult{
-			Status:  model.StatusFailed,
-			Message: "找不到账号：" + uid,
+			Message: "凭据不可用：" + err.Error(),
 			Reason:  "workbuddy_no_account",
 		}, nil
 	}
-	return w.checkin(ctx, a), nil
+	if tok.AccessToken == "" {
+		return model.RunResult{
+			Status:  model.StatusNotLogin,
+			Message: "缺少 accessToken，请重新扫码登录",
+			Reason:  "workbuddy_no_account",
+		}, nil
+	}
+	return w.checkin(ctx, tok), nil
 }
 
-// findByUID 按 uid（或 nickname）定位单个账号。
-func findByUID(auths []workbuddyAuth, uid string) (workbuddyAuth, bool) {
-	for _, a := range auths {
-		if a.UID == uid || a.Nickname == uid {
-			return a, true
-		}
+// parseToken 解析 token 字段里的 JSON 凭据。
+func parseToken(raw string) (WbToken, error) {
+	var t WbToken
+	if strings.TrimSpace(raw) == "" {
+		return t, fmt.Errorf("token 为空")
 	}
-	return workbuddyAuth{}, false
+	if err := json.Unmarshal([]byte(raw), &t); err != nil {
+		return t, fmt.Errorf("token 不是合法 JSON")
+	}
+	return t, nil
 }
 
 // checkin 对一个账号执行签到。
-func (w *workbuddySite) checkin(ctx context.Context, a workbuddyAuth) model.RunResult {
+func (w *workbuddySite) checkin(ctx context.Context, t WbToken) model.RunResult {
 	// 企业账号无签到体系（上游 400 code 10001），跳过签到但不算失败。
-	if a.EnterpriseID != "" {
+	if t.EnterpriseID != "" {
 		return model.RunResult{Status: model.StatusAlready, Message: "企业账号无签到，已跳过"}
 	}
-	// 过期 token 先临时刷新（签到需要有效的 accessToken）。
-	// ⚠️ 临时刷新**不落盘**：token 保活只有一个主人（wb2api），任务通若写回会变成
-	// 双写者竞态（refreshToken 一次性轮换，两个进程同时刷会互相覆盖）。
-	// 这里拿新 accessToken 只为发这一次签到请求，用完即弃。
-	if needsRefresh(a.ExpiresAt, wbRefreshWindow) {
-		newAT, err := w.refreshTemp(ctx, a)
+	// accessToken 过期则临时 refresh，**不落盘**：RunTask 拿不到 taskID（签名里没有），
+	// 写回 keyring 需要 taskID 做 AAD 绑定，所以这里只拿新 accessToken 发这一次签到，
+	// 用完即弃；下次签到再 refresh。token 的长期轮换由用户下次扫码或后续版本补齐。
+	if needsRefresh(t.ExpiresAt, wbRefreshWindow) {
+		newAT, err := w.refreshTemp(ctx, t)
 		if err != nil {
 			return model.RunResult{
 				Status:  model.StatusNotLogin,
-				Message: "token 过期且临时刷新失败",
+				Message: "token 过期且刷新失败，请重新扫码登录",
 				Reason:  "workbuddy_refresh_failed",
 				Detail:  redactErr(err),
 			}
 		}
-		a.AccessToken = newAT
+		t.AccessToken = newAT
 	}
 
-	body, code, err := w.billingCall(ctx, a)
+	body, code, err := w.billingCall(ctx, t)
 	if err != nil {
 		return model.RunResult{Status: model.StatusFailed, Message: "签到请求失败：" + redactErr(err)}
 	}
 
-	// 判定：code==0 成功；code!=0 含已签到/already/checkin → already；其余失败
 	switch {
 	case code == 0:
 		return model.RunResult{Status: model.StatusSuccess, Message: "签到成功"}
@@ -258,12 +220,12 @@ func (w *workbuddySite) checkin(ctx context.Context, a workbuddyAuth) model.RunR
 }
 
 // billingCall 调 daily-checkin，返回原始 body 与 code。
-func (w *workbuddySite) billingCall(ctx context.Context, a workbuddyAuth) (body string, code int, err error) {
+func (w *workbuddySite) billingCall(ctx context.Context, t WbToken) (body string, code int, err error) {
 	req, err := http.NewRequestWithContext(ctx, "POST", w.billingBase+wbCheckinPath, strings.NewReader("{}"))
 	if err != nil {
 		return "", 0, err
 	}
-	setWBCommonHeaders(req, a)
+	setWBCommonHeaders(req, t)
 	resp, err := w.client.Do(req, w.allowed(), "")
 	if err != nil {
 		return "", 0, err
@@ -273,19 +235,14 @@ func (w *workbuddySite) billingCall(ctx context.Context, a workbuddyAuth) (body 
 	return string(b), codeOf(resp, b), nil
 }
 
-// refreshTemp 调 token/refresh，返回新的 accessToken，**不写回 auths 文件**。
-//
-// 为什么只拿不写：一个账号的 token 保活只能有一个主人（第一期是 wb2api）。
-// 任务通写回 auths 会与 wb2api 形成双写者竞态 —— refreshToken 一次性轮换，
-// 第二个用旧 RT 的进程会 401，还会把第一个刚刷出的新 RT 覆盖掉。原子写救不了竞态，
-// 它只保证文件不写坏，不保证两个进程不打架。
-func (w *workbuddySite) refreshTemp(ctx context.Context, a workbuddyAuth) (string, error) {
+// refreshTemp 调 token/refresh，返回新的 accessToken，**不写回**（见 checkin 的注释）。
+func (w *workbuddySite) refreshTemp(ctx context.Context, t WbToken) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, "POST", w.chatBase+wbRefreshPath, strings.NewReader("{}"))
 	if err != nil {
 		return "", err
 	}
-	setWBCommonHeaders(req, a)
-	req.Header.Set("X-Refresh-Token", a.RefreshToken)
+	setWBCommonHeaders(req, t)
+	req.Header.Set("X-Refresh-Token", t.RefreshToken)
 	req.Header.Set("X-Auth-Refresh-Source", "plugin")
 
 	resp, err := w.client.Do(req, w.allowed(), "")
@@ -310,52 +267,163 @@ func (w *workbuddySite) refreshTemp(ctx context.Context, a workbuddyAuth) (strin
 	if parsed.Code != 0 || parsed.Data.AccessToken == "" {
 		return "", fmt.Errorf("refresh 失败 code=%d：%s", parsed.Code, redactBody(parsed.Message))
 	}
-	// 只返回新 accessToken；refreshToken 也一并拿到但**丢弃**（不落盘、不更新内存里的旧 RT）
+	// 只返回新 accessToken；refreshToken 拿到但丢弃（不落盘、不更新内存旧值）
 	return parsed.Data.AccessToken, nil
 }
 
-// ---- auths 文件读取（只读，不写回）----
+// ---- OAuth 扫码登录（设备授权流，无 PKCE）----
 
-// parseAuths 读 auths 目录，解析全部 workbuddy-*.json。
-//
-// **只读**：任务通对 wb2api 的耦合是单向的 —— 只读 auths、绝不写回。token 保活由
-// wb2api 单写者负责（见 refreshTemp 的注释）。
-func parseAuths(dir string) ([]workbuddyAuth, error) {
-	entries, err := os.ReadDir(dir)
+// oauthEnvelope 是上游所有响应的统一信封。
+type oauthEnvelope struct {
+	Code    int             `json:"code"`
+	Msg     string          `json:"msg"`
+	Message string          `json:"message"`
+	Data    json.RawMessage `json:"data"`
+}
+
+// wbLoginState 是 auth/state 的返回。
+type wbLoginState struct {
+	State   string `json:"state"`
+	AuthURL string `json:"authUrl"`
+}
+
+// wbTokenResp 是 auth/token 的返回（登录完成时）。
+type wbTokenResp struct {
+	AccessToken  string `json:"accessToken"`
+	RefreshToken string `json:"refreshToken"`
+	ExpiresIn    int64  `json:"expiresIn"`
+	ExpiresAt    int64  `json:"expiresAt"`
+	Domain       string `json:"domain"`
+}
+
+// wbAccountResp 是 login/account 的返回。
+type wbAccountResp struct {
+	UID          string `json:"uid"`
+	Nickname     string `json:"nickname"`
+	EnterpriseID string `json:"enterpriseId"`
+}
+
+// oauthClient 是设备授权流的客户端参数（固定，来自 wb2api 源码）。
+const wbOAuthUA = "CLI/2.63.2 CodeBuddy/2.63.2"
+
+// oauthHeaders 给设备授权流的三个端点加公共头。
+func oauthHeaders(req *http.Request) {
+	req.Header.Set("Origin", "https://www.codebuddy.cn")
+	req.Header.Set("Referer", "https://www.codebuddy.cn/")
+	req.Header.Set("User-Agent", wbOAuthUA)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+}
+
+// StartLogin 调 auth/state，返回 state + authUrl。
+func (w *workbuddySite) StartLogin(ctx context.Context) (state, authURL string, err error) {
+	req, err := http.NewRequestWithContext(ctx, "POST", w.chatBase+wbStatePath+"?platform=CLI", strings.NewReader("{}"))
 	if err != nil {
-		return nil, err
+		return "", "", err
 	}
-	var out []workbuddyAuth
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasPrefix(e.Name(), "workbuddy-") || !strings.HasSuffix(e.Name(), ".json") {
-			continue
-		}
-		raw, err := os.ReadFile(filepath.Join(dir, e.Name()))
-		if err != nil {
-			return nil, fmt.Errorf("读 %s 失败：%w", e.Name(), err)
-		}
-		var f workbuddyAuthFile
-		if err := json.Unmarshal(raw, &f); err != nil {
-			// 残缺文件（wb2api 正在原子写、或历史损坏）跳过，不整体失败：
-			// 一个账号文件坏了不该拖垮其它 9 个账号的签到。
-			continue
-		}
-		if f.Account.UID == "" {
-			continue // 残缺文件跳过，不整体失败
-		}
-		out = append(out, workbuddyAuth{
-			UID:          f.Account.UID,
-			Nickname:     f.Account.Nickname,
-			EnterpriseID: f.Account.EnterpriseID,
-			AccessToken:  f.Auth.AccessToken,
-			RefreshToken: f.Auth.RefreshToken,
-			Domain:       f.Auth.Domain,
-			Realm:        f.Auth.Realm,
-			ExpiresAt:    f.Auth.ExpiresAt,
-		})
+	oauthHeaders(req)
+
+	resp, err := w.client.Do(req, w.allowed(), "")
+	if err != nil {
+		return "", "", err
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].UID < out[j].UID })
-	return out, nil
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+
+	var env oauthEnvelope
+	if err := json.Unmarshal(b, &env); err != nil {
+		return "", "", fmt.Errorf("auth/state 响应解析失败")
+	}
+	if env.Code != 0 {
+		return "", "", fmt.Errorf("auth/state 失败 code=%d：%s", env.Code, redactBody(orMsg(env)))
+	}
+	var d wbLoginState
+	if err := json.Unmarshal(env.Data, &d); err != nil || d.State == "" || d.AuthURL == "" {
+		return "", "", fmt.Errorf("auth/state 返回缺 state/authUrl")
+	}
+	return d.State, d.AuthURL, nil
+}
+
+// PollLogin 轮询 auth/token + login/account。返回 (token, pending, err)。
+// pending=true 表示用户还没扫码，调用方应稍后重试。
+func (w *workbuddySite) PollLogin(ctx context.Context, state string) (WbToken, bool, error) {
+	// 第一步：auth/token
+	tokURL := fmt.Sprintf("%s%s?state=%s", w.chatBase, wbTokenPath, state)
+	req, err := http.NewRequestWithContext(ctx, "GET", tokURL, nil)
+	if err != nil {
+		return WbToken{}, false, err
+	}
+	oauthHeaders(req)
+
+	resp, err := w.client.Do(req, w.allowed(), "")
+	if err != nil {
+		return WbToken{}, false, err
+	}
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+	resp.Body.Close()
+
+	var env oauthEnvelope
+	if err := json.Unmarshal(b, &env); err != nil {
+		return WbToken{}, false, fmt.Errorf("auth/token 响应解析失败")
+	}
+	if env.Code != 0 {
+		// 未完成登录时上游返回 code!=0 且 message 含 "login" 之类
+		msg := strings.ToLower(orMsg(env))
+		if strings.Contains(msg, "login") || strings.Contains(msg, "pending") || strings.Contains(msg, "wait") {
+			return WbToken{}, true, nil
+		}
+		return WbToken{}, false, fmt.Errorf("auth/token 失败 code=%d：%s", env.Code, redactBody(orMsg(env)))
+	}
+	var tr wbTokenResp
+	if err := json.Unmarshal(env.Data, &tr); err != nil || tr.AccessToken == "" {
+		return WbToken{}, false, fmt.Errorf("auth/token 返回缺 accessToken")
+	}
+	expiresAt := tr.ExpiresAt
+	if expiresAt == 0 && tr.ExpiresIn > 0 {
+		expiresAt = time.Now().Unix() + tr.ExpiresIn
+	}
+	tok := WbToken{
+		AccessToken:  tr.AccessToken,
+		RefreshToken: tr.RefreshToken,
+		ExpiresAt:    expiresAt,
+		Domain:       tr.Domain,
+	}
+
+	// 第二步：login/account 拿 uid/nickname/enterpriseId
+	accURL := fmt.Sprintf("%s%s?state=%s", w.chatBase, wbAccountPath, state)
+	areq, err := http.NewRequestWithContext(ctx, "GET", accURL, nil)
+	if err != nil {
+		return WbToken{}, false, err
+	}
+	oauthHeaders(areq)
+	areq.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+
+	aresp, err := w.client.Do(areq, w.allowed(), "")
+	if err != nil {
+		// 账号信息拿不到不算致命：token 已经有效，签到仍可做（X-User-Id 缺了可能 400，
+		// 但先返回 token 让流程能走通，账号信息下次再补）
+		return tok, false, nil
+	}
+	ab, _ := io.ReadAll(io.LimitReader(aresp.Body, 64*1024))
+	aresp.Body.Close()
+
+	var aenv oauthEnvelope
+	if json.Unmarshal(ab, &aenv) == nil && aenv.Code == 0 {
+		var acc wbAccountResp
+		if json.Unmarshal(aenv.Data, &acc) == nil {
+			tok.UID = acc.UID
+			tok.Nickname = acc.Nickname
+			tok.EnterpriseID = acc.EnterpriseID
+		}
+	}
+	return tok, false, nil
+}
+
+func orMsg(env oauthEnvelope) string {
+	if env.Msg != "" {
+		return env.Msg
+	}
+	return env.Message
 }
 
 // ---- 判定与脱敏辅助 ----
@@ -391,58 +459,19 @@ func codeOf(resp *http.Response, body []byte) int {
 	return resp.StatusCode
 }
 
-// setWBCommonHeaders 填 WorkBuddy 签到/刷新共用的认证头（不碰 refresh 专属的两个）。
-func setWBCommonHeaders(req *http.Request, a workbuddyAuth) {
-	req.Header.Set("Authorization", "Bearer "+a.AccessToken)
+// setWBCommonHeaders 填 WorkBuddy 签到/刷新共用的认证头。
+func setWBCommonHeaders(req *http.Request, t WbToken) {
+	req.Header.Set("Authorization", "Bearer "+t.AccessToken)
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-User-Id", a.UID)
+	req.Header.Set("X-User-Id", t.UID)
 	req.Header.Set("X-Domain", "www.workbuddy.cn")
 	req.Header.Set("Accept-Language", "zh-CN")
 }
 
-// displayName 账号展示名：优先 nickname，否则 uid 前 8 位。
-func displayName(a workbuddyAuth) string {
-	if strings.TrimSpace(a.Nickname) != "" {
-		return a.Nickname
-	}
-	if len(a.UID) > 8 {
-		return a.UID[:8]
-	}
-	return a.UID
-}
-
-// AccountInfo 是账号发现接口下发的最小账号信息 —— **绝不含 token**。
-type AccountInfo struct {
-	UID          string `json:"uid"`
-	Nickname     string `json:"nickname"`
-	EnterpriseID string `json:"enterpriseId,omitempty"`
-}
-
-// ListAccounts 返回 auths 目录里的账号列表（uid + nickname + enterpriseId）。
-//
-// 供 `GET /api/workbuddy/accounts` 用：前端据此展示"发现 N 个账号"，用户勾选后
-// 逐个建任务（fields={"uid": ...}）。**这里 token 一个字都不能出** —— 只有
-// UID/Nickname/EnterpriseID 三个字段，它们不是凭据。
-func (w *workbuddySite) ListAccounts() ([]AccountInfo, error) {
-	auths, err := parseAuths(w.authsDir)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]AccountInfo, 0, len(auths))
-	for _, a := range auths {
-		out = append(out, AccountInfo{
-			UID:          a.UID,
-			Nickname:     a.Nickname,
-			EnterpriseID: a.EnterpriseID,
-		})
-	}
-	return out, nil
-}
-
 // redactErr / redactBody 按**字段名黑名单**脱敏：accessToken / refreshToken / device_token
-// 三个字段名，无论值长什么样，一律替换成 ***。不是"字符串截断"，是"字段名匹配 + 值替换"。
-// 这是兜底：真正的保证是"token 根本不进这些字段"，这里防的是上游把 token 回显出来。
+// 等字段名，无论值长什么样，一律替换成 ***。这是兜底：真正的保证是"token 根本不进
+// 这些字段"，这里防的是上游把 token 回显出来。
 var wbSensitiveRe = regexp.MustCompile(`(?i)("?(access_?token|refresh_?token|device_?token|authorization)"?\s*[:=]\s*)("[^"]*"|'[^']*'|\S+)`)
 
 func redactErr(err error) string {

@@ -184,8 +184,6 @@ func main() {
 	// 两个都留成参数，是因为 NAS 上 node 与 sidecar 目录都不在默认位置。
 	sidecarDir := flag.String("sidecar-dir", "", "sidecar 目录（含 run-task.mjs；空则用 ./sidecar）")
 	sidecarNode := flag.String("sidecar-node", "node", "node 可执行文件路径")
-	// WorkBuddy 保号站点的账号来源：wb2api 的 auths 目录。空则用默认路径。
-	wbAuthsDir := flag.String("workbuddy-auths", "", "WorkBuddy auths 目录（空则用内置默认路径）")
 	// 自更新用它做自检：新下载的二进制必须能打印出版本号才算可用。
 	showVer := flag.Bool("version", false, "打印版本号后退出")
 	flag.Parse()
@@ -264,8 +262,8 @@ func main() {
 	if *demo {
 		reg.Register(sites.NewDemoCommunity(base, client))
 	}
-	// WorkBuddy 保号站点：内置 Go 内核站点，账号来自 wb2api 的 auths 目录。
-	reg.Register(sites.NewWorkBuddy(*wbAuthsDir, client))
+	// WorkBuddy 保号站点：内置 Go 内核站点，账号来自 OAuth 扫码登录（存 keyring）。
+	reg.Register(sites.NewWorkBuddy(client))
 	// 先注册导入的站点（通用保号），再用 rules/ 覆盖：
 	// 有精准签到模板的站点，优先走模板，其余保留通用保号。
 	seeds, err := sites.LoadSeeds(filepath.Join(*dataDir, "sites.json"))
