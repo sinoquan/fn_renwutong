@@ -36,6 +36,9 @@ type rousiMock struct {
 	// 记录三步是否都带上了 session cookie
 	stateHadCookie bool
 	claimHadCookie bool
+	// 记录写请求是否带了 Origin（PeerGo CSRF 要求，缺了真机 403）
+	loginOrigin string
+	claimOrigin string
 }
 
 // newRousiMock 构造 mock：
@@ -49,6 +52,7 @@ func newRousiMock(t *testing.T, loginStatus int, loginBody string, claimedToday 
 		switch r.URL.Path {
 		case rousiSessionPath:
 			m.loginCalls++
+			m.loginOrigin = r.Header.Get("Origin")
 			if loginStatus != http.StatusOK {
 				w.WriteHeader(loginStatus)
 				_, _ = io.WriteString(w, loginBody)
@@ -73,6 +77,7 @@ func newRousiMock(t *testing.T, loginStatus int, loginBody string, claimedToday 
 				m.claimHadCookie = cErr == nil
 				m.gotCSRF = r.Header.Get("X-CSRF-Token")
 				m.gotIdem = r.Header.Get("Idempotency-Key")
+				m.claimOrigin = r.Header.Get("Origin")
 				w.WriteHeader(claimStatus)
 				_, _ = io.WriteString(w, claimBody)
 			}
@@ -376,5 +381,64 @@ func TestRousiLogin429(t *testing.T) {
 	res, _ := site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
 	if res.Status != model.StatusFailed || res.Reason != "rousi_rate_limited" {
 		t.Fatalf("登录 429 应 failed+rousi_rate_limited，实际 %q / %q", res.Status, res.Reason)
+	}
+}
+
+// 15. 写请求必须带 Origin（PeerGo CSRF 要求；mock 测不出真机 403，所以这里显式断言）。
+func TestRousiPostRequestsCarryOrigin(t *testing.T) {
+	m := newRousiMock(t, 200, okLoginBody, false, 200, `{"message":"ok"}`)
+	site := newRousiTestSite(m.srv.URL)
+
+	if _, err := site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds()); err != nil {
+		t.Fatalf("RunTask 出错: %v", err)
+	}
+	wantOrigin := site.origin()
+	if m.loginOrigin != wantOrigin {
+		t.Fatalf("登录 POST 必须带 Origin=%q（真机缺了会 403 origin_not_allowed），实际 %q", wantOrigin, m.loginOrigin)
+	}
+	if m.claimOrigin != wantOrigin {
+		t.Fatalf("签到 POST 必须带 Origin=%q，实际 %q", wantOrigin, m.claimOrigin)
+	}
+}
+
+// 16. 403 origin_not_allowed → failed + upstream_contract，**不是** not_login。
+func TestRousiOriginRejectedNotLogin(t *testing.T) {
+	const originRejected = `{"code":"origin_not_allowed","detail":"写请求必须来自受信任的同源页面。","status":403,"title":"请求来源无效"}`
+
+	// 登录阶段被拒
+	m := newRousiMock(t, 403, originRejected, false, 200, `{}`)
+	site := newRousiTestSite(m.srv.URL)
+	res, _ := site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	if res.Status != model.StatusFailed {
+		t.Fatalf("origin_not_allowed 应 failed（不能报 not_login 误导用户改密码），实际 %q", res.Status)
+	}
+	if res.Reason != "upstream_contract" {
+		t.Fatalf("应 reason=upstream_contract，实际 %q", res.Reason)
+	}
+
+	// 签到阶段被拒
+	m2 := newRousiMock(t, 200, okLoginBody, false, 403, originRejected)
+	site2 := newRousiTestSite(m2.srv.URL)
+	res2, _ := site2.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	if res2.Status != model.StatusFailed || res2.Reason != "upstream_contract" {
+		t.Fatalf("签到阶段 origin_not_allowed 应 failed+upstream_contract，实际 %q / %q", res2.Status, res2.Reason)
+	}
+	// 不可重试（重试改不了来源契约）
+	if p := model.PolicyOf(res2.Reason, res2.EnvBlocked); p.Retryable {
+		t.Fatalf("upstream_contract 不该重试，实际 %+v", p)
+	}
+	// 不该计失败（是我方实现问题，不是用户任务问题）
+	if p := model.PolicyOf(res2.Reason, res2.EnvBlocked); p.CountFailure {
+		t.Fatalf("upstream_contract 不该计失败，实际 %+v", p)
+	}
+}
+
+// 17. 真 403（非 origin_not_allowed）仍是 not_login。
+func TestRousiPlain403IsNotLogin(t *testing.T) {
+	m := newRousiMock(t, 403, `{"detail":"invalid credentials"}`, false, 200, `{}`)
+	site := newRousiTestSite(m.srv.URL)
+	res, _ := site.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
+	if res.Status != model.StatusNotLogin {
+		t.Fatalf("普通 403 应 not_login，实际 %q", res.Status)
 	}
 }

@@ -139,6 +139,10 @@ var reasonPolicies = map[string]RunPolicy{
 	"rousi_rate_limited": RunPolicy{Retryable: false},
 	// 5xx 站点故障：**唯一该重试的情形** —— 临时故障往往几分钟就好。
 	"rousi_upstream_error": RunPolicy{Retryable: true, CountFailure: true, Notify: true},
+	// 上游契约变化（如 PeerGo 的 403 origin_not_allowed）：**是我们的实现问题**，不是用户的
+	// 账号或任务问题 —— 重试没用、也不该算用户失败，但必须推送让我们知道要改代码。
+	// 与 scriptPolicy 同一族（我们自己的错 → 不计失败、要推送）。
+	"upstream_contract": RunPolicy{Notify: true},
 }
 
 // plannedReasons 是**当前还没有任何生产者**、等 S2 接 sidecar 才会产生的错误码。

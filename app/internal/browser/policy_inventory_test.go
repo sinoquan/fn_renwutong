@@ -52,6 +52,7 @@ var producedReasons = []string{
 	"rousi_mfa_required",    // 2FA → manual
 	"rousi_rate_limited",    // 429 限流 → failed 但不可重试
 	"rousi_upstream_error",  // 5xx 站点故障 → failed 且可重试
+	"upstream_contract",     // internal/sites/rousi.go 的 403 origin_not_allowed（我方实现问题）
 }
 
 func contains(list []string, v string) bool {
@@ -106,6 +107,7 @@ func TestProducedReasonsMapToExpectedPolicy(t *testing.T) {
 		"rousi_session_invalid": {CountFailure: true, Notify: true},
 		"rousi_mfa_required":    {Notify: true},
 		"rousi_rate_limited":    {},
+		"upstream_contract":     {Notify: true},
 		"browser_busy":          {Retryable: true},
 		// 会话丢失（会自愈，但重建后仍死是 infra 问题）：重试、不计失败、**推送**
 		"browser_session_lost": {Retryable: true, Notify: true},

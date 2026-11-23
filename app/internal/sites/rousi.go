@@ -59,6 +59,14 @@ func (r *rousiSite) allowed() []string {
 	return []string{"rousi.pro"}
 }
 
+// origin 返回写请求要带的 Origin（生产是 https://rousi.pro；测试注入 mock 的地址）。
+func (r *rousiSite) origin() string {
+	if strings.TrimSpace(r.base) != "" {
+		return strings.TrimSuffix(r.base, "/")
+	}
+	return rousiBase
+}
+
 func (r *rousiSite) Info() model.SiteInfo {
 	return model.SiteInfo{
 		ID:           rousiSiteID,
@@ -222,7 +230,7 @@ func (r *rousiSite) login(ctx context.Context, jar http.CookieJar, username, pas
 		return nil, &model.RunResult{Status: model.StatusFailed, Message: "登录请求构造失败"}
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
+	setRousiHeaders(req, r.origin())
 
 	resp, err := r.client.DoJar(req, r.allowed(), "", jar)
 	if err != nil {
@@ -241,6 +249,17 @@ func (r *rousiSite) login(ctx context.Context, jar http.CookieJar, username, pas
 			Status:  model.StatusManual,
 			Message: "该账号启用了两步验证，需要在站点设置里关闭，或暂不支持两步验证账号",
 			Reason:  "rousi_mfa_required",
+		}
+	}
+
+	// 请求来源被拒（403 origin_not_allowed）：跟凭据无关，**不能报 not_login**
+	// —— 报"密码错"会把用户引去改密码，而真正的问题是我们的实现没带 Origin。
+	if isOriginRejected(resp.StatusCode, b) {
+		return nil, &model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "站点拒绝了请求来源（Origin），需要更新实现",
+			Reason:  "upstream_contract",
+			Detail:  rousiRedact(string(b)),
 		}
 	}
 
@@ -305,7 +324,7 @@ func (r *rousiSite) getAttendance(ctx context.Context, jar http.CookieJar) (*rou
 	if err != nil {
 		return nil, &model.RunResult{Status: model.StatusFailed, Message: "查询签到状态请求构造失败"}
 	}
-	req.Header.Set("Accept", "application/json")
+	setRousiHeaders(req, r.origin())
 
 	resp, err := r.client.DoJar(req, r.allowed(), "", jar)
 	if err != nil {
@@ -373,7 +392,7 @@ func (r *rousiSite) claimAttendance(ctx context.Context, jar http.CookieJar, csr
 		return model.RunResult{Status: model.StatusFailed, Message: "签到请求构造失败"}
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
+	setRousiHeaders(req, r.origin())
 	req.Header.Set("X-CSRF-Token", csrf)
 	req.Header.Set("Idempotency-Key", idem)
 
@@ -418,6 +437,14 @@ func (r *rousiSite) claimAttendance(ctx context.Context, jar http.CookieJar, csr
 		return model.RunResult{
 			Status:  model.StatusFailed,
 			Message: "签到被拒绝（HTTP 409）：" + rousiRedact(er.Detail),
+			Detail:  rousiRedact(string(b)),
+		}
+	}
+	if isOriginRejected(resp.StatusCode, b) {
+		return model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "站点拒绝了请求来源（Origin），需要更新实现",
+			Reason:  "upstream_contract",
 			Detail:  rousiRedact(string(b)),
 		}
 	}
@@ -477,6 +504,40 @@ func rousiRewardText(at rousiAttendance) string {
 		}
 	}
 	return ""
+}
+
+// setRousiHeaders 给请求统一加头。
+//
+// **写请求（POST）必须带 Origin + Referer**：PeerGo 有 CSRF 保护，所有写请求必须是
+// "受信任的同源来源"，否则直接 403 origin_not_allowed（NAS 实测：同一个 cookie+csrf，
+// 不带 Origin 的 POST 一律 403，带上就正常）。GET 不需要，但带上也无害 —— 为一致性统一加。
+//
+// 这个坑 mock 测试发现不了（mock 不校验 Origin），所以测试里专门断言了它存在。
+func setRousiHeaders(req *http.Request, referer string) {
+	if referer == "" {
+		req.Header.Set("Origin", "https://rousi.pro")
+		req.Header.Set("Referer", "https://rousi.pro/")
+	} else {
+		req.Header.Set("Origin", referer)
+		req.Header.Set("Referer", referer+"/")
+	}
+	req.Header.Set("Accept", "application/json")
+}
+
+// isOriginRejected 判断这响应是不是 PeerGo 的"请求来源被拒"（403 origin_not_allowed）。
+//
+// 必须与"密码错"分开：origin_not_allowed 跟凭据无关，报 not_login 会误导用户去改密码，
+// 而真正的问题是我们的实现没带 Origin（或者站点改了来源策略）。
+func isOriginRejected(status int, body []byte) bool {
+	if status != http.StatusForbidden {
+		return false
+	}
+	var er rousiErrResp
+	if json.Unmarshal(body, &er) == nil && strings.EqualFold(er.Code, "origin_not_allowed") {
+		return true
+	}
+	low := strings.ToLower(string(body))
+	return strings.Contains(low, "origin_not_allowed") || strings.Contains(string(body), "请求来源")
 }
 
 // rousiLooksLikeMFA 判断登录失败是否因为两步验证。
