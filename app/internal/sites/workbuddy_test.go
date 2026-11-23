@@ -238,17 +238,6 @@ func TestFieldsDeclaresToken(t *testing.T) {
 	}
 }
 
-func TestTaskSpecsOnlyCheckin(t *testing.T) {
-	site := &workbuddySite{}
-	specs := site.TaskSpecs()
-	if len(specs) != 1 || specs[0].Key != "checkin" {
-		t.Fatalf("TaskSpecs 应只剩 checkin，实际 %+v", specs)
-	}
-	if site.HasTask("keepalive") {
-		t.Fatal("keepalive 任务已删，HasTask 不该再认它")
-	}
-}
-
 // ---- OAuth 登录（mock）----
 
 func TestStartLogin(t *testing.T) {
@@ -320,5 +309,68 @@ func TestPollLoginPendingThenDone(t *testing.T) {
 	}
 	if accountCalls != 1 {
 		t.Fatalf("应调 1 次 account，实际 %d", accountCalls)
+	}
+}
+
+// ---- keepalive（保号）+ UpdatedFields 写回 ----
+
+// 保号：token 已过期 → refresh 后 UpdatedFields["token"] 含新 token。
+func TestKeepaliveRefreshesAndUpdates(t *testing.T) {
+	srv, _, refreshCalls := newWBServer(t)
+	site := newWBTestSite(srv.URL)
+	tk := tok("uid-success", time.Now().Add(-1*time.Hour).Unix()) // 已过期
+
+	r := site.keepalive(context.Background(), tk)
+	if r.Status != model.StatusSuccess {
+		t.Fatalf("保号应成功，实际 %v：%s", r.Status, r.Message)
+	}
+	if *refreshCalls != 1 {
+		t.Fatalf("应 refresh 1 次，实际 %d", *refreshCalls)
+	}
+	if r.UpdatedFields == nil || r.UpdatedFields["token"] == "" {
+		t.Fatal("保号 refresh 后必须回传 UpdatedFields[\"token\"]")
+	}
+	// 新 token 序列化回来能解出新的 accessToken
+	var nt WbToken
+	if err := json.Unmarshal([]byte(r.UpdatedFields["token"]), &nt); err != nil {
+		t.Fatalf("UpdatedFields token 不是合法 JSON: %v", err)
+	}
+	if nt.AccessToken != "new-at" || nt.RefreshToken != "new-rt" {
+		t.Fatalf("新 token 应含 new-at/new-rt，实际 %+v", nt)
+	}
+}
+
+// 保号：token 新鲜 → 不 refresh、无 UpdatedFields。
+func TestKeepaliveFreshNoRefresh(t *testing.T) {
+	srv, _, refreshCalls := newWBServer(t)
+	site := newWBTestSite(srv.URL)
+	r := site.keepalive(context.Background(), tok("uid-success", time.Now().Add(24*time.Hour).Unix()))
+	if r.Status != model.StatusAlready {
+		t.Fatalf("token 新鲜应 already，实际 %v", r.Status)
+	}
+	if *refreshCalls != 0 {
+		t.Fatalf("未过期不该 refresh，实际 %d 次", *refreshCalls)
+	}
+	if len(r.UpdatedFields) != 0 {
+		t.Fatalf("未刷新不该有 UpdatedFields，实际 %+v", r.UpdatedFields)
+	}
+}
+
+// TaskSpecs 应含 checkin + keepalive 两个任务。
+func TestTaskSpecsTwoTasks(t *testing.T) {
+	site := &workbuddySite{}
+	specs := site.TaskSpecs()
+	if len(specs) != 2 {
+		t.Fatalf("TaskSpecs 应含 2 个任务，实际 %d", len(specs))
+	}
+	keys := map[string]bool{}
+	for _, s := range specs {
+		keys[s.Key] = true
+	}
+	if !keys["checkin"] || !keys["keepalive"] {
+		t.Fatalf("应含 checkin + keepalive，实际 %v", keys)
+	}
+	if !site.HasTask("keepalive") {
+		t.Fatal("HasTask 应认 keepalive")
 	}
 }

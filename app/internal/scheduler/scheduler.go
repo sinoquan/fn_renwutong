@@ -2,6 +2,7 @@ package scheduler
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"math/rand"
@@ -40,13 +41,57 @@ type Scheduler struct {
 	pendingNotify map[string]notify.Event
 	flushPending  bool
 	notifier      *notify.Manager
+	// accountLocks 是**按账号 keyed 的互斥锁**：同一个账号的「签到」和「保活」任务
+	// 并发跑时，都可能在 refresh 后写回 token。不加锁会变成双写者竞态 ——
+	// 两个任务各 refresh 拿到各自的新 token，后写的覆盖先写的，最终 keyring 里的 token
+	// 与上游最后一次 refresh 对不上。key 用"解密后的 token 里的 uid"（或 token 串本身），
+	// 让"同账号"的并发在 refresh+写回这段串行化。
+	accountLocks   map[string]*sync.Mutex
+	accountLocksMu sync.Mutex
 }
 
 func New(st *store.Store, reg *sites.Registry, key *crypto.Keyring, dataDir string) *Scheduler {
 	return &Scheduler{st: st, reg: reg, key: key, dataDir: dataDir, sem: make(chan struct{}, 2),
 		busy: map[int64]bool{}, running: map[int64]int{}, steps: map[int64]string{},
 		pendingNotify: map[string]notify.Event{},
-		notifier:      notify.NewManager(st)}
+		notifier:      notify.NewManager(st),
+		accountLocks:  map[string]*sync.Mutex{}}
+}
+
+// lockAccount 取某个账号的专属锁（keyed mutex）。
+//
+// key 应是「站点 + 账号」的稳定标识（如 workbuddy 的 uid）。同一 key 的并发调用会串行；
+// 不同 key 互不影响。锁对象懒创建，map 永不缩容（账号数量级是 10~几十，无内存问题）。
+func (s *Scheduler) lockAccount(key string) *sync.Mutex {
+	s.accountLocksMu.Lock()
+	defer s.accountLocksMu.Unlock()
+	m, ok := s.accountLocks[key]
+	if !ok {
+		m = &sync.Mutex{}
+		s.accountLocks[key] = m
+	}
+	return m
+}
+
+// accountLockKey 从解密后的 fields 里取「账号」标识，供 keyed mutex 用。
+//
+// 只认 workbuddy 的 token 字段（当前唯一有 UpdatedFields 写回通道的站点）。
+// 解不出 uid 时退回整个 token 串（仍然唯一，只是锁粒度粗一点）。
+func accountLockKey(siteID string, fields map[string]string) string {
+	if siteID != "workbuddy" {
+		return ""
+	}
+	raw := fields["token"]
+	if raw == "" {
+		return ""
+	}
+	var t struct {
+		UID string `json:"uid"`
+	}
+	if json.Unmarshal([]byte(raw), &t) == nil && t.UID != "" {
+		return "workbuddy:" + t.UID
+	}
+	return "workbuddy:" + raw
 }
 
 func (s *Scheduler) Start(ctx context.Context) {
@@ -148,11 +193,24 @@ func (s *Scheduler) runTask(ctx context.Context, task *model.Task, trigger strin
 			}
 			// 多任务站点按 taskKey 分派；不支持分派的站点自动退回单任务 Run，
 			// 行为与 上一版 完全一致（判断只在 sites.RunTask 里做一次）。
+			//
+			// 按账号 keyed mutex：同账号的「签到」与「保活」并发跑时都可能在 refresh
+			// 后写回 token（UpdatedFields）。不加锁 = 双写者竞态 —— 两个任务各 refresh
+			// 拿到各自的新 token，后写覆盖先写，最终 keyring 与上游对不上。
+			// 锁包住整个 RunTask（refresh 在站点内部、写回在下面），所以这里加锁、defer 解锁。
+			if lk := accountLockKey(task.SiteID, fields); lk != "" {
+				s.lockAccount(lk).Lock()
+				defer s.lockAccount(lk).Unlock()
+			}
 			result, err = sites.RunTask(cctx, site, task.TaskKey, fields)
 			cancel()
 			if err != nil {
 				result = model.RunResult{Status: model.StatusFailed, Message: "执行异常：" + err.Error()}
 			}
+			// 无条件写回：即使 result 是 failed，只要 UpdatedFields 非空就写。
+			// refresh 是副作用，新 token 一旦产生就必须落盘 —— 否则这次 refresh 白做了，
+			// 下次签到又拿旧 token 去 refresh，token 永远"新"不起来。
+			s.persistUpdatedFields(task, result.UpdatedFields)
 		}
 	}
 
@@ -557,6 +615,37 @@ func (s *Scheduler) decryptFields(task *model.Task) (map[string]string, error) {
 		out[k] = plain
 	}
 	return out, nil
+}
+
+// persistUpdatedFields 把站点回传的新凭据写回 keyring。
+//
+// 语义（两条硬规则）：
+//  1. **无条件写回**：即使 result 是 failed，只要 UpdatedFields 非空就写 ——
+//     refresh 是副作用，新 token 一旦产生就必须落盘，否则下次还拿旧 token。
+//  2. **只写回回传的 key**：把 UpdatedFields 逐个 Encrypt 后合并进 task.Fields（密文），
+//     再整体 UpdateTaskFields。绝不覆盖站点没回传的其它字段。
+func (s *Scheduler) persistUpdatedFields(task *model.Task, updated map[string]string) {
+	if len(updated) == 0 {
+		return
+	}
+	// task.Fields 是密文；合并前先复制，避免改到共享 map。
+	merged := make(map[string]string, len(task.Fields)+len(updated))
+	for k, v := range task.Fields {
+		merged[k] = v
+	}
+	for k, plain := range updated {
+		enc, err := s.key.Encrypt(task.ID, k, plain)
+		if err != nil {
+			slog.Error("凭据回写加密失败", "task", task.ID, "field", k, "err", err)
+			continue
+		}
+		merged[k] = enc
+	}
+	if err := s.st.UpdateTaskFields(task.ID, merged); err != nil {
+		slog.Error("凭据回写失败", "task", task.ID, "err", err)
+	}
+	// 同步内存里的 task.Fields，避免后续同一次调度循环里又用旧密文
+	task.Fields = merged
 }
 
 // NextRunAt 计算下一次执行时刻：窗口起点 + 窗口内随机偏移。

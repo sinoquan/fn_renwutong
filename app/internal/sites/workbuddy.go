@@ -28,8 +28,9 @@ const (
 
 // 站点标识与任务 key。
 const (
-	wbSiteID      = "workbuddy"
-	wbTaskCheckin = "checkin"
+	wbSiteID        = "workbuddy"
+	wbTaskCheckin   = "checkin"
+	wbTaskKeepalive = "keepalive"
 	// accessToken 还剩 2 小时内过期就临时 refresh。
 	wbRefreshWindow = 2 * time.Hour
 	// OAuth 扫码登录的 state 过期时间：用户 10 分钟内不扫码就作废。
@@ -120,7 +121,7 @@ func (w *workbuddySite) Fields() []model.FormField {
 	}}
 }
 
-// TaskSpecs 声明任务：第一期只有一个「签到」。
+// TaskSpecs 声明任务：签到 + 保活。
 func (w *workbuddySite) TaskSpecs() []model.TaskSpec {
 	return []model.TaskSpec{
 		{
@@ -129,13 +130,20 @@ func (w *workbuddySite) TaskSpecs() []model.TaskSpec {
 			Type:        model.TypeCheckin,
 			TypeLabel:   "签到",
 			IsDefault:   true,
-			Description: "用 keyring 里的 token 签到，accessToken 过期则临时 refresh（不落盘），重复执行幂等",
+			Description: "用 keyring 里的 token 签到，accessToken 过期则临时 refresh，重复执行幂等",
+		},
+		{
+			Key:         wbTaskKeepalive,
+			Name:        "保号",
+			Type:        model.TypeKeepalive,
+			TypeLabel:   "保活",
+			Description: "刷新 token 保持账号有效，新 token 写回 keyring",
 		},
 	}
 }
 
 func (w *workbuddySite) HasTask(taskKey string) bool {
-	return taskKey == wbTaskCheckin
+	return taskKey == wbTaskCheckin || taskKey == wbTaskKeepalive
 }
 
 // Run 是单任务回退。
@@ -143,11 +151,8 @@ func (w *workbuddySite) Run(ctx context.Context, p map[string]string) (model.Run
 	return w.RunTask(ctx, wbTaskCheckin, p)
 }
 
-// RunTask 只做签到。凭据从 p["token"] 解出（调度器已用 keyring 解密）。
+// RunTask 分派签到 / 保活。凭据从 p["token"] 解出（调度器已用 keyring 解密）。
 func (w *workbuddySite) RunTask(ctx context.Context, taskKey string, p map[string]string) (model.RunResult, error) {
-	if taskKey != wbTaskCheckin {
-		return model.RunResult{Status: model.StatusFailed, Message: "未知任务：" + taskKey}, nil
-	}
 	tok, err := parseToken(p["token"])
 	if err != nil {
 		return model.RunResult{
@@ -163,7 +168,14 @@ func (w *workbuddySite) RunTask(ctx context.Context, taskKey string, p map[strin
 			Reason:  "workbuddy_no_account",
 		}, nil
 	}
-	return w.checkin(ctx, tok), nil
+	switch taskKey {
+	case wbTaskCheckin:
+		return w.checkin(ctx, tok), nil
+	case wbTaskKeepalive:
+		return w.keepalive(ctx, tok), nil
+	default:
+		return model.RunResult{Status: model.StatusFailed, Message: "未知任务：" + taskKey}, nil
+	}
 }
 
 // parseToken 解析 token 字段里的 JSON 凭据。
@@ -184,11 +196,10 @@ func (w *workbuddySite) checkin(ctx context.Context, t WbToken) model.RunResult 
 	if t.EnterpriseID != "" {
 		return model.RunResult{Status: model.StatusAlready, Message: "企业账号无签到，已跳过"}
 	}
-	// accessToken 过期则临时 refresh，**不落盘**：RunTask 拿不到 taskID（签名里没有），
-	// 写回 keyring 需要 taskID 做 AAD 绑定，所以这里只拿新 accessToken 发这一次签到，
-	// 用完即弃；下次签到再 refresh。token 的长期轮换由用户下次扫码或后续版本补齐。
+	// accessToken 过期则临时 refresh（拿新 AT 发这一次签到，不写回 —— 写回由保号任务做，
+	// 见 keepalive；签到里的 refresh 是"顺路救急"，不是"长期保活"）。
 	if needsRefresh(t.ExpiresAt, wbRefreshWindow) {
-		newAT, err := w.refreshTemp(ctx, t)
+		nt, err := w.refreshFull(ctx, t)
 		if err != nil {
 			return model.RunResult{
 				Status:  model.StatusNotLogin,
@@ -197,7 +208,7 @@ func (w *workbuddySite) checkin(ctx context.Context, t WbToken) model.RunResult 
 				Detail:  redactErr(err),
 			}
 		}
-		t.AccessToken = newAT
+		t.AccessToken = nt.AccessToken
 	}
 
 	body, code, err := w.billingCall(ctx, t)
@@ -235,11 +246,15 @@ func (w *workbuddySite) billingCall(ctx context.Context, t WbToken) (body string
 	return string(b), codeOf(resp, b), nil
 }
 
-// refreshTemp 调 token/refresh，返回新的 accessToken，**不写回**（见 checkin 的注释）。
-func (w *workbuddySite) refreshTemp(ctx context.Context, t WbToken) (string, error) {
+// refreshFull 调 token/refresh，返回**完整的新 token**（accessToken + refreshToken + expiresAt）。
+//
+// WorkBuddy 的 refresh 会轮换 RT（新旧一起返回），且不是严格一次性轮换
+// （并发双刷新拿到的两个新 token 都有效），所以旧 RT 刷过仍有效 —— 拿到新 token 后
+// 直接整体替换即可，不用做"用旧 RT 再试一次"的补偿。
+func (w *workbuddySite) refreshFull(ctx context.Context, t WbToken) (WbToken, error) {
 	req, err := http.NewRequestWithContext(ctx, "POST", w.chatBase+wbRefreshPath, strings.NewReader("{}"))
 	if err != nil {
-		return "", err
+		return t, err
 	}
 	setWBCommonHeaders(req, t)
 	req.Header.Set("X-Refresh-Token", t.RefreshToken)
@@ -247,7 +262,7 @@ func (w *workbuddySite) refreshTemp(ctx context.Context, t WbToken) (string, err
 
 	resp, err := w.client.Do(req, w.allowed(), "")
 	if err != nil {
-		return "", err
+		return t, err
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
@@ -259,16 +274,53 @@ func (w *workbuddySite) refreshTemp(ctx context.Context, t WbToken) (string, err
 			AccessToken  string `json:"accessToken"`
 			RefreshToken string `json:"refreshToken"`
 			ExpiresAt    int64  `json:"expiresAt"`
+			ExpiresIn    int64  `json:"expiresIn"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(b, &parsed); err != nil {
-		return "", fmt.Errorf("refresh 响应解析失败：%v", err)
+		return t, fmt.Errorf("refresh 响应解析失败：%v", err)
 	}
 	if parsed.Code != 0 || parsed.Data.AccessToken == "" {
-		return "", fmt.Errorf("refresh 失败 code=%d：%s", parsed.Code, redactBody(parsed.Message))
+		return t, fmt.Errorf("refresh 失败 code=%d：%s", parsed.Code, redactBody(parsed.Message))
 	}
-	// 只返回新 accessToken；refreshToken 拿到但丢弃（不落盘、不更新内存旧值）
-	return parsed.Data.AccessToken, nil
+	expiresAt := parsed.Data.ExpiresAt
+	if expiresAt == 0 && parsed.Data.ExpiresIn > 0 {
+		expiresAt = time.Now().Unix() + parsed.Data.ExpiresIn
+	}
+	t.AccessToken = parsed.Data.AccessToken
+	if parsed.Data.RefreshToken != "" {
+		t.RefreshToken = parsed.Data.RefreshToken
+	}
+	t.ExpiresAt = expiresAt
+	return t, nil
+}
+
+// keepalive 保号：需要 refresh 时调 refreshFull，把新 token 放进 UpdatedFields 写回。
+func (w *workbuddySite) keepalive(ctx context.Context, t WbToken) model.RunResult {
+	if !needsRefresh(t.ExpiresAt, wbRefreshWindow) {
+		return model.RunResult{Status: model.StatusAlready, Message: "token 未过期，无需刷新"}
+	}
+	nt, err := w.refreshFull(ctx, t)
+	if err != nil {
+		return model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "刷新失败：" + redactErr(err),
+			Reason:  "workbuddy_refresh_failed",
+		}
+	}
+	// 把整个新 token 序列化，交给调度器写回 keyring（UpdatedFields 是内部通道，
+	// 只写单个原子字段 "token"，不拆 accessToken/refreshToken 两个 key）。
+	raw, merr := json.Marshal(nt)
+	if merr != nil {
+		return model.RunResult{Status: model.StatusFailed, Message: "序列化新 token 失败"}
+	}
+	return model.RunResult{
+		Status:  model.StatusSuccess,
+		Message: "token 已刷新",
+		UpdatedFields: map[string]string{
+			"token": string(raw),
+		},
+	}
 }
 
 // ---- OAuth 扫码登录（设备授权流，无 PKCE）----

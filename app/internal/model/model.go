@@ -157,6 +157,15 @@ type RunResult struct {
 	// 与 Results 的区别：Results 要规则声明 result[] 才有，是"账户数值"，
 	// Reward 是"这次动作的产出"，靠文案兜底，任何站点都可能抽到。
 	Reward string `json:"reward,omitempty"`
+	// UpdatedFields 本次执行后需要写回的新凭据（可选，仅 Go 内核站点使用）。
+	// 调度器在 RunTask 返回后、落库前，若本字段非空，逐字段 Encrypt 写回 keyring。
+	//
+	// ⚠️ 这是 Go 内核的**专属通道**：规则包（YAML）、sidecar（Node）都产不出这个字段，
+	//   它只开放给受信任的内置站点（如 workbuddy 保号刷新出新 token）。
+	// ⚠️ token 型站点只写单个原子字段（如 "token"），绝不把 accessToken/refreshToken
+	//   拆成两个 key 写回 —— 那会重新引入多字段一致性维护。
+	// json:"-" 表示绝不下发：这是「调度器→store」的内部通道，不经过任何 HTTP 响应。
+	UpdatedFields map[string]string `json:"-"`
 }
 
 // Task 任务。单用户产品，不引入 owner。
