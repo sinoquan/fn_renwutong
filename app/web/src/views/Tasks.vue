@@ -1,12 +1,15 @@
-// 「我的任务」= 全宽四列表格（一行一个账号，账号下每条任务一行结果）+ 右侧抽屉详情。
+// 「我的任务」= 全宽四列表格（一行一个账号，账号下每条任务一行结果）+ 行内展开面板。
 //
 // 行单位是「账号」：站点/凭据/启停属于账号，任务与结果按任务分行 —— 这是 A 方案的版式，
-// 一屏能扫十几行；点任意一条结果（或整行）从右侧滑出这个任务的详情抽屉。
+// 一屏能扫十几行。点账号行 / 任意一条结果 → 在这一行下方展开该账号的 TAB 面板
+// （一个任务一个 TAB，内容复用 TaskDetailPanel）；编辑仍走右侧编辑抽屉，
+// 单条任务的完整详情抽屉保留，但改由双击任务行 / Enter 触发。
 <script setup>
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { api, fmtRelative, statusOf, typeTone } from '../api'
 import SiteAvatar from '../components/SiteAvatar.vue'
 import TaskDetailPanel from '../components/TaskDetailPanel.vue'
+import TaskInlinePanel from '../components/TaskInlinePanel.vue'
 import EditTaskDrawer from '../components/EditTaskDrawer.vue'
 import SiteDrawer from '../components/SiteDrawer.vue'
 import { askConfirm } from '../confirm'
@@ -49,8 +52,9 @@ const busy = reactive({})
 const filter = ref('all')
 const catFilter = ref('all')
 const keyword = ref('')
-const selectedId = ref(null)      // 抽屉里的任务
-const drawerOpen = ref(false)
+const selectedId = ref(null)      // 当前任务（行内 TAB 与抽屉共用）
+const expandedKey = ref(null)     // 行内展开的账号分组 key
+const drawerOpen = ref(false)     // 右侧详情抽屉（由「编辑/双击行」触发，不再由点行触发）
 const selKeys = ref([])           // 批量选择（按账号组 key）
 const editing = ref(null)
 const editingTasks = ref([])
@@ -108,7 +112,7 @@ async function loadSites() {
 function onDocPointerDown(e) {
   const el = e.target
   if (!(el instanceof Element)) return
-  if (el.closest('.tw-grow') || el.closest('.tw-drawer') || el.closest('.tw-menu')) return
+  if (el.closest('.tw-grow') || el.closest('.tw-drawer') || el.closest('.tw-menu') || el.closest('.tw-xp')) return
   if (selectedId.value !== null) selectedId.value = null
   if (drawerOpen.value) drawerOpen.value = false
 }
@@ -436,9 +440,24 @@ function closeDrawer() {
   drawerOpen.value = false
 }
 
+// 点一条任务行：展开它所属的账号，并把这一条设为选中的 TAB（不弹抽屉）
 function selectTask(t) {
   if (!t) return
   if (focusTaskId.value && focusTaskId.value !== t.id) clearFocus()
+  selectedId.value = t.id
+  expandedKey.value = groupKeyOf(t)
+}
+
+// 双击任务行 / 键盘 Enter：仍然可以滑出右侧详情抽屉（编辑入口仍走抽屉里的按钮）
+function openDetail(t) {
+  if (!t) return
+  selectedId.value = t.id
+  drawerOpen.value = true
+}
+
+// 抽屉里的任务标签页：只切抽屉里的任务，不牵动行内展开状态
+function selectInDrawer(t) {
+  if (!t) return
   selectedId.value = t.id
   drawerOpen.value = true
 }
@@ -450,8 +469,25 @@ function primaryTaskOf(g) {
   return bad || list[0] || g.tasks[0]
 }
 
+// 展开时选的 TAB 必须是"当前筛选下可见"的那条，否则 tab 区会落到第一项之外
+function primaryVisibleTaskOf(g) {
+  const list = tasksOf(g)
+  return list.find(t => bucketOf(t) === 'bad') || list[0] || null
+}
+
+// 点账号行：同一行再点一次收起，换一行则切换
 function selectGroup(g) {
-  selectTask(primaryTaskOf(g))
+  if (!g) return
+  if (expandedKey.value === g.key) {
+    expandedKey.value = null
+    return
+  }
+  expandedKey.value = g.key
+  const list = tasksOf(g)
+  if (!list.some(t => t.id === selectedId.value)) {
+    const p = primaryVisibleTaskOf(g)
+    selectedId.value = p ? p.id : null
+  }
 }
 
 function clearFocus() {
@@ -466,7 +502,8 @@ async function applyFocus() {
   if (!t) return
   wantFocus = null
   selectedId.value = t.id
-  drawerOpen.value = true
+  // 新版：首页点「去处理」直接把这一行展开到对应任务的 TAB，不再弹抽屉
+  expandedKey.value = groupKeyOf(t)
   // 空 accountKey（指纹算不出来）时，这一行的分组键在回填后会变，高亮钉上去只会指错行。
   // 所以只做"选中 + 滚到眼前 + 置顶保证可见"，不做常驻蓝框高亮。
   const canLocate = !!t.accountKey
@@ -501,6 +538,7 @@ watch(() => props.navSeq, async () => {
     wantFocus = null
     clearFocus()
     drawerOpen.value = false
+    expandedKey.value = null
   }
   await nextTick()
   suppressFilterClear = false
@@ -514,6 +552,11 @@ watch([filter, catFilter, keyword], () => {
 // 抽屉换了一条任务：上一条的输出不能留在这一条下面
 watch(selectedId, (id) => {
   if (con.value && con.value.taskId !== id) clearCon()
+})
+
+// 筛选/搜索/排序/删除让这个账号从列表里消失时，行都没了，展开状态跟着收起
+watch(() => shownGroups.value.map(g => g.key).join('|'), () => {
+  if (expandedKey.value && !shownGroups.value.some(g => g.key === expandedKey.value)) expandedKey.value = null
 })
 
 function setFilter(k) {
@@ -598,7 +641,8 @@ async function runGroup(g) {
   }
 }
 
-// 只跑这一条：控制台在抽屉里，先把抽屉切到这条任务，否则用户看不到输出
+// 只跑这一条：先把这一行展开并切到这条任务的 TAB，控制台就显示在行内面板里，
+// 否则用户看不到输出（双击行也会打开右侧抽屉，那条路径由抽屉自己渲染控制台）
 function runOne(t) {
   selectTask(t)
   runTask(t)
@@ -1019,8 +1063,9 @@ function onEmptyGo() { emit('go', 'sites') }
           <div class="tw-sec need">
             <b>需要处理</b><span class="n">{{ needGroups.length }}</span><i class="bar"></i>
           </div>
-          <div v-for="g in needGroups" :key="g.key" :ref="(el) => setRowEl(g.key, el)"
-               class="tw-grow" :class="['t-' + rowTone(g), { off: !g.enabled, sel: selKeys.includes(g.key), 'hit-row': isFocusRow(g) }]"
+          <template v-for="g in needGroups" :key="g.key">
+          <div :ref="(el) => setRowEl(g.key, el)"
+               class="tw-grow" :class="['t-' + rowTone(g), { off: !g.enabled, sel: selKeys.includes(g.key), 'hit-row': isFocusRow(g), open: expandedKey === g.key }]"
                @click="selectGroup(g)">
             <label class="tw-pick" @click.stop>
               <input type="checkbox" :checked="selKeys.includes(g.key)" @change="toggleSel(g)" />
@@ -1045,7 +1090,7 @@ function onEmptyGo() { emit('go', 'sites') }
             <div class="tw-c-res">
               <div v-for="t in tasksOf(g)" :key="t.id" class="tw-r"
                    :class="['t-' + toneOfTask(t), { cur: selectedId === t.id, hit: focusTaskId === t.id }]"
-                   @click.stop="selectTask(t)">
+                   @click.stop="selectTask(t)" @dblclick.stop="openDetail(t)">
                 <span v-if="specName(t) && specName(t) !== t.siteName" class="tw-tt" :class="'tt-' + toneOf(t.taskKind)" :title="specName(t)">{{ specName(t) }}</span>
                 <span class="tw-out" :title="summaryOf(t)">{{ summaryOf(t) || '—' }}</span>
                 <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">+ {{ t.lastReward }}</span>
@@ -1094,6 +1139,14 @@ function onEmptyGo() { emit('go', 'sites') }
               </button>
             </div>
           </div>
+
+          <!-- 行内展开：TAB 数 = 这个账号的任务数，内容复用 TaskDetailPanel -->
+          <TaskInlinePanel v-if="expandedKey === g.key"
+                           :tasks="tasksOf(g)" :active-id="selectedId" :category-text="g.categoryText"
+                           :busy="busy" :con="drawerOpen ? null : con"
+                           @select="selectTask" @run="runTask" @toggle="toggleTask" @edit="openEdit"
+                           @remove="removeTask" @toast="toast" @close="expandedKey = null" />
+          </template>
         </template>
 
         <!-- 正常 -->
@@ -1101,8 +1154,9 @@ function onEmptyGo() { emit('go', 'sites') }
           <div class="tw-sec">
             <b>正常</b><span class="n">{{ okGroups.length }}</span><i class="bar"></i>
           </div>
-          <div v-for="g in okGroups" :key="g.key" :ref="(el) => setRowEl(g.key, el)"
-               class="tw-grow" :class="['t-' + rowTone(g), { off: !g.enabled, sel: selKeys.includes(g.key), 'hit-row': isFocusRow(g) }]"
+          <template v-for="g in okGroups" :key="g.key">
+          <div :ref="(el) => setRowEl(g.key, el)"
+               class="tw-grow" :class="['t-' + rowTone(g), { off: !g.enabled, sel: selKeys.includes(g.key), 'hit-row': isFocusRow(g), open: expandedKey === g.key }]"
                @click="selectGroup(g)">
             <label class="tw-pick" @click.stop>
               <input type="checkbox" :checked="selKeys.includes(g.key)" @change="toggleSel(g)" />
@@ -1127,7 +1181,7 @@ function onEmptyGo() { emit('go', 'sites') }
             <div class="tw-c-res">
               <div v-for="t in tasksOf(g)" :key="t.id" class="tw-r"
                    :class="['t-' + toneOfTask(t), { cur: selectedId === t.id, hit: focusTaskId === t.id }]"
-                   @click.stop="selectTask(t)">
+                   @click.stop="selectTask(t)" @dblclick.stop="openDetail(t)">
                 <span v-if="specName(t) && specName(t) !== t.siteName" class="tw-tt" :class="'tt-' + toneOf(t.taskKind)" :title="specName(t)">{{ specName(t) }}</span>
                 <span class="tw-out" :title="summaryOf(t)">{{ summaryOf(t) || '—' }}</span>
                 <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">+ {{ t.lastReward }}</span>
@@ -1176,6 +1230,14 @@ function onEmptyGo() { emit('go', 'sites') }
               </button>
             </div>
           </div>
+
+          <!-- 行内展开：TAB 数 = 这个账号的任务数，内容复用 TaskDetailPanel -->
+          <TaskInlinePanel v-if="expandedKey === g.key"
+                           :tasks="tasksOf(g)" :active-id="selectedId" :category-text="g.categoryText"
+                           :busy="busy" :con="drawerOpen ? null : con"
+                           @select="selectTask" @run="runTask" @toggle="toggleTask" @edit="openEdit"
+                           @remove="removeTask" @toast="toast" @close="expandedKey = null" />
+          </template>
         </template>
 
         <div class="tw-foot">
@@ -1199,7 +1261,7 @@ function onEmptyGo() { emit('go', 'sites') }
       </template>
     </div>
 
-    <!-- 右侧抽屉：全宽表格点任意一条结果都从这里出 -->
+    <!-- 右侧详情抽屉：保留给「双击任务行 / Enter」；日常看记录在行内 TAB 里 -->
     <div v-if="drawerOpen && selected" class="tw-scrim" @click.self="closeDrawer"></div>
     <aside v-if="drawerOpen && selected" class="tw-drawer" role="dialog" aria-modal="true">
       <!-- 抽屉头：站点 · 账号 + 账号级操作。任务级的操作在下面标签页里 -->
@@ -1243,7 +1305,7 @@ function onEmptyGo() { emit('go', 'sites') }
         <button v-for="t in tasksOf(selectedGroup)" :key="t.id"
                 class="dw-tab" :class="['t-' + toneOfTask(t), { on: t.id === selected.id }]"
                 :title="summaryOf(t) || specName(t)"
-                @click.stop="selectTask(t)">
+                @click.stop="selectInDrawer(t)">
           <i class="dot"></i>
           <span class="dw-tab-txt">{{ specName(t) && specName(t) !== selected.siteName ? specName(t) : '任务' }}</span>
           <span v-if="showReward(t)" class="dw-tab-rw">+{{ t.lastReward }}</span>
@@ -1329,4 +1391,8 @@ function onEmptyGo() { emit('go', 'sites') }
 }
 .fselect:focus { border-color: var(--brand); }
 .hline { height: 1px; background: var(--line); margin: 0 0 2px; }
+
+/* 展开着的账号行：底边框交给下面的行内面板，避免两条线叠在一起 */
+.tw-grow.open { border-bottom-color: transparent; }
+.tw-grow.open:hover { background: rgba(28, 28, 31, .015); }
 </style>
