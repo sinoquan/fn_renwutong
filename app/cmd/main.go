@@ -32,7 +32,7 @@ import (
 
 // version 是运行时版本号的唯一真源：接口、日志、前端侧栏/设置/关于全部读它。
 // build/fpk/manifest 是 fnOS 打包元数据，进程读不到，只能人工同步（全仓只有这两处）。
-const version = "2.0.106"
+const version = "2.0.107"
 
 // updateMetaURL 是程序自更新的元数据地址（与规则库同一个仓库，各自一份）。
 // 二进制本身放 GitHub Release，仓库里只放这个几十字节的 json，避免每次发版把 git 撑大。
@@ -264,6 +264,8 @@ func main() {
 	}
 	// WorkBuddy 保号站点：内置 Go 内核站点，账号来自 OAuth 扫码登录（存 keyring）。
 	reg.Register(sites.NewWorkBuddy(client))
+	// Rousi（PeerGo）站点：账号密码登录 + 自动签到（密码走 keyring 加密）。
+	reg.Register(sites.NewRousi(client))
 	// 先注册导入的站点（通用保号），再用 rules/ 覆盖：
 	// 有精准签到模板的站点，优先走模板，其余保留通用保号。
 	seeds, err := sites.LoadSeeds(filepath.Join(*dataDir, "sites.json"))
