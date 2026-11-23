@@ -82,8 +82,11 @@ var reasonPolicies = map[string]RunPolicy{
 	// S2 映射成 RunResult.Reason 后必须能在这里查到，否则会落到"保守默认"
 	// （重试三次 + 计失败日 + 三天后自动停用），而契约 §4 对它们的处置是不同的。
 	// 这条是 `sidecar/tools/reason-diff.mjs` 扫出来的，不是人记得的。
-	"host_not_allowed": RunPolicy{Notify: true},                     // 配置写错：不重试、不计失败、**推送**
-	"captcha_required": RunPolicy{CountFailure: true},               // 站点类（对应 manual）：不重试、不推送
+	"host_not_allowed": RunPolicy{Notify: true}, // 配置写错：不重试、不计失败、**推送**
+	// 需人工（对应 StatusManual）：装东西没用、改脚本也没用，必须人点一下。
+	// **不算失败** —— 否则"每天要过验证码"的站三天后被自动停用，而那任务什么都没做错；
+	// **要推送** —— 不推的话用户永远不知道"这个站需要你去点一下"，只能自己翻列表。
+	"captcha_required": RunPolicy{Notify: true},
 	"internal_error":   RunPolicy{CountFailure: true, Notify: true}, // 程序错：不重试、计失败、推送
 }
 

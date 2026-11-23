@@ -154,6 +154,20 @@ export function scanReasonLiterals(files) {
   return { literals, unparsed, derived };
 }
 
+/**
+ * 纯比较：返回"sidecar 会产出但 Go 不认识"的码（致命）。
+ * 抽出来是为了让"故意造一个未知码，验证闸会红"成为一条单测 —— 不验证的闸等于没有闸。
+ */
+export function missingInGo(aReasons, bReasons) {
+  const out = [];
+  for (const r of aReasons) {
+    if (!bReasons.has(r)) {
+      out.push(r);
+    }
+  }
+  return out.sort();
+}
+
 function main() {
   // ---------- A：sidecar 枚举表（真相，不靠扫描） ----------
   const aReasons = new Set(SCRIPT_FAIL_REASONS);
@@ -182,10 +196,8 @@ function main() {
   const bReasons = new Set([...(active || []), ...(planned || [])]);
 
   // ---------- A − B：最致命 ----------
-  for (const r of aReasons) {
-    if (!bReasons.has(r)) {
-      fatal.push(`A−B  sidecar 会产出但 Go 不认识：${r}（S2 会把它当任务失败：重试 + 三天停用）`);
-    }
+  for (const r of missingInGo(aReasons, bReasons)) {
+    fatal.push(`A−B  sidecar 会产出但 Go 不认识：${r}（S2 会把它当任务失败：重试 + 三天停用）`);
   }
 
   // ---------- C：源码扫描 ----------
@@ -256,4 +268,11 @@ function main() {
   return 0;
 }
 
-process.exit(main());
+// 只有被直接执行时才跑 CLI：被单测 import 时只导出纯函数。
+// （不加这个守卫，import 就会执行 main() 并 process.exit —— 单测会"静默通过"，
+//  这是假绿最典型的形状：测试文件看起来跑了，一条断言都没执行。）
+const invokedDirectly = process.argv[1]
+  && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  process.exit(main());
+}

@@ -81,8 +81,9 @@ func TestProducedReasonsMapToExpectedPolicy(t *testing.T) {
 		"playwright_missing":      {},
 		// 配置写错（白名单/规则声明）→ 不重试、不计失败、**推送**
 		"host_not_allowed": {Notify: true},
-		// 站点类（对应 manual 状态）→ 不重试、计失败、不推送
-		"captcha_required": {CountFailure: true},
+		// 需人工（对应 StatusManual）→ 不重试、**不计失败**、推送
+		// 不计失败的理由：否则"每天要过验证码"的站三天后被自动停用，而那任务没做错任何事
+		"captcha_required": {Notify: true},
 		// 程序错 → 不重试、计失败、推送
 		"internal_error": {CountFailure: true, Notify: true},
 	}
