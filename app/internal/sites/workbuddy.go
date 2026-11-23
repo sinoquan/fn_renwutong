@@ -130,7 +130,7 @@ func (w *workbuddySite) Fields() []model.FormField {
 	return []model.FormField{{
 		Key:      "uid",
 		Label:    "账号 UID",
-		Type:     "text",
+		Type:     "hidden",
 		Required: true,
 		Help:     "来自 wb2api auths 目录里的账号 UID（GET /api/workbuddy/accounts 可查）。",
 	}}
