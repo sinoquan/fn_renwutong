@@ -56,6 +56,45 @@ export const SCRIPT_FAIL_KINDS = new Set([
   'unclassified',
 ]);
 
+/**
+ * 判断某个 pid 还活着。`process.kill(pid, 0)` 不发信号，只做存在性检查：
+ * 抛 ESRCH = 进程没了；抛 EPERM = 还在但没权限（也算活着）。
+ */
+export function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) {
+    return false;
+  }
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code !== 'ESRCH';
+  }
+}
+
+/**
+ * 父进程看门狗：**主程序被 kill -9 时，Go 侧任何清理代码都不会执行**，
+ * 所以必须由子进程自己发现"爹没了"并回收。
+ *
+ * 为什么不用 Pdeathsig（P0 的做法）：① 它通常配 SIGKILL，而 node 收到 SIGKILL
+ * 不会跑自己的 exit 钩子，Chromium 照样留一堆；② Go 的 Pdeathsig 绑定的是
+ * 「创建子进程的那个 OS 线程」，runtime 回收空闲线程时会误杀正在跑的任务。
+ *
+ * 注意三件事（都是踩过才知道的）：
+ *   · 定时器要 unref()，否则正常结束时它会让进程不退出；
+ *   · 正常结束前 clearInterval，避免清理阶段把自己误判成孤儿；
+ *   · 父 pid 只在启动时取一次 —— 父死后 ppid 会变成 1，那正是判据。
+ */
+export function startParentWatch(parentPid, onOrphaned, intervalMs = 1000) {
+  const timer = setInterval(() => {
+    if (!isProcessAlive(parentPid)) {
+      onOrphaned();
+    }
+  }, intervalMs);
+  timer.unref(); // 别让看门狗把进程吊住
+  return () => clearInterval(timer);
+}
+
 function logStderr(msg) {
   process.stderr.write(`[sidecar] ${msg}\n`);
 }
@@ -364,6 +403,19 @@ async function main() {
     homeDir: args.home || '',
     headless: true,
   });
+
+  // 父进程看门狗：Go 主程序被 SIGKILL 时它自己不会执行任何清理，
+  // 只能由我们发现"爹没了"→ 回收进程组 → 退出。复用 exit 钩子那条清理路径。
+  const stopParentWatch = startParentWatch(process.ppid, () => {
+    logStderr('父进程已退出（可能是被 kill -9），回收子进程组后退出');
+    try {
+      launcher.killNow();
+    } catch {
+      /* 已经没了 */
+    }
+    process.exit(3);
+  });
+  process.on('exit', stopParentWatch);
 
   // 短命 CLI 必须在退出路径上**同步**强杀：unref 的 idle 定时器在进程退出后不会触发，
   // 而 `await close()` 在 exit 回调里也不会被执行。

@@ -10,7 +10,15 @@
 //  2. **杀子进程必须杀整组**：`SysProcAttr{Setpgid:true}` + `syscall.Kill(-pid, SIGKILL)`。
 //     主程序被 kill -9 时，子进程自己的 `process.on('exit')` 不会执行 ——
 //     只杀主进程会留下 Chromium（S1 已实测过）。
-//  3. 回退触发条件（单日 >200 次或平均排队 >60s）只记录，不实现。
+//  3. 回退触发条件只记录、不实现：**若单日浏览器任务 > 200 次或平均排队 > 60 s，
+//     才考虑改常驻 HTTP+SSE**（见 sidecar-plan.md §2.3）。没有量化条件的"要不要改"
+//     最后都会变成偏好之争，所以写在这里而不是只写进文档。
+//
+// 两个"不这么写就一定卡死"的点，别在重构时删掉：
+//   · 超时时长在 `scanner.Scan()` 里是**等不到的** —— 子进程不说话时 Scan 永久阻塞，
+//     任何"读完再判断超时"的写法都会退化成"等子进程自己说话"。所以必须有
+//     ctx.Done() → killGroup 的看门狗。
+//   · 读到终态行就停读，否则管道写满会把子进程卡死（契约要求）。
 package sidecar
 
 import (
@@ -315,7 +323,9 @@ func (d *Driver) runOnce(ctx context.Context, task taskPayload, spec sites.Sidec
 	if runCtx.Err() != nil {
 		killGroup(pid)
 		return sites.SidecarResult{}, &sites.SidecarError{
-			Reason: "sidecar_timeout", Kind: "nav_timeout",
+			// kind 用 unclassified：这是**整次执行**超时，不是某次 goto 到点。
+			// 混用 nav_timeout 会让"按 kind 统计失败原因"把所有整次超时算成导航问题。
+			Reason: "sidecar_timeout", Kind: "unclassified",
 			Msg: fmt.Sprintf("sidecar 超过 %d ms 未结束，已回收进程组", budget.Milliseconds()),
 		}
 	}
@@ -391,4 +401,47 @@ var secretPairRe = regexp.MustCompile(
 func maskSecrets(line string) string {
 	line = secretHeaderRe.ReplaceAllString(line, "${1}=***")
 	return secretPairRe.ReplaceAllString(line, "${1}***")
+}
+
+// Probe 真跑一次 sidecar 自检（`node src/probe.mjs --available`），返回
+// (available, reason, version)。
+//
+// 与 Available 的分工：Available 是**便宜检查**（给轮询用）；
+// Probe 会真起一次 Chromium（1.8–2.0 s），**只能由用户显式触发**
+// （`/api/overview?probe=1` 的「重新检测」按钮），绝不能挂在轮询上。
+func (d *Driver) Probe(ctx context.Context) (bool, string, string) {
+	if ok, reason := d.Available(ctx); !ok {
+		return false, reason, ""
+	}
+	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(cctx, d.cfg.NodePath, "src/probe.mjs", "--available")
+	cmd.Dir = d.cfg.Root
+	setPgid(cmd)
+	out, err := cmd.Output()
+	if err != nil {
+		return false, "sidecar_unavailable", ""
+	}
+	// probe.mjs 输出一行 NDJSON：{type:"available", ok, reason, version}
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var rec struct {
+			Type    string `json:"type"`
+			OK      bool   `json:"ok"`
+			Reason  string `json:"reason"`
+			Version string `json:"version"`
+		}
+		if json.Unmarshal([]byte(line), &rec) != nil || rec.Type != "available" {
+			continue
+		}
+		if rec.OK {
+			return true, "", rec.Version
+		}
+		return false, rec.Reason, ""
+	}
+	return false, "sidecar_unavailable", ""
 }

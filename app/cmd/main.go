@@ -394,6 +394,10 @@ func main() {
 	srv.SetSidecarCaps(func(ctx context.Context) (bool, string) {
 		return sidecarRunner.Available(ctx)
 	})
+	// 真自检只给 ?probe=1 用：设置页「重新检测」按钮，用户决定什么时候付这 2 秒
+	srv.SetSidecarProbe(func(ctx context.Context) (bool, string, string) {
+		return sidecarRunner.Probe(ctx)
+	})
 	srv.SetBrowserProbe(browserDriver.ForceProbe)
 	srv.SetBrowserCaps(func(ctx context.Context) (bool, string, string, string) {
 		if !browserRunner.enabled() {
@@ -609,6 +613,14 @@ type sidecarGate struct {
 
 func (g *sidecarGate) enabled() bool {
 	return g.st.GetSetting("sidecarEnabled", "false") == "true"
+}
+
+// Probe 透传给 driver；未启用时直接回 sidecar_disabled（不去起进程）。
+func (g *sidecarGate) Probe(ctx context.Context) (bool, string, string) {
+	if !g.enabled() {
+		return false, "sidecar_disabled", ""
+	}
+	return g.d.Probe(ctx)
 }
 
 func (g *sidecarGate) Available(ctx context.Context) (bool, string) {

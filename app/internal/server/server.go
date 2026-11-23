@@ -46,6 +46,8 @@ type Server struct {
 	browserCaps func(ctx context.Context) (capable bool, path, version, reason string)
 	// sidecarCaps 由 cmd 层注入：报告 sidecar 能力（只做便宜检查，不真起进程）。
 	sidecarCaps func(ctx context.Context) (available bool, reason string)
+	// sidecarProbe 由 cmd 层注入：真跑一次自检（约 1.8–2.0 s），只给 ?probe=1 用。
+	sidecarProbe func(ctx context.Context) (available bool, reason, version string)
 	// browserProbe 由 cmd 层注入：丢弃缓存的探测结果，下一次 browserCaps 重新真起一次浏览器。
 	// 设置页「重新检测」用它 —— 装完浏览器不用重启进程。
 	//
@@ -70,6 +72,11 @@ func New(st *store.Store, reg *sites.Registry, sch *scheduler.Scheduler, key *cr
 
 // SetSidecarCaps 注入 sidecar 能力探测。nil = 未接入（overview 里如实报 sidecar_disabled）。
 func (s *Server) SetSidecarCaps(fn func(ctx context.Context) (bool, string)) { s.sidecarCaps = fn }
+
+// SetSidecarProbe 注入 sidecar 的真实自检（真起一次进程）。nil = 不支持显式重探。
+func (s *Server) SetSidecarProbe(fn func(ctx context.Context) (bool, string, string)) {
+	s.sidecarProbe = fn
+}
 
 // SetBrowserCaps 注入浏览器能力探测。nil = 不支持（overview 里如实报 browser_disabled）。
 func (s *Server) SetBrowserCaps(fn func(ctx context.Context) (bool, string, string, string)) {
@@ -164,7 +171,8 @@ func fail(w http.ResponseWriter, code int, msg string) {
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 	// ?probe=1：用户点「重新检测」时丢弃缓存的浏览器探测结果。
 	// 探测本身会真起一次浏览器（1.5~2.5s），所以只允许显式触发，绝不跟着轮询走。
-	if r.URL.Query().Get("probe") == "1" && s.browserProbe != nil {
+	probe := r.URL.Query().Get("probe") == "1"
+	if probe && s.browserProbe != nil {
 		s.browserProbe()
 	}
 	total, success, failed, pending, err := s.st.TodayStats()
@@ -219,7 +227,7 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		},
 		"sites":       siteStat,
 		"browser":     s.browserCapView(r.Context()),
-		"sidecar":     s.sidecarCapView(r.Context()),
+		"sidecar":     s.sidecarCapView(r.Context(), probe),
 		"nextRunAt":   next,
 		"recent":      s.decorateRuns(runs),
 		"version":     s.version,
@@ -244,9 +252,16 @@ func (s *Server) browserCapView(ctx context.Context) map[string]any {
 // 与 browser 块的区别：这里**故意不真跑一次**（一次 spawn 要 1.8–2.0 s），
 // 只报"设置开没开 + node/清单在不在"。真正的环境问题（依赖没装、HOME 不可写）
 // 会在执行时以 playwright_missing / browser_home_unwritable 报出来，都是环境类。
-func (s *Server) sidecarCapView(ctx context.Context) map[string]any {
+func (s *Server) sidecarCapView(ctx context.Context, probe bool) map[string]any {
 	enabled := s.st.GetSetting("sidecarEnabled", "false") == "true"
 	view := map[string]any{"enabled": enabled, "available": false, "reason": "sidecar_disabled", "limit": 2}
+	// ?probe=1：用户点「重新检测」时真跑一次（约 1.8–2.0 s）。
+	// 轮询路径绝不带这个参数 —— 否则首页每 15 秒起一次 Chromium。
+	if probe && s.sidecarProbe != nil && enabled {
+		ok, reason, version := s.sidecarProbe(ctx)
+		view["available"], view["reason"], view["version"] = ok, reason, version
+		return view
+	}
 	if s.sidecarCaps == nil {
 		return view
 	}

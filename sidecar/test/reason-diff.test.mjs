@@ -70,3 +70,39 @@ test('extractMapKeys / extractCaseStrings：解析不出时返回 null（调用�
   assert.equal(extractMapKeys(goSrc, 'noSuchTable'), null);
   assert.equal(extractCaseStrings(goSrc, 'NoSuchFunc'), null);
 });
+
+// 父进程看门狗：主程序被 kill -9 时 Go 侧清理不会跑，只能由子进程自己发现。
+// 这两条测的是"判据"本身，不必真起浏览器。
+import { isProcessAlive, startParentWatch } from '../run-task.mjs';
+
+test('isProcessAlive：活着的 pid true、明显不存在的 pid false、非法值 false', () => {
+  assert.equal(isProcessAlive(process.pid), true);
+  // 用一个几乎不可能存在的 pid（Linux pid 上限默认 ~4M，这里取一个远超上限的值）
+  assert.equal(isProcessAlive(4_000_000), false);
+  assert.equal(isProcessAlive(0), false);
+  assert.equal(isProcessAlive(-1), false);
+  assert.equal(isProcessAlive(undefined), false);
+});
+
+test('startParentWatch：父进程消失时回调被调用；stop 之后不再调用', async () => {
+  let calls = 0;
+  // 传一个不存在的 pid → 第一次 tick 就应判定为孤儿
+  const stop = startParentWatch(4_000_000, () => {
+    calls += 1;
+  }, 20);
+  await new Promise((r) => setTimeout(r, 80));
+  stop();
+  const afterStop = calls;
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(calls, afterStop, 'stop 之后不该再回调（正常结束时不能把自己判成孤儿）');
+  assert.ok(afterStop >= 1, '孤儿必须被发现，否则主程序被 kill -9 后 Chromium 会一直留着');
+
+  // 父进程还活着时不该误报（用自己当"父"）
+  let falseAlarm = 0;
+  const stop2 = startParentWatch(process.pid, () => {
+    falseAlarm += 1;
+  }, 20);
+  await new Promise((r) => setTimeout(r, 80));
+  stop2();
+  assert.equal(falseAlarm, 0, '父进程活着时不能误杀 —— 那等于随机丢一次签到');
+});
