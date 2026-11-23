@@ -48,9 +48,10 @@ var timeoutPolicy = RunPolicy{Retryable: true, CountFailure: true, Notify: true,
 //
 // 这份清单是**判断结论**，不是"现状抄写"：新增一个码时先问一句
 // **"换个时间 / 换台机器会不会自愈？"**
-//   · 会自愈（容量、会话重建、环境缺件）→ 显式登记，且**不计失败**（否则停用惩罚的是用户）；
-//   · 不会（连续三天仍超时 / 找不到元素 / 崩在页面上）→ 留在默认（重试 + 计失败 + 推送），
-//     这时"三天后停用"是逃生阀，不是误伤。
+//
+//	· 会自愈（容量、会话重建、环境缺件）→ 显式登记，且**不计失败**（否则停用惩罚的是用户）；
+//	· 不会（连续三天仍超时 / 找不到元素 / 崩在页面上）→ 留在默认（重试 + 计失败 + 推送），
+//	  这时"三天后停用"是逃生阀，不是误伤。
 //
 // **刻意不登记的只有三个真失败码**：`browser_timeout` / `browser_step_failed` / `browser_crashed`。
 // 所以"producedReasons 十几个、策略表十几行"对不上是正常的，别照着 producedReasons 补表。
@@ -105,7 +106,10 @@ var reasonPolicies = map[string]RunPolicy{
 	// **不算失败** —— 否则"每天要过验证码"的站三天后被自动停用，而那任务什么都没做错；
 	// **要推送** —— 不推的话用户永远不知道"这个站需要你去点一下"，只能自己翻列表。
 	"captcha_required": RunPolicy{Notify: true},
-	"internal_error":   RunPolicy{CountFailure: true, Notify: true}, // 程序错：不重试、计失败、推送
+	// 程序错：计失败、推送。**不重试**这里显式写出来（Retryable: false）——
+	// 零值虽然等价，但"没写"在文档里读起来像"应该有"，PRD 已经因此把这一格写错过一次；
+	// 而且程序错重放三次只会得到三次 panic，还会把 45s 拖成几分钟。
+	"internal_error": RunPolicy{Retryable: false, CountFailure: true, Notify: true},
 
 	// 需人工（对应 StatusManual）：验证码 / Cloudflare / 前置步骤 —— 该叫人，但任务没做错。
 	//
