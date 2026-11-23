@@ -93,8 +93,11 @@ func TestProducedReasonsMapToExpectedPolicy(t *testing.T) {
 		"manual_required": {Notify: true},
 		// sidecar 未启用：环境类（打开设置就好）→ 三免
 		"sidecar_disabled": {},
-		// sidecar 排队超时：容量类，不算环境但处置同样三免（否则高峰期任务被批量停用）
-		"sidecar_busy": {},
+		// 容量类（会自愈）：重试、不计失败、不推送 —— 两个 busy 码必须同处置
+		"sidecar_busy": {Retryable: true},
+		"browser_busy": {Retryable: true},
+		// 会话丢失（会自愈，但重建后仍死是 infra 问题）：重试、不计失败、**推送**
+		"browser_session_lost": {Retryable: true, Notify: true},
 	}
 	for _, code := range producedReasons {
 		want, ok := special[code]

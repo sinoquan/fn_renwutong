@@ -36,21 +36,37 @@ func TestEnvBlockedReasonsAgreeWithPolicy(t *testing.T) {
 		}
 	}
 
-	// 反向：真正该重试/该报警的浏览器错误不能被当成环境类
-	realFailures := []string{
-		"browser_timeout", "browser_crashed", "browser_session_lost",
-		"browser_step_failed", "browser_busy",
-	}
+	// 反向一组：**不会自愈**的真失败 —— 计失败、推送（停用在这里是逃生阀）
+	realFailures := []string{"browser_timeout", "browser_step_failed", "browser_crashed"}
 	for _, r := range realFailures {
 		if EnvBlockedReason(r) {
 			t.Fatalf("%q 是真失败，不该被 EnvBlockedReason 认定为环境类", r)
 		}
-		res := browserFail(r, "msg")
-		if res.EnvBlocked {
-			t.Fatalf("browserFail(%q) 不该置 EnvBlocked", r)
+		if p := model.PolicyOf(browserFail(r, "msg").Reason, false); !p.Retryable || !p.CountFailure || !p.Notify {
+			t.Fatalf("%q 是真失败，必须可重试/计失败/推送，实际 %+v", r, p)
 		}
-		if p := model.PolicyOf(res.Reason, res.EnvBlocked); !p.Retryable || !p.CountFailure || !p.Notify {
-			t.Fatalf("%q 是真失败，必须保留原有惩罚（可重试/计失败/推送），实际 %+v", r, p)
+	}
+
+	// 反向二组：**会自愈**的容量/会话类 —— 重试但**不计失败**。
+	// 这组是本轮决策的证据（原来 browser_busy / session_lost 与上面那组同处置，
+	// 导致"忙时被拒一次，正常任务三天后被停用"）。
+	selfHealing := map[string]bool{ // value = 是否推送
+		"browser_busy":         false,
+		"browser_session_lost": true,
+	}
+	for r, wantNotify := range selfHealing {
+		if EnvBlockedReason(r) {
+			t.Fatalf("%q 不是环境类（不是装机就能好）", r)
+		}
+		p := model.PolicyOf(browserFail(r, "msg").Reason, false)
+		if !p.Retryable {
+			t.Fatalf("%q 会自愈，应该重试，实际 %+v", r, p)
+		}
+		if p.CountFailure {
+			t.Fatalf("%q 会自愈，不该计失败（否则正常任务三天后被停用），实际 %+v", r, p)
+		}
+		if p.Notify != wantNotify {
+			t.Fatalf("%q 的 Notify 应为 %v，实际 %+v", r, wantNotify, p)
 		}
 	}
 }

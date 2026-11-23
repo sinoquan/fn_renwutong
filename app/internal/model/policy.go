@@ -46,10 +46,14 @@ var timeoutPolicy = RunPolicy{Retryable: true, CountFailure: true, Notify: true,
 // reasonPolicies 错误码 → 策略，**只放当前真的有生产者的码**。
 // 新增错误码只在这里加一行，调度器一行都不用改。
 //
-// **刻意不登记**的真失败码（走 `defaultRunPolicy`：可重试 / 计失败 / 推送）：
-// `browser_crashed` / `browser_timeout` / `browser_session_lost` / `browser_step_failed` /
-// `browser_busy`。它们是真失败，默认策略就是对的 —— 不是漏登记。
-// 所以"producedReasons 有 11 个、策略表只有几行"是正常的，别照着 producedReasons 补表。
+// 这份清单是**判断结论**，不是"现状抄写"：新增一个码时先问一句
+// **"换个时间 / 换台机器会不会自愈？"**
+//   · 会自愈（容量、会话重建、环境缺件）→ 显式登记，且**不计失败**（否则停用惩罚的是用户）；
+//   · 不会（连续三天仍超时 / 找不到元素 / 崩在页面上）→ 留在默认（重试 + 计失败 + 推送），
+//     这时"三天后停用"是逃生阀，不是误伤。
+//
+// **刻意不登记的只有三个真失败码**：`browser_timeout` / `browser_step_failed` / `browser_crashed`。
+// 所以"producedReasons 十几个、策略表十几行"对不上是正常的，别照着 producedReasons 补表。
 //
 // 判据"有没有生产者"是可以被测试的：`ActiveReasonCodes()` 就是这张表的键，
 // `internal/browser/policy_inventory_test.go` 里有一条测试把它与"仓库里实际能产出的
@@ -78,10 +82,18 @@ var reasonPolicies = map[string]RunPolicy{
 	"playwright_missing":      envPolicy,
 	// sidecar 未启用（设置里没开）—— 环境类：用户把开关打开就好
 	"sidecar_disabled": envPolicy,
-	// sidecar 并发闸排队超时 —— **容量类**：既不是任务错，也不是用户能"装个东西"解决的，
-	// 所以不算环境类（EnvBlocked=false），但处置与三免相同：不重试、不计失败、不推送。
-	// 若误计失败，高峰期的任务会在三天内被批量停用。
-	"sidecar_busy": RunPolicy{},
+	// 容量类（sidecar 并发闸排队超时）：**会自愈**（队列排空、换个时间就能跑），
+	// 所以重试但**不计失败**、不推送 —— 否则忙时被拒一次，正常任务三天后会被停用，
+	// 而用户看到的是"站点一直好好的，任务自己停了"。
+	// 不算环境类（EnvBlocked=false）：它不是"装个东西就能解决"。
+	"sidecar_busy": RunPolicy{Retryable: true},
+
+	// 容量类（浏览器并发闸拒绝）：与 sidecar_busy **必须同处置**，否则同一现象两个码两种待遇。
+	"browser_busy": RunPolicy{Retryable: true},
+
+	// 会话/进程丢失：也**会自愈**（重建一次就好），所以不计失败；
+	// 但"重建后仍死"是我们的 infra 问题 —— **该叫人查，但不该因此停掉用户的任务**。
+	"browser_session_lost": RunPolicy{Retryable: true, Notify: true},
 
 	// ---- sidecar（Node）侧会产出的另外三个码 ----
 	// 它们由 sidecar/src/run-task.mjs 的 SCRIPT_FAIL_REASONS / FAILURE_KINDS 产出，
