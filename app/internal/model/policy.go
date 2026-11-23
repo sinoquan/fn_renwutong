@@ -88,6 +88,19 @@ var reasonPolicies = map[string]RunPolicy{
 	// **要推送** —— 不推的话用户永远不知道"这个站需要你去点一下"，只能自己翻列表。
 	"captcha_required": RunPolicy{Notify: true},
 	"internal_error":   RunPolicy{CountFailure: true, Notify: true}, // 程序错：不重试、计失败、推送
+
+	// 需人工（对应 StatusManual）：验证码 / Cloudflare / 前置步骤 —— 该叫人，但任务没做错。
+	//
+	// ⚠️ **必须显式写 CountFailure=false**：`isFailure()` 是把 StatusManual 算作失败的，
+	// 所以"不计失败"不能指望状态本身，只能靠这一行覆盖。否则"每天要过验证码/过 Cloudflare"
+	// 的站三天后会被自动停用 —— 线上已真实发生过（failDays 在涨、任务被停），
+	// 而那条任务什么都没做错，用户回来只会看到任务消失。
+	// Notify=true：不推的话用户永远不知道"这个站需要你去点一下"。
+	//
+	// 它与 script_* 的区别：`script_invalid` 是**一份坏脚本影响多个任务**（计失败会一次停掉所有脚本任务，
+	// 所以不计）；`internal_error` 更可能是**单个任务/规则触发**（计失败让那个任务三天后被隔离，
+	// 反而是逃生阀）。别为了"统一"把三者合并。
+	"manual_required": RunPolicy{Notify: true},
 }
 
 // plannedReasons 是**当前还没有任何生产者**、等 S2 接 sidecar 才会产生的错误码。

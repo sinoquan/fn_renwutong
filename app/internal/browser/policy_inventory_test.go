@@ -43,6 +43,7 @@ var producedReasons = []string{
 	"host_not_allowed", // sidecar/src/run-task.mjs 白名单拦截 / page.mjs 的 host_blocked
 	"captcha_required", // sidecar 脚本用 ctx.fail 声明（契约允许的三个之一）
 	"internal_error",   // sidecar/src/run-task.mjs 兜底分类（classifyError → unknown）
+	"manual_required",  // internal/sites/site.go RunTask 的边界收口（所有 StatusManual 统一补）
 }
 
 func contains(list []string, v string) bool {
@@ -86,6 +87,8 @@ func TestProducedReasonsMapToExpectedPolicy(t *testing.T) {
 		"captcha_required": {Notify: true},
 		// 程序错 → 不重试、计失败、推送
 		"internal_error": {CountFailure: true, Notify: true},
+		// 需人工：不计失败（isFailure 本来算 manual 失败，靠这一行覆盖）、推送
+		"manual_required": {Notify: true},
 	}
 	for _, code := range producedReasons {
 		want, ok := special[code]

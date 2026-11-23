@@ -40,11 +40,32 @@ type TaskProvider interface {
 // RunTask 是调度器唯一该调的入口：站点支持多任务且给了 taskKey 就走分派，
 // 否则退回单任务 Run。整个工程只有这一处判断。
 func RunTask(ctx context.Context, s Site, taskKey string, p map[string]string) (model.RunResult, error) {
+	var (
+		res model.RunResult
+		err error
+	)
 	if tr, ok := s.(TaskRunner); ok && taskKey != "" {
-		return tr.RunTask(ctx, taskKey, p)
+		res, err = tr.RunTask(ctx, taskKey, p)
+	} else {
+		res, err = s.Run(ctx, p)
 	}
-	return s.Run(ctx, p)
+	// **边界收口**：所有"需要人工处理"的结果统一打上 reason。
+	//
+	// 为什么放在这里而不是各个实现里：StatusManual 的生产者有十几处
+	// （规则关键词 / 验证码 / Cloudflare / Nexus 的 API 未确认……），逐个加字段必然会漏；
+	// 而漏掉的那一处会落到 defaultRunPolicy（计失败），让"必须人点一下"的站
+	// 三天后被自动停用 —— 线上已经真实发生过（failDays 在涨、任务被停）。
+	//
+	// 语义：manual_required = 该叫人，但任务本身没做错；既不是环境问题（装东西没用），
+	// 也不是脚本写错（改脚本没用）。处置由 model.PolicyOf 给出：不重试、不计失败、推送。
+	if res.Status == model.StatusManual && res.Reason == "" {
+		res.Reason = ReasonManualRequired
+	}
+	return res, err
 }
+
+// ReasonManualRequired 是"需要人工处理"的统一 reason（见 RunTask 里的边界收口）。
+const ReasonManualRequired = "manual_required"
 
 type Registry struct {
 	mu    sync.RWMutex
