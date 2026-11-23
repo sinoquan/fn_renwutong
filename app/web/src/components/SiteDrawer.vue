@@ -3,7 +3,8 @@
 // ② 我的任务里点「+ 小号」—— 只传 prefillSiteId，组件自己去问一次站点详情，
 //    跳过选站点这一步，直接进「填凭据 + 选任务」。
 <script setup>
-import { computed, inject, onMounted, reactive, ref } from 'vue'
+import { computed, inject, onMounted, onUnmounted, reactive, ref } from 'vue'
+import QRCode from 'qrcode'
 import { api, typeTone } from '../api'
 import SiteAvatar from './SiteAvatar.vue'
 
@@ -48,11 +49,15 @@ const submitting = ref(false)
 const showFullDesc = ref(false)
 const typeDefs = ref([])
 
-// WorkBuddy 保号站点：账号不从 NAS 手填 Cookie，而是读 wb2api 目录，让用户勾选导入
+// WorkBuddy 保号站点：账号通过 OAuth 扫码登录添加（不手填 Cookie、不读文件）
 const isWorkbuddy = computed(() => site.value.id === 'workbuddy')
-const wbAccounts = ref([])      // 后端 /api/workbuddy/accounts 返回的账号列表
-const wbChecked = ref([])       // 勾选的账号 uid 集合
-const wbLoading = ref(false)
+const wbState = ref('')         // 当前这次扫码登录的 state（有 TTL，刷新二维码时换新）
+const wbAuthUrl = ref('')       // 授权登录页 URL，渲染成二维码
+const wbQrDataUrl = ref('')     // authUrl 生成的 base64 二维码图片
+const wbLoggedIn = ref(false)   // 是否已登录（拿到 token）
+const wbNickname = ref('')      // 登录账号昵称，仅用于展示
+const wbLoading = ref(false)    // 生成二维码 / 生成状态中
+const wbPollTimer = ref(null)   // 轮询定时器，onUnmounted 清理
 
 // 站点声明的任务与"已添加"的 key 都来自 /api/sites（后端算好下发）。
 const specs = computed(() => site.value.tasks || [])
@@ -136,12 +141,26 @@ function initPicks() {
   })
 }
 
-// 拉 WorkBuddy 账号列表
-async function loadWbAccounts() {
+// 停止并清空轮询定时器
+function stopWbPoll() {
+  if (wbPollTimer.value) {
+    clearInterval(wbPollTimer.value)
+    wbPollTimer.value = null
+  }
+}
+
+// 发起一次扫码登录：拿 state + authUrl，渲染二维码，并启动轮询
+async function startWbLogin() {
+  stopWbPoll()
+  wbLoggedIn.value = false
+  wbNickname.value = ''
   wbLoading.value = true
   try {
-    const d = await api.workbuddyAccounts()
-    wbAccounts.value = d.accounts || []
+    const d = await api.workbuddyLoginStart()
+    wbState.value = d.state
+    wbAuthUrl.value = d.authUrl
+    wbQrDataUrl.value = await QRCode.toDataURL(d.authUrl, { margin: 1, width: 220 })
+    startWbPoll()
   } catch (e) {
     toast(e.message)
   } finally {
@@ -149,11 +168,30 @@ async function loadWbAccounts() {
   }
 }
 
-// 勾选/取消勾选某个 WorkBuddy 账号
-function toggleWbAccount(uid, on) {
-  wbChecked.value = on
-    ? [...new Set([...wbChecked.value, uid])]
-    : wbChecked.value.filter(u => u !== uid)
+// 轮询登录结果，直到返回非 pending（成功拿到 token）
+function startWbPoll() {
+  stopWbPoll()
+  wbPollTimer.value = setInterval(async () => {
+    try {
+      const d = await api.workbuddyLoginPoll(wbState.value)
+      if (d && !d.pending) {
+        stopWbPoll()
+        // token 是敏感凭据，只序列化进 values.token（keyring 加密），不在界面明文展示
+        values.value.token = JSON.stringify({
+          accessToken: d.accessToken,
+          refreshToken: d.refreshToken,
+          expiresAt: d.expiresAt,
+          uid: d.uid,
+          nickname: d.nickname,
+          enterpriseId: d.enterpriseId
+        })
+        wbNickname.value = d.nickname || d.uid || ''
+        wbLoggedIn.value = true
+      }
+    } catch (e) {
+      // 轮询失败（如 state 过期、网络抖动）不打断用户，保留二维码可手动刷新
+    }
+  }, 2500)
 }
 
 async function loadPrefilled() {
@@ -181,7 +219,7 @@ onMounted(async () => {
   if (!props.site && props.prefillSiteId) await loadPrefilled()
   typeDefs.value = await api.taskTypes()
   initPicks()
-  if (isWorkbuddy.value) await loadWbAccounts()
+  if (isWorkbuddy.value) startWbLogin()
   if (!multiTask.value) {
     const td = typeDef(specs.value[0] ? specs.value[0].type : '')
     if (td) {
@@ -199,6 +237,10 @@ onMounted(async () => {
   if (!taskName.value) {
     taskName.value = site.value.name + (site.value.hasTask ? ' 账号2' : '')
   }
+})
+
+onUnmounted(() => {
+  stopWbPoll()
 })
 
 // 把「能力 + 验证状态」翻成一句用户能懂的话，避免填完 Cookie 才发现这站没有可执行任务
@@ -234,7 +276,7 @@ const showSimSwitch = computed(() => !multiTask.value && isPT.value && !hasLogin
 
 function submit() {
   if (isWorkbuddy.value) {
-    if (!wbChecked.value.length) { toast('请至少勾选一个账号'); return }
+    if (!wbLoggedIn.value || !String(values.value.token || '').trim()) { toast('请先扫码登录'); return }
   } else {
     const missing = (site.value.fields || []).filter(f => f.required && !String(values.value[f.key] || '').trim())
     if (missing.length) { toast(`请填写「${missing[0].label}」`); return }
@@ -246,21 +288,20 @@ function submit() {
 async function doSubmit() {
   submitting.value = true
   try {
-    // WorkBuddy 站点：对每个勾选的账号各建一条 checkin 任务
+    // WorkBuddy 站点：账号凭据是扫码登录拿到的 token（JSON 字符串），只建一个 checkin 任务
     if (isWorkbuddy.value) {
-      const picked = wbAccounts.value.filter(a => wbChecked.value.includes(a.uid))
-      for (const a of picked) {
-        await api.createTask({
-          siteId: site.value.id,
-          // 账号名直接用后端下发的 nickname，用户在列表里已经能看到谁是谁
-          name: a.nickname || a.uid,
-          fields: { uid: a.uid },
-          simulateLogin: false
-        })
-      }
-      toast(`已添加 ${picked.length} 个账号`)
+      const res = await api.createTask({
+        siteId: site.value.id,
+        // 账号名用登录拿到的 nickname，方便用户在「我的任务」里区分
+        name: wbNickname.value || site.value.name,
+        fields: { token: values.value.token },
+        simulateLogin: false
+      })
+      toast('已添加。可在「我的任务」立即执行一次')
       emit('saved')
-      emit('go', 'tasks')
+      const newId = (res && (res.id || (Array.isArray(res.ids) && res.ids[0]))) || null
+      if (newId) emit('go', 'tasks', newId, 'all')
+      else emit('go', 'tasks')
       return
     }
 
@@ -355,25 +396,20 @@ async function doSubmit() {
           <div class="drawer-block">
             <div class="drawer-block-title">① 账号凭据</div>
 
-            <!-- WorkBuddy 保号站点：账号来自 NAS，展示列表让用户勾选导入，不手填 uid -->
+            <!-- WorkBuddy 保号站点：OAuth 扫码登录，拿到 token 自动回填，不手填凭据 -->
             <template v-if="isWorkbuddy">
-              <div v-if="wbLoading" class="empty" style="padding:20px">加载账号中…</div>
-              <div v-else-if="!wbAccounts.length" class="empty" style="padding:20px">没有可用账号</div>
-              <div v-else class="task-pick">
-                <div v-for="a in wbAccounts" :key="a.uid" class="pick-card"
-                     :class="{ 'is-on': wbChecked.includes(a.uid) }">
-                  <label class="pick-row">
-                    <input type="checkbox" class="pick-box"
-                           :checked="wbChecked.includes(a.uid)"
-                           @change="(e) => toggleWbAccount(a.uid, e.target.checked)" />
-                    <div class="pick-main">
-                      <div class="pick-name">{{ a.nickname || '未命名' }}</div>
-                      <div class="pick-desc">{{ a.uid }}</div>
-                    </div>
-                    <span v-if="a.enterpriseId" class="pick-tag">无签到</span>
-                  </label>
-                </div>
+              <div v-if="wbLoggedIn" class="wb-logged">
+                <div class="wb-ok">已登录：{{ wbNickname }}</div>
+                <div class="help">凭据已安全保存，无需手输。下方任务区可勾选「签到」。</div>
               </div>
+              <template v-else>
+                <div class="wb-qr">
+                  <div v-if="wbLoading && !wbQrDataUrl" class="empty" style="padding:20px">生成二维码中…</div>
+                  <img v-else-if="wbQrDataUrl" :src="wbQrDataUrl" alt="WorkBuddy 登录二维码" class="wb-qr-img" />
+                </div>
+                <div class="help" style="text-align:center">用 WorkBuddy 扫码登录，成功后自动填入凭据</div>
+                <button type="button" class="btn ghost sm" style="margin:8px auto 0;display:block" @click="startWbLogin">刷新二维码</button>
+              </template>
             </template>
 
             <template v-else>
@@ -496,7 +532,7 @@ async function doSubmit() {
       <div class="drawer-foot">
         <button class="btn" @click="emit('close')">取消</button>
         <button class="btn primary" :disabled="submitting || loadingSite" @click="submit">
-          {{ submitting ? '添加中…' : (isWorkbuddy ? (wbChecked.length ? `添加 ${wbChecked.length} 个账号` : '添加账号') : (multiTask ? (selectedKeys.length > 1 ? `添加 ${selectedKeys.length} 个任务` : '添加任务') : (exists ? '再添加一个账号' : '添加任务'))) }}
+          {{ submitting ? '添加中…' : (isWorkbuddy ? '添加账号' : (multiTask ? (selectedKeys.length > 1 ? `添加 ${selectedKeys.length} 个任务` : '添加任务') : (exists ? '再添加一个账号' : '添加任务'))) }}
         </button>
       </div>
     </div>

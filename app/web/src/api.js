@@ -31,8 +31,9 @@ export const api = {
   taskTypes: () => taskTypes(),
   taskDetail: (id) => req('GET', `/api/tasks/${id}/detail`),
   createTask: (payload) => req('POST', '/api/tasks', payload),
-  // WorkBuddy 保号站点的账号来自 NAS 上的 wb2api 目录，前端拉列表让用户勾选导入
-  workbuddyAccounts: () => req('GET', '/api/workbuddy/accounts'),
+  // WorkBuddy 保号站点：OAuth 扫码登录。start 拿 state+authUrl，poll 轮询登录结果。
+  workbuddyLoginStart: () => req('POST', '/api/workbuddy/login/start', {}),
+  workbuddyLoginPoll: (state) => req('POST', '/api/workbuddy/login/poll', { state }),
   patchTask: (id, payload) => req('PATCH', `/api/tasks/${id}`, payload),
   deleteTask: (id) => req('DELETE', `/api/tasks/${id}`),
   runNow: (id) => req('POST', `/api/tasks/${id}/run`),

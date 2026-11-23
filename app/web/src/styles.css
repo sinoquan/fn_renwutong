@@ -1840,3 +1840,9 @@ body {
 /* 批量条没选中时：只留两个全选入口，视觉上退到背景里 */
 .tw-selbar.empty { background: #fff; border-top-style: dashed; }
 .tw-selbar.empty .n { color: var(--text-2); }
+
+/* WorkBuddy 扫码登录 */
+.wb-qr { text-align: center; padding: 12px 0 4px; }
+.wb-qr-img { width: 220px; height: 220px; border: 1px solid var(--border); border-radius: 8px; }
+.wb-logged { padding: 8px 0 4px; }
+.wb-ok { font-size: 14px; font-weight: 600; color: var(--ok, #18a058); }
