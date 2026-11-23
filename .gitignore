@@ -26,3 +26,7 @@ app/*.png
 *.log
 .DS_Store
 Thumbs.db
+
+# ===== 打包自带的浏览器二进制（体积大，用 fetch_chromium.py 下载，不入库）=====
+sidecar/chromium/
+sidecar/*.zip
