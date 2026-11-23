@@ -32,13 +32,17 @@ tasks:
     check:
       # 未登录特征（未登录首页/论坛页含「请 登录 后使用快捷导航」「注册[Register]」）
       notLogin: ["请 登录 后使用快捷导航", "没有帐号？", "注册[Register]", "takelogin.php"]
-      # 已签到：Discuz 任务插件领取后页面不再出现「领取今日签到奖励」入口
-      already: ["已领取", "已完成", "今日已签到", "您已经领取"]
-      # 未签到：论坛页有「领取今日签到奖励」入口（id=res-sign）。
-      # 但点它跳 home.php?mod=task 会被创宇盾强制验证码（实测：HTTP 返回
-      # "Please enable JavaScript"，真实 Chromium 返回「访问验证·验证码访问」，
-      # 同源 fetch 也返回 wzws-waf 挑战页）。所以只能报 manual 让用户自己点一下。
+      # 未签到：论坛页有「领取今日签到奖励」入口（div#res-sign）。
+      # 点它跳 home.php?mod=task 会被创宇盾强制验证码（实测 HTTP 返回
+      # "Please enable JavaScript"、真实 Chromium 返回「访问验证·验证码访问」、
+      # 同源 fetch 也返回 wzws-waf 挑战页），所以只能报 manual 让用户自己点。
+      # 注意 judgeAll 顺序是 notLogin → manual → already → success，manual 优先，
+      # 所以「未签到」一定先命中这里，不会被下面的 success 抢先。
       manual: ["领取今日签到奖励"]
+      # 已签到：签到前后页面唯一差异就是「领取今日签到奖励」区块消失（整页 diff 实测），
+      # 页面不会新增任何「已完成」文案 —— 所以不能靠 already 关键词判定，
+      # 只能靠「manual 没命中 → 落到 success」。这里用一个该站必有的稳定文案兜底。
+      success: ["吾爱破解"]
 
   - key: login
     name: 模拟登录
