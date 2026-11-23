@@ -39,6 +39,10 @@ var producedReasons = []string{
 	"browser_disabled",        // cmd/main.go browserGate
 	"browser_home_unwritable", // sidecar/src/launcher.mjs #ensureHome
 	"playwright_missing",      // sidecar/src/launcher.mjs loadChromium catch
+	// 以下三个由 sidecar 侧产出（脚本的声明通道 + 引擎的分类通道），不是 Go 的浏览器实现：
+	"host_not_allowed", // sidecar/src/run-task.mjs 白名单拦截 / page.mjs 的 host_blocked
+	"captcha_required", // sidecar 脚本用 ctx.fail 声明（契约允许的三个之一）
+	"internal_error",   // sidecar/src/run-task.mjs 兜底分类（classifyError → unknown）
 }
 
 func contains(list []string, v string) bool {
@@ -61,20 +65,35 @@ func TestActivePoliciesHaveProducers(t *testing.T) {
 	}
 }
 
-// 双向断言 2：反过来 —— 凡是"环境类"的生产者，都必须能在策略表里查到（或被 EnvBlocked 覆盖）。
-// 这里用真实的 browserFail 语义核对：环境码必须三免，真失败必须保留惩罚。
+// 双向断言 2：反过来 —— 产出的每个码都必须拿到**契约规定**的处置。
+//
+// 这里用表而不是"环境 vs 真失败"二分：契约 §4 里有四类处置
+// （三免 / 只推送 / 只计失败 / 计失败+推送），二分装不下。
 func TestProducedReasonsMapToExpectedPolicy(t *testing.T) {
+	defaultPolicy := model.RunPolicy{Retryable: true, CountFailure: true, Notify: true}
+	special := map[string]model.RunPolicy{
+		// 环境类（装了/开了就能好）→ 三免
+		"browser_missing":         {},
+		"browser_unavailable":     {},
+		"browser_launch_failed":   {},
+		"browser_disabled":        {},
+		"browser_home_unwritable": {},
+		"playwright_missing":      {},
+		// 配置写错（白名单/规则声明）→ 不重试、不计失败、**推送**
+		"host_not_allowed": {Notify: true},
+		// 站点类（对应 manual 状态）→ 不重试、计失败、不推送
+		"captcha_required": {CountFailure: true},
+		// 程序错 → 不重试、计失败、推送
+		"internal_error": {CountFailure: true, Notify: true},
+	}
 	for _, code := range producedReasons {
-		p := model.PolicyOf(code, sites.EnvBlockedReason(code))
-		if sites.EnvBlockedReason(code) {
-			if p.Retryable || p.CountFailure || p.Notify {
-				t.Fatalf("环境码 %q 必须三种惩罚全免，实际 %+v", code, p)
-			}
-			continue
+		want, ok := special[code]
+		if !ok {
+			want = defaultPolicy
 		}
-		// 真失败（超时/崩溃/会话断开/步骤失败/忙）保持原有惩罚
-		if !p.Retryable || !p.CountFailure || !p.Notify {
-			t.Fatalf("真失败 %q 必须保持可重试/计失败/推送，实际 %+v", code, p)
+		got := model.PolicyOf(code, sites.EnvBlockedReason(code))
+		if got != want {
+			t.Fatalf("%q 的处置应为 %+v（契约 §4），实际 %+v", code, want, got)
 		}
 	}
 }
