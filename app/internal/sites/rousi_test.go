@@ -401,7 +401,7 @@ func TestRousiPostRequestsCarryOrigin(t *testing.T) {
 	}
 }
 
-// 16. 403 origin_not_allowed → failed + upstream_contract，**不是** not_login。
+// 16. 403 origin_not_allowed → failed + rousi_upstream_contract，**不是** not_login。
 func TestRousiOriginRejectedNotLogin(t *testing.T) {
 	const originRejected = `{"code":"origin_not_allowed","detail":"写请求必须来自受信任的同源页面。","status":403,"title":"请求来源无效"}`
 
@@ -412,24 +412,24 @@ func TestRousiOriginRejectedNotLogin(t *testing.T) {
 	if res.Status != model.StatusFailed {
 		t.Fatalf("origin_not_allowed 应 failed（不能报 not_login 误导用户改密码），实际 %q", res.Status)
 	}
-	if res.Reason != "upstream_contract" {
-		t.Fatalf("应 reason=upstream_contract，实际 %q", res.Reason)
+	if res.Reason != "rousi_upstream_contract" {
+		t.Fatalf("应 reason=rousi_upstream_contract，实际 %q", res.Reason)
 	}
 
 	// 签到阶段被拒
 	m2 := newRousiMock(t, 200, okLoginBody, false, 403, originRejected)
 	site2 := newRousiTestSite(m2.srv.URL)
 	res2, _ := site2.RunTask(context.Background(), rousiTaskCheckin, rousiCreds())
-	if res2.Status != model.StatusFailed || res2.Reason != "upstream_contract" {
-		t.Fatalf("签到阶段 origin_not_allowed 应 failed+upstream_contract，实际 %q / %q", res2.Status, res2.Reason)
+	if res2.Status != model.StatusFailed || res2.Reason != "rousi_upstream_contract" {
+		t.Fatalf("签到阶段 origin_not_allowed 应 failed+rousi_upstream_contract，实际 %q / %q", res2.Status, res2.Reason)
 	}
 	// 不可重试（重试改不了来源契约）
 	if p := model.PolicyOf(res2.Reason, res2.EnvBlocked); p.Retryable {
-		t.Fatalf("upstream_contract 不该重试，实际 %+v", p)
+		t.Fatalf("rousi_upstream_contract 不该重试，实际 %+v", p)
 	}
 	// 不该计失败（是我方实现问题，不是用户任务问题）
 	if p := model.PolicyOf(res2.Reason, res2.EnvBlocked); p.CountFailure {
-		t.Fatalf("upstream_contract 不该计失败，实际 %+v", p)
+		t.Fatalf("rousi_upstream_contract 不该计失败，实际 %+v", p)
 	}
 }
 

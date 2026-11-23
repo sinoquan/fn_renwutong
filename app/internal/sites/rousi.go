@@ -258,7 +258,7 @@ func (r *rousiSite) login(ctx context.Context, jar http.CookieJar, username, pas
 		return nil, &model.RunResult{
 			Status:  model.StatusFailed,
 			Message: "站点拒绝了请求来源（Origin），需要更新实现",
-			Reason:  "upstream_contract",
+			Reason:  "rousi_upstream_contract",
 			Detail:  rousiRedact(string(b)),
 		}
 	}
@@ -444,7 +444,7 @@ func (r *rousiSite) claimAttendance(ctx context.Context, jar http.CookieJar, csr
 		return model.RunResult{
 			Status:  model.StatusFailed,
 			Message: "站点拒绝了请求来源（Origin），需要更新实现",
-			Reason:  "upstream_contract",
+			Reason:  "rousi_upstream_contract",
 			Detail:  rousiRedact(string(b)),
 		}
 	}

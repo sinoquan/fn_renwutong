@@ -142,7 +142,7 @@ var reasonPolicies = map[string]RunPolicy{
 	// 上游契约变化（如 PeerGo 的 403 origin_not_allowed）：**是我们的实现问题**，不是用户的
 	// 账号或任务问题 —— 重试没用、也不该算用户失败，但必须推送让我们知道要改代码。
 	// 与 scriptPolicy 同一族（我们自己的错 → 不计失败、要推送）。
-	"upstream_contract": RunPolicy{Notify: true},
+	"rousi_upstream_contract": RunPolicy{Notify: true},
 }
 
 // plannedReasons 是**当前还没有任何生产者**、等 S2 接 sidecar 才会产生的错误码。
