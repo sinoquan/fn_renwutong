@@ -18,7 +18,9 @@ const props = defineProps({
   // 窄屏时详情在抽屉里，需要右上角关闭
   closable: { type: Boolean, default: false },
   // 正在执行：动作条的按钮转 spinner 并禁用（执行状态在列表页，这里只接收）
-  running: { type: Boolean, default: false }
+  running: { type: Boolean, default: false },
+  // 站点地址（B 稿右下角那张小卡）
+  siteUrl: { type: String, default: '' }
 })
 // 动作全部上抛：面板不知道列表怎么开编辑弹层、怎么批量刷新
 const emit = defineEmits(['toast', 'run', 'refill', 'more', 'edit', 'remove', 'toggle', 'close'])
@@ -203,6 +205,20 @@ function explain(status, message, detail) {
   }
 }
 
+// 详情里的状态 pill 用短状态词（与列表一致），不写整句
+const pillText = computed(() => {
+  const t = props.task
+  if (t.ruleMissing) return '规则已下架'
+  if (!t.enabled) return (t.failDays || 0) >= 3 ? '已自动暂停' : '已停用'
+  if (!t.lastStatus) return '未执行'
+  return (STATUS_TEXT[t.lastStatus] || '未知')
+})
+const STATUS_TEXT = {
+  success: '成功', already: '今日已完成', not_login: '凭据过期',
+  manual: '需要人工', failed: '失败', cred_unreadable: '凭据不可解',
+  rule_missing: '规则已下架', missed: '未执行', running: '执行中'
+}
+
 // 标题行的小徽标：先看"能不能跑"，再看上次结果
 const headStatus = computed(() => {
   const t = props.task
@@ -213,6 +229,23 @@ const headStatus = computed(() => {
   return { text: s.text, tone: s.tone === 'muted' ? 'idle' : s.tone }
 })
 
+// 状态行右侧三件套：时间 / HTTP 码 / 耗时（B 稿那一行）
+const lastAtText = computed(() => {
+  const r = latestRun.value
+  if (!r) return ''
+  return fmtTime(r.startedAt)
+})
+const lastHttp = computed(() => {
+  const d = (latestRun.value && latestRun.value.detail) || ''
+  const m = d.match(/HTTP\s+(\d{3})/)
+  return m ? m[1] : ''
+})
+const lastDur = computed(() => {
+  const r = latestRun.value
+  if (!r || !r.durationMs) return ''
+  return (r.durationMs / 1000).toFixed(1) + 's'
+})
+const siteHost = computed(() => String(props.siteUrl || '').replace(/^https?:\/\//, '').replace(/\/$/, ''))
 const taskTitle = computed(() => props.task.specName || props.task.taskKindLabel || props.task.taskKey || '任务')
 
 // 顶部状况条用最近一次执行来判断；没有执行记录就按"未执行"说
@@ -350,120 +383,122 @@ async function copyRaw() {
     <div v-if="loading" class="empty" style="padding:18px">加载中…</div>
 
     <template v-else>
-      <!-- ① 一句话说清现状：成功只留一行；异常才展开「发生了什么 / 怎么办」 -->
-      <div v-if="dx.tone === 'ok'" class="dx-okline">
-        <i class="dx-okdot"></i>
-        <span class="dx-oktext">{{ okLabel }}</span>
-        <span v-if="okAt" class="dx-okmeta">{{ okAt }}</span>
-        <span v-if="okCode" class="dx-okmeta">{{ okCode }}</span>
-        <span v-if="okDur" class="dx-okmeta">{{ okDur }}</span>
-      </div>
-      <div v-else class="dx-status" :class="dx.tone">
-        <div class="dx-title">{{ dx.title }}</div>
-        <div v-if="dx.what" class="dx-what">{{ dx.what }}</div>
-        <div v-if="latestSuccess && latestSuccess.reward" class="dx-reward">{{ rewardWord }} <b>{{ latestSuccess.reward }}</b></div>
-        <div v-if="dx.where" class="dx-where">{{ latestRun && latestRun.status === 'manual' ? '站点地址' : '出错位置' }}：{{ dx.where }}</div>
-        <div v-if="dx.todo" class="dx-todo"><b>怎么办：</b>{{ dx.todo }}</div>
+      <!-- ① 状态行：一行说清「现在什么状态 · 上次什么时候 · HTTP · 耗时」
+           成功态也是这一行，不再展开成一大块说明（B 稿要求紧凑）。 -->
+      <div class="b-line">
+        <span class="b-pill" :class="dx.tone">{{ pillText }}</span>
+        <span v-if="lastAtText">{{ lastAtText }}</span>
+        <span v-if="lastHttp">HTTP {{ lastHttp }}</span>
+        <span v-if="lastDur">耗时 {{ lastDur }}</span>
+        <span v-if="dx.tone !== 'ok' && latestRun && latestRun.message" class="b-why" :title="latestRun.message">
+          {{ latestRun.message }}
+        </span>
       </div>
 
-      <!-- ② 本次结果 -->
-      <div v-if="latestSuccess && (resultSpecs.length || latestSuccess.reward)" class="dx-block">
-        <div class="dx-block-head">本次结果<span class="dx-at">采集于 {{ fmtTime(latestSuccess.startedAt) }}</span></div>
-        <div v-if="headline && curMap[headline.key]" class="res-primary">
-          <div class="res-primary-main">
-            <div class="res-primary-label">{{ headline.label }}</div>
-            <div class="res-primary-val">
-              {{ fmtValue(headline, curMap[headline.key]) }}<span class="res-unit">{{ unitOf(headline) }}</span>
+      <!-- 位置一行：成功叫「响应位置」、失败叫「出错位置」（沿用上一轮的口径，只是压成一行） -->
+      <div v-if="dx.where" class="b-where">{{ dx.tone === 'ok' ? '响应位置' : '出错位置' }}：{{ dx.where }}</div>
+
+      <div class="b-grid">
+        <div class="b-main">
+          <!-- ② 三栏数据：下次执行 / 连续成功 / 累计 -->
+          <div class="b-stats">
+            <div class="b-stat">
+              <div class="k">下次执行</div>
+              <div class="v">{{ fmtRelative(props.task.nextRunAt) }}</div>
+              <div class="s">{{ props.task.nextRunAt ? fmtTime(props.task.nextRunAt) : '未安排' }}</div>
+            </div>
+            <div class="b-stat">
+              <div class="k">连续成功</div>
+              <div class="v">{{ props.task.successDays || 0 }} 天</div>
+              <div class="s">近 7 天 {{ Math.round((stats.rate || 0) * 100) }}%</div>
+            </div>
+            <div class="b-stat">
+              <div class="k">累计成功 / 失败</div>
+              <div class="v">{{ props.task.okCount || 0 }} / {{ props.task.badCount || 0 }}</div>
+              <div class="s">共 {{ runs.length }} 次记录</div>
             </div>
           </div>
-          <!-- 签到得了什么：只有后台抽到才显示，抽不到不留占位 -->
-          <span v-if="latestSuccess.reward" class="rw-chip res-rw">{{ latestIsOk ? '' : '上次 ' }}+ {{ latestSuccess.reward }}</span>
-        </div>
-        <!-- 站点没声明 result[] 也照样能显示奖励（这是"这次动作的产出"） -->
-        <div v-else-if="latestSuccess.reward" class="dx-reward">{{ rewardWord }} <b>{{ latestSuccess.reward }}</b></div>
-        <div v-if="otherSpecs.length" class="res-grid">
-          <div v-for="item in otherSpecs" :key="item.key" class="res-cell">
-            <div class="res-label">{{ item.label }}</div>
-            <div v-if="curMap[item.key]" class="res-val">
-              {{ fmtValue(item, curMap[item.key]) }}<span class="res-unit">{{ unitOf(item) }}</span>
+
+          <!-- ③ 本次结果：一行主数值 + 奖励，另附字段明细入口（不占大块） -->
+          <div v-if="latestSuccess && (headline || latestSuccess.reward)" class="b-res">
+            <template v-if="headline && curMap[headline.key]">
+              <span class="k">{{ headline.label }}</span>
+              <span class="v">{{ fmtValue(headline, curMap[headline.key]) }}<i>{{ unitOf(headline) }}</i></span>
+            </template>
+            <span v-if="latestSuccess.reward && (latestRun && (latestRun.status === 'success' || latestRun.status === 'already'))"
+                  class="rw-chip" :title="latestSuccess.reward">+ {{ latestSuccess.reward }}</span>
+            <button v-if="latestSuccess.results && latestSuccess.results.length" class="b-rawlink" @click="showRaw = !showRaw">
+              {{ showRaw ? '收起字段明细' : '看字段明细' }}
+            </button>
+          </div>
+          <div v-if="showRaw && latestSuccess && latestSuccess.results && latestSuccess.results.length" class="raw-table">
+            <div class="raw-tr raw-th"><span>字段</span><span>本次值</span><span>原始匹配</span></div>
+            <div v-for="v in latestSuccess.results" :key="v.key" class="raw-tr">
+              <span>{{ (resultSpecs.find(r => r.key === v.key) || {}).label || v.key }}</span>
+              <span>{{ v.text || '—' }}</span>
+              <span class="muted">{{ v.raw || '—' }}</span>
             </div>
-            <template v-else-if="prevMap[item.key]">
-              <div class="res-val none">本次未取到</div>
-              <div class="res-last">
-                上次：{{ fmtValue(item, prevMap[item.key]) }}{{ unitOf(item) }}（{{ fmtTime(prevSuccess.startedAt).slice(0, 5) }}）
+          </div>
+
+          <!-- ④ 更早的记录：默认收起，点开看每次的状态与原文 -->
+          <div v-if="runs.length" class="b-hist" :class="{ open: showHist }">
+            <button class="b-hist-toggle" @click="showHist = !showHist">
+              更早的记录 {{ runs.length }} 次
+              <span class="cv">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" /></svg>
+              </span>
+            </button>
+            <div v-if="showHist" class="b-hist-list">
+              <div v-for="g in runGroups" :key="g.id" class="dx-run">
+                <div class="dx-run-row" @click="toggleRun(g.id)">
+                  <span class="badge" :class="statusOf(g.status).tone" style="font-size:11px">
+                    <i class="bdot"></i>{{ statusOf(g.status).text }}
+                  </span>
+                  <span v-if="g.items[0].reward && (g.status === 'success' || g.status === 'already')"
+                        class="rw-chip" :title="g.items[0].reward">{{ g.items[0].reward }}</span>
+                  <span v-if="g.items.length > 1" class="dx-run-times">×{{ g.items.length }}</span>
+                  <span class="dx-run-at">{{ fmtTime(g.items[0].startedAt) }}</span>
+                  <span class="dx-run-meta">{{ g.items[0].trigger === 'manual' ? '手动' : '定时' }} · {{ g.items[0].durationMs }}ms</span>
+                  <span v-if="g.message && g.message !== statusOf(g.status).text && !/^执行成功$/.test(g.message)"
+                        class="dx-run-msg" :title="g.message">{{ g.message }}</span>
+                  <span class="dx-run-more">{{ openRun === g.id ? '收起' : (g.items.length > 1 ? '展开' : '看原文') }}</span>
+                </div>
+                <div v-if="openRun === g.id" class="dx-run-detail">
+                  <div v-if="runWhy(g.items[0])" class="dx-run-why">{{ runWhy(g.items[0]) }}</div>
+                  <template v-if="g.items.length > 1">
+                    <div v-for="r in g.items" :key="r.id" class="dx-run-item">
+                      <span class="dx-run-item-at">{{ fmtTime(r.startedAt) }}</span>
+                      <span class="dx-run-item-meta">{{ r.trigger === 'manual' ? '手动' : '定时' }} · {{ r.durationMs }}ms</span>
+                      <span class="dx-run-more" @click.stop="openItem = openItem === r.id ? 0 : r.id">
+                        {{ openItem === r.id ? '收起原文' : '看原文' }}
+                      </span>
+                    </div>
+                    <pre v-if="openItem" class="run-detail" style="max-height:240px;overflow:auto">{{
+                      (g.items.find(x => x.id === openItem) || {}).detail || '（这次没有保留响应摘要）'
+                    }}</pre>
+                  </template>
+                  <pre v-else class="run-detail" style="max-height:240px;overflow:auto">{{ g.items[0].detail || '（这条没有保留响应摘要）' }}</pre>
+                </div>
               </div>
-            </template>
-            <div v-else class="res-val none">暂无数据</div>
+              <div v-if="runs.length >= 20" class="dx-empty">只显示最近 20 条</div>
+            </div>
           </div>
         </div>
-        <div v-if="latestSuccess.results.length" class="dx-raw-toggle" @click="showRaw = !showRaw">
-          {{ showRaw ? '收起字段明细' : '看字段明细（规则从页面里取到的原始值）' }}
-        </div>
-        <div v-if="showRaw" class="raw-table">
-          <div class="raw-tr raw-th"><span>字段</span><span>本次值</span><span>原始匹配</span></div>
-          <div v-for="v in latestSuccess.results" :key="v.key" class="raw-tr">
-            <span>{{ (resultSpecs.find(r => r.key === v.key) || {}).label || v.key }}</span>
-            <span>{{ v.text || '—' }}</span>
-            <span class="muted">{{ v.raw || '—' }}</span>
+
+        <!-- ⑤ 右侧小卡：站点地址 + 行内动作（抽屉里的动作用自己的头部，这里不重复） -->
+        <div class="b-side">
+          <div class="k">站点地址</div>
+          <a v-if="props.siteUrl" :href="props.siteUrl" target="_blank" rel="noopener" :title="props.siteUrl">{{ siteHost }}</a>
+          <div v-else class="b-none">未配置</div>
+          <div v-if="headless" class="b-side-acts">
+            <button class="btn primary sm" :disabled="!task.enabled || task.ruleMissing || running" @click="emit('run')">
+              <span v-if="running" class="td-spin"></span>{{ running ? '执行中' : '执行' }}
+            </button>
+            <button class="btn sm" @click="emit('edit')">编辑</button>
+            <button class="btn ghost sm" @click="emit('close')">收起</button>
           </div>
         </div>
       </div>
-
-      <!-- ③ 调度与稳定性：一行看完，不单独占一块 -->
-      <!-- 「每天几次 / 时段」行头已经写了，这里不再重复，只留变化的部分 -->
-      <div class="dx-facts">
-        <span>下次 {{ fmtRelative(props.task.nextRunAt) }}</span>
-        <span>连续成功 {{ props.task.successDays || 0 }} 天</span>
-        <span v-if="props.task.failDays" class="dx-fail">连续失败 {{ props.task.failDays }} 天</span>
-        <span>近 7 天 成功 {{ stats.ok }} / 失败 {{ stats.bad }}（{{ Math.round((stats.rate || 0) * 100) }}%）</span>
-      </div>
-
-      <!-- ④ 更早的记录：最新那次已经由上面那行状态条代表了，这里只列历史。
-           一次都没跑过时整块不出现（上面已经写了"还没有执行记录"式的空状态由 dx 负责）。 -->
-      <div v-if="runGroups.length > 1" class="dx-block dx-hist">
-        <div class="dx-block-head dx-hist-head" @click="showHist = !showHist">
-          <span class="dx-hist-arrow">{{ showHist ? '▾' : '▸' }}</span>
-          更早的记录<span class="dx-at">{{ runs.length }} 次</span>
-          <button v-if="latestRun && latestRun.detail" class="btn ghost sm" style="margin-left:auto" @click.stop="copyRaw">
-            {{ copied ? '已复制' : '复制最近原文' }}
-          </button>
-        </div>
-        <div v-if="showHist" class="dx-hist-list">
-        <div v-for="g in runGroups.slice(1)" :key="g.id" class="dx-run">
-          <div class="dx-run-row" @click="toggleRun(g.id)">
-            <span class="badge" :class="statusOf(g.status).tone" style="font-size:11px">
-              <i class="bdot"></i>{{ statusOf(g.status).text }}
-            </span>
-            <span v-if="g.items[0].reward && (g.status === 'success' || g.status === 'already')" class="rw-chip" :title="g.items[0].reward">{{ g.items[0].reward }}</span>
-            <span v-if="g.items.length > 1" class="dx-run-times">×{{ g.items.length }}</span>
-            <span class="dx-run-at">{{ fmtTime(g.items[0].startedAt) }}</span>
-            <span class="dx-run-meta">{{ g.items[0].trigger === 'manual' ? '手动' : '定时' }} · {{ g.items[0].durationMs }}ms</span>
-            <span v-if="g.message && g.message !== statusOf(g.status).text && !/^执行成功$/.test(g.message)"
-                  class="dx-run-msg" :title="g.message">{{ g.message }}</span>
-            <span class="dx-run-more">{{ openRun === g.id ? '收起' : (g.items.length > 1 ? '展开' : '看原文') }}</span>
-          </div>
-          <div v-if="openRun === g.id" class="dx-run-detail">
-            <div v-if="runWhy(g.items[0])" class="dx-run-why">{{ runWhy(g.items[0]) }}</div>
-            <!-- 合并组：先列出每次的时间，想深挖哪次再单独展开原文 -->
-            <template v-if="g.items.length > 1">
-              <div v-for="r in g.items" :key="r.id" class="dx-run-item">
-                <span class="dx-run-item-at">{{ fmtTime(r.startedAt) }}</span>
-                <span class="dx-run-item-meta">{{ r.trigger === 'manual' ? '手动' : '定时' }} · {{ r.durationMs }}ms</span>
-                <span class="dx-run-more" @click.stop="openItem = openItem === r.id ? 0 : r.id">
-                  {{ openItem === r.id ? '收起原文' : '看原文' }}
-                </span>
-              </div>
-              <pre v-if="openItem" class="run-detail" style="max-height:240px;overflow:auto">{{
-                (g.items.find(x => x.id === openItem) || {}).detail || '（这次没有保留响应摘要）'
-              }}</pre>
-            </template>
-            <pre v-else class="run-detail" style="max-height:240px;overflow:auto">{{ g.items[0].detail || '（这条没有保留响应摘要）' }}</pre>
-          </div>
-        </div>
-        <div v-if="runs.length >= 20" class="dx-empty">只显示最近 20 条</div>
-        </div>
-      </div>
-
     </template>
     </div>
   </div>

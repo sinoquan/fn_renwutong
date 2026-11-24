@@ -201,7 +201,7 @@ const specIndex = computed(() => {
   for (const s of sites.value) {
     const order = {}
     ;(s.tasks || []).forEach((sp, i) => { order[sp.key] = i })
-    m[s.id] = { order, categoryText: s.categoryText || '' }
+    m[s.id] = { order, categoryText: s.categoryText || '', url: s.url || '' }
   }
   return m
 })
@@ -408,6 +408,8 @@ const shownGroups = computed(() => {
   const p = pinnedGroup.value
   return p ? [p].concat(list) : list
 })
+const filteredTasksCount = computed(() => shownGroups.value.reduce((n, g) => n + tasksOf(g).length, 0))
+
 const needGroups = computed(() => shownGroups.value.filter(g => g.bad))
 const okGroups = computed(() => shownGroups.value.filter(g => !g.bad && g.enabled))
 // 全停用的账号组单独一节，不能混在「正常」里——否则一行灰色的「已停用」混在绿色成功里很别扭
@@ -456,10 +458,9 @@ const failedCount = computed(() => tasks.value.filter(t => t.enabled && t.lastSt
 const tbToken = {}
 
 watchEffect(() => {
-  const sub = loading.value
-    ? ''
-    : `<b>${counts.value.all}</b> 条任务 · <b class="bad">${counts.value.bad}</b> 条待处理`
-  tb.set({ sub, buttons: [] }, tbToken)
+  // B 稿把「N 条任务 · M 条待处理」放在内容区的 page-head 里（右侧还有「执行全部」），
+  // 顶栏只留页面标题，避免同一屏出现两遍同样的数字。
+  tb.set({ sub: '', buttons: [] }, tbToken)
 })
 
 // ---------- 抽屉与定位 ----------
@@ -1036,173 +1037,256 @@ function clockOf(ts) {
   return `${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
+// ---------- B 稿展示辅助 ----------
+// B 稿的状态色只有 ok / warn / bad / muted 四档
+function toneClass(t) {
+  if (!t.enabled) return 'muted'
+  if (t.ruleMissing) return 'muted'
+  const s = statusOfTask(t).tone
+  if (s === 'bad') return 'bad'
+  if (s === 'warn') return 'warn'
+  if (s === 'ok') return 'ok'
+  return 'muted'
+}
+
+function nextRel(ts) { return ts ? fmtRelative(ts) : '—' }
+function nextAbs(ts) { return ts ? clockOf(ts) : '' }
+function nextText(ts) { return ts ? `${fmtRelative(ts)} ${clockOf(ts)}` : '' }
+
+// 账号里"需要处理"的条数（B 稿 meta 行那个红字）
+function pendingOf(g) {
+  return tasksOf(g).filter(t => bucketOf(t) === 'bad').length
+}
+
+function siteUrlOf(g) {
+  return (specIndex.value[g.siteId] || {}).url || ''
+}
+
+// 头部汇总：站点数 / 全局最近一次执行
+const siteCount = computed(() => new Set(shownGroups.value.map(g => g.siteId)).size)
+const nextRunAt = computed(() => shownGroups.value.reduce((n, g) => {
+  if (!g.nextAt) return n
+  return n ? Math.min(n, g.nextAt) : g.nextAt
+}, 0))
+
+const allSel = computed(() => shownGroups.value.length > 0 && shownGroups.value.every(g => selKeys.value.includes(g.key)))
+const someSel = computed(() => !allSel.value && shownGroups.value.some(g => selKeys.value.includes(g.key)))
+
+function toggleAll(e) {
+  const on = e.target.checked
+  const keys = shownGroups.value.map(g => g.key)
+  if (on) selKeys.value = Array.from(new Set(selKeys.value.concat(keys)))
+  else selKeys.value = selKeys.value.filter(k => !keys.includes(k))
+}
+
+// 「执行全部」：只跑当前筛选结果里启用的任务，逐条提交，给一次确认
+const runAllBusy = ref(false)
+async function runAll() {
+  const list = []
+  for (const g of shownGroups.value) {
+    for (const t of tasksOf(g)) if (t.enabled && !t.ruleMissing) list.push(t)
+  }
+  if (!list.length) { toast('当前筛选下没有可执行的任务'); return }
+  const ok = await askConfirm({
+    title: `执行全部 ${list.length} 条任务？`,
+    message: '按顺序逐条提交，执行中的进度可以在行内展开里看。',
+    okText: '开始执行',
+    danger: false
+  })
+  if (!ok) return
+  runAllBusy.value = true
+  let n = 0
+  for (const t of list) {
+    try { await api.runNow(t.id); n++ } catch (e) { /* 单条失败不阻断 */ }
+  }
+  runAllBusy.value = false
+  toast(`已提交 ${n} 条任务`)
+  setTimeout(load, 2000)
+  setTimeout(load, 6000)
+}
+
+// 点某条任务卡片：展开这个账号并切到那条任务的 TAB
+function openChip(g, t) {
+  expandedKey.value = g.key
+  selectedId.value = t.id
+}
+
 function onEmptyGo() { emit('go', 'sites') }
 </script>
 
 <template>
   <div class="tasks-page">
-    <!-- 筛选条：状态互斥 → 下划线 tab；分类 → 下拉 -->
-    <div class="tw-top">
-      <div class="filterbar">
-        <div class="ftabs">
-          <div v-for="f in filters" :key="f.key" class="ftab"
-               :class="{ on: filter === f.key }" @click="setFilter(f.key)">
-            {{ f.label }}<sup>{{ f.count }}</sup>
-          </div>
+    <!-- ① 顶部汇总条：数字 + 执行全部（B 稿把计数从顶栏挪到这里） -->
+    <div class="page-head">
+      <div>
+        <div class="ph-title">
+          {{ counts.all }} 条任务<span class="sep">·</span>
+          <span class="ph-bad">{{ counts.bad }} 条待处理</span>
         </div>
-        <div class="filterbar-right">
-          <button v-if="filter === 'bad' && failedCount" class="btn sm ghost" style="white-space:nowrap"
-                  :title="`把这 ${failedCount} 条「执行失败」的任务立刻重跑一次（凭据失效、需人工的不在里面）`"
-                  @click="retryFailed">
-            重试这 {{ failedCount }} 条失败
-          </button>
-          <div class="fsearch">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
-            </svg>
-            <input v-model="keyword" placeholder="搜索站点、账号或任务" />
-          </div>
-          <select class="fselect" v-model="catFilter">
-            <option value="all">全部分类</option>
-            <option v-for="c in catOptions" :key="c.key" :value="c.key">{{ c.label }} {{ c.count }}</option>
-          </select>
+        <div class="ph-sub">
+          {{ siteCount }} 个站点 · 按异常优先排序
+          <template v-if="nextRunAt"> · 下次执行 {{ nextText(nextRunAt) }}</template>
         </div>
       </div>
-      <div class="hline"></div>
+      <button class="btn primary" :disabled="runAllBusy" @click="runAll">
+        <span v-if="runAllBusy" class="spin-sm"></span>
+        <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+        执行全部
+      </button>
     </div>
 
-    <div class="tw-body">
-      <div v-if="loading" class="empty" style="padding:32px">加载中…</div>
-      <div v-else-if="!tasks.length" class="empty" style="padding:32px">
-        <div class="big">还没有任务</div>
-        <div class="small">去「任务大厅」挑一个站点，填上账号凭据就能开始</div>
-        <div style="margin-top:12px"><button class="btn primary" @click="onEmptyGo">去任务大厅</button></div>
+    <!-- ② 工具栏：状态分段 + 全选 + 搜索 + 分类 -->
+    <div class="toolbar">
+      <div class="tabs-status">
+        <button v-for="f in filters" :key="f.key" class="tab-status"
+                :class="{ active: filter === f.key }" @click="setFilter(f.key)">
+          {{ f.label }}<span class="n">{{ f.count }}</span>
+        </button>
       </div>
-      <div v-else-if="!shownGroups.length" class="empty" style="padding:32px">
-        <div class="big">这个筛选下没有任务</div>
-        <div class="small">换个状态或分类看看</div>
+      <label class="all-label" title="选中当前筛选结果里的全部账号">
+        <span class="cb">
+          <input type="checkbox" :checked="allSel" :indeterminate.prop="someSel" @change="toggleAll" />
+        </span>
+        全选
+      </label>
+      <button class="btn sm ghost" title="只选中「需要处理」的账号" @click="selectAllNeed">全选异常</button>
+      <div class="tool-right">
+        <label class="search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <input v-model="keyword" type="search" placeholder="搜索站点 / 账号 / 任务名" />
+        </label>
+        <select class="select" v-model="catFilter">
+          <option value="all">全部分类</option>
+          <option v-for="c in catOptions" :key="c.key" :value="c.key">{{ c.label }}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ③ 表格 -->
+    <div class="table">
+      <div class="thead">
+        <span></span>
+        <span>站点 / 账号</span>
+        <span class="th-tasks">任务结果 <span>每条任务并排</span></span>
+        <span>下次执行</span>
+        <span style="text-align:right">操作</span>
       </div>
 
-      <template v-else>
-        <div class="tw-thead">
-          <div>站点 · 账号</div>
-          <div>任务与结果</div>
-          <div>下次执行</div>
-          <div class="ta-r">操作</div>
+      <div class="rows">
+        <div v-if="loading" class="empty" style="padding:40px">加载中…</div>
+        <div v-else-if="!tasks.length" class="empty" style="padding:40px">
+          <div class="big">还没有任务</div>
+          <div class="small">去「任务大厅」挑一个站点，填上账号凭据就能开始</div>
+          <div style="margin-top:12px"><button class="btn primary" @click="onEmptyGo">去任务大厅</button></div>
+        </div>
+        <div v-else-if="!shownGroups.length" class="empty" style="padding:40px">
+          <div class="big">没有匹配的站点</div>
+          <div class="small">换个筛选条件试试</div>
         </div>
 
-        <!-- 正常 / 已停用 -->
-        <template v-for="sec in groupSections" :key="sec.key">
-          <div v-if="sec.title" class="tw-sec" :class="sec.cls">
-            <b>{{ sec.title }}</b><span class="n">{{ sec.items.length }}</span><i class="bar"></i>
-          </div>
-          <template v-for="g in sec.items" :key="g.key">
-          <div :ref="(el) => setRowEl(g.key, el)"
-               class="tw-grow" :class="['t-' + rowTone(g), { off: !g.enabled, sel: selKeys.includes(g.key), 'hit-row': isFocusRow(g), open: expandedKey === g.key }]"
-               @click="selectGroup(g)">
-            <label class="tw-pick" @click.stop>
-              <input type="checkbox" :checked="selKeys.includes(g.key)" @change="toggleSel(g)" />
-            </label>
-            <div class="tw-c-site">
-              <SiteAvatar :id="g.siteId" :name="g.siteName" :category="g.category" :size="26" />
-              <div class="site-body">
-                <div class="site-line">
-                  <span class="site-name" :title="g.title">{{ g.siteName }}</span>
-                  <template v-if="g.label">
-                    <span class="acct-sep">|</span>
-                    <span class="acct-name" :title="g.title">{{ g.label }}</span>
-                  </template>
-                  <span v-if="!g.enabled" class="tw-flag off">停用</span>
-                  <span v-if="g.ruleMissing" class="tw-flag miss">规则下架</span>
-                  <span v-if="pinnedKey === g.key && !filteredKeys.has(g.key)" class="tw-flag pin">已跳转定位</span>
+        <template v-else>
+          <div v-for="g in shownGroups" :key="g.key" class="row-wrap"
+               :class="{ open: expandedKey === g.key, selected: selKeys.includes(g.key), off: !g.enabled }">
+            <div class="site-row" @click="selectGroup(g)">
+              <!-- 勾选框常驻占位（32px 列）：hover 只改底色/描边，不占位变化，行内容不位移 -->
+              <label class="cb" title="选择这个账号" @click.stop>
+                <input type="checkbox" :checked="selKeys.includes(g.key)" @change="toggleSel(g)" />
+              </label>
+
+              <div class="site">
+                <SiteAvatar :id="g.siteId" :name="g.siteName" :category="g.category" :size="28" />
+                <div class="site-txt">
+                  <div class="name">
+                    <span class="nm" :title="g.title">{{ g.siteName }}</span>
+                    <span v-if="g.label && g.label !== g.siteName" class="acct">{{ g.label }}</span>
+                  </div>
+                  <div class="meta">
+                    {{ g.categoryText }} · {{ g.tasks.length }} 个任务
+                    <template v-if="pendingOf(g)"> · <span class="bad">{{ pendingOf(g) }} 条待处理</span></template>
+                    <template v-if="!g.enabled"> · 已停用</template>
+                  </div>
                 </div>
-                <div class="site-meta">{{ g.categoryText }} · {{ g.tasks.length }} 个任务</div>
               </div>
-            </div>
 
-            <div class="tw-c-res">
-              <div v-for="t in tasksOf(g)" :key="t.id" class="tw-r"
-                   :class="['t-' + toneOfTask(t), { cur: selectedId === t.id, hit: focusTaskId === t.id }]"
-                   @click.stop="selectTask(t)" @dblclick.stop="openDetail(t)">
-                <span v-if="specName(t) && specName(t) !== t.siteName" class="tw-tt" :class="'tt-' + toneOf(t.taskKind)" :title="specName(t)">{{ specName(t) }}</span>
-                <span class="tw-out" :title="summaryOf(t)">{{ summaryOf(t) || '—' }}</span>
-                <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">+ {{ t.lastReward }}</span>
-                <span class="tw-st" :class="statusOfTask(t).tone" :title="statusOfTask(t).title">
-                  <i class="dot"></i>{{ statusOfTask(t).text }}
-                </span>
-                <button class="tw-mini-run" :class="{ on: !!busy[t.id] }"
-                        :disabled="busy[t.id] || !t.enabled || t.ruleMissing"
-                        :title="`只执行「${specName(t)}」`"
-                        @click.stop="runOne(t)">
-                  <span v-if="busy[t.id]" class="spin-sm"></span>
-                  <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+              <div class="chips" :class="{ dense: tasksOf(g).length > 2 }">
+                <div v-for="t in tasksOf(g)" :key="t.id" class="chip"
+                     :class="{ active: expandedKey === g.key && selectedId === t.id }"
+                     @click.stop="openChip(g, t)">
+                  <div class="chip-top">
+                    <span class="type">{{ specName(t) }}</span>
+                    <span class="st" :class="toneClass(t)" :title="statusOfTask(t).title">
+                      <i class="d"></i>{{ statusOfTask(t).text }}
+                    </span>
+                    <span class="sum" :title="summaryOf(t)">{{ summaryOf(t) || '—' }}</span>
+                    <span class="counts" :title="`累计成功 ${t.okCount || 0} 次，失败 ${t.badCount || 0} 次`">
+                      <b>{{ t.okCount || 0 }}</b>/<i>{{ t.badCount || 0 }}</i>
+                    </span>
+                    <button class="iconbtn" title="执行这一次"
+                            :disabled="busy[t.id] || !t.enabled || t.ruleMissing"
+                            @click.stop="runOne(t)">
+                      <span v-if="busy[t.id]" class="spin-sm"></span>
+                      <svg v-else width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                    </button>
+                  </div>
+                  <div class="chip-bot">
+                    <span class="nr">下次 {{ nextRel(t.nextRunAt) }}<template v-if="t.nextRunAt"> · {{ nextAbs(t.nextRunAt) }}</template></span>
+                    <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">+ {{ t.lastReward }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="next">
+                {{ nextRel(g.nextAt) }}
+                <span>{{ nextAbs(g.nextAt) || '未安排' }}</span>
+              </div>
+
+              <div class="ops" @click.stop>
+                <button class="switch" :class="{ on: g.enabled, part: g.enabled && g.tasks.some(t => !t.enabled) }"
+                        :title="g.enabled ? '停用这个账号' : '启用这个账号'" @click="toggleGroup(g)"></button>
+                <button class="iconbtn" :title="g.tasks.length > 1 ? `执行（${g.tasks.filter(t => t.enabled).length} 个任务）` : '执行'"
+                        :disabled="busy[g.key] || !g.enabled" @click="runGroup(g)">
+                  <span v-if="busy[g.key]" class="spin-sm"></span>
+                  <svg v-else width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                 </button>
-                <span class="tw-cum" :title="`累计成功 ${t.okCount || 0} 次，失败 ${t.badCount || 0} 次`">
-                  <b class="o">{{ t.okCount || 0 }}</b>/<b class="f">{{ t.badCount || 0 }}</b>
+                <button class="iconbtn" title="编辑（凭据与时段）" @click="editGroup(g)">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M4 20h4L20 8l-4-4L4 16z" />
+                  </svg>
+                </button>
+                <span class="chev" :class="{ open: expandedKey === g.key }">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m6 9 6 6 6-6" /></svg>
                 </span>
               </div>
             </div>
 
-            <div class="tw-c-next" :class="{ faint: !g.nextAt }">
-              <template v-if="g.nextAt">
-                {{ fmtRelative(g.nextAt) }}<div class="at">{{ clockOf(g.nextAt) }}</div>
-              </template>
-              <template v-else>—</template>
-            </div>
-
-            <div class="tw-c-act" @click.stop>
-              <div class="tw-sw" :class="{ on: g.enabled, part: g.enabled && g.tasks.some(t => !t.enabled) }"
-                   :title="g.enabled ? `停用这个账号下的 ${g.tasks.length} 条任务` : `启用这个账号下的 ${g.tasks.length} 条任务`"
-                   @click="toggleGroup(g)"></div>
-              <button class="icb run" :title="g.tasks.length > 1 ? `执行（${g.tasks.filter(t => t.enabled).length} 个任务）` : '执行'"
-                      :disabled="busy[g.key] || !g.enabled" @click="runGroup(g)">
-                <svg v-if="!busy[g.key]" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                <span v-else class="spin-sm"></span>
-              </button>
-              <button class="icb" title="编辑（凭据与时段）" @click="editGroup(g)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-                </svg>
-              </button>
-              <button class="icb del" title="删除这个账号及其任务" @click="removeGroup(g)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 7h16" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                  <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M10 11v6M14 11v6" />
-                </svg>
-              </button>
-            </div>
+            <!-- 展开：灰底圆角框包住「TAB + 详情」，左蓝条由 .row-wrap.open 提供 -->
+            <TaskInlinePanel v-if="expandedKey === g.key"
+                             :tasks="tasksOf(g)" :active-id="selectedId" :category-text="g.categoryText"
+                             :site-url="siteUrlOf(g)"
+                             :busy="busy" :con="drawerOpen ? null : con"
+                             @select="selectTask" @run="runTask" @toggle="toggleTask" @edit="openEdit"
+                             @remove="removeTask" @toast="toast" @close="expandedKey = null" />
           </div>
 
-          <!-- 行内展开：TAB 数 = 这个账号的任务数，内容复用 TaskDetailPanel -->
-          <TaskInlinePanel v-if="expandedKey === g.key"
-                           :tasks="tasksOf(g)" :active-id="selectedId" :category-text="g.categoryText"
-                           :busy="busy" :con="drawerOpen ? null : con"
-                           @select="selectTask" @run="runTask" @toggle="toggleTask" @edit="openEdit"
-                           @remove="removeTask" @toast="toast" @close="expandedKey = null" />
-          </template>
+          <div class="tw-foot">
+            <span>共 {{ shownGroups.length }} 个账号 · {{ filteredTasksCount }} 个任务</span>
+            <span>每 15 秒刷新</span>
+          </div>
         </template>
-
-        <!-- 列表底部：极淡的总数提示。滚动条不明显时，这一行也在告诉用户
-             "一共才这么多 / 下面还有"，避免误以为没显示全。 -->
-        <div class="tw-foot">
-          <span>共 {{ groups.length }} 个账号 · {{ tasks.length }} 个任务</span>
-        </div>
-      </template>
+      </div>
     </div>
 
-    <!-- 批量条 -->
-    <!-- 批量条：常显（否则一个都没选时点不到"全选"）；没选时只留两个全选入口 -->
-    <div v-if="shownGroups.length" class="tw-selbar" :class="{ empty: !selKeys.length }">
-      <span>已选 <span class="n">{{ selKeys.length }}</span> 个账号</span>
-      <button class="btn sm ghost" @click="selectAllFiltered">全选筛选结果</button>
-      <button class="btn sm ghost" @click="selectAllNeed">全选异常</button>
-      <template v-if="selKeys.length">
-        <button class="btn sm ghost" @click="batchEnable(true)">启用</button>
-        <button class="btn sm ghost" @click="batchEnable(false)">停用</button>
-        <button class="btn sm ghost del-text" @click="batchRemove">删除</button>
-        <button class="btn sm ghost" style="margin-left:auto" @click="selKeys = []">取消</button>
-      </template>
+    <!-- ④ 浮动批量条（B 稿位置：底部居中） -->
+    <div class="bulk" :class="{ show: selKeys.length > 0 }">
+      <span class="txt">已选 <b>{{ selKeys.length }}</b> 个账号</span>
+      <button class="btn sm" @click="batchEnable(true)">启用</button>
+      <button class="btn sm" @click="batchEnable(false)">停用</button>
+      <button class="btn sm danger" @click="batchRemove">删除</button>
+      <button class="btn sm ghost" @click="selKeys = []">取消</button>
     </div>
+
 
     <!-- 右侧详情抽屉：保留给「双击任务行 / Enter」；日常看记录在行内 TAB 里 -->
     <div v-if="drawerOpen && selected" class="tw-scrim" @click.self="closeDrawer"></div>

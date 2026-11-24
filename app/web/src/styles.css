@@ -1490,222 +1490,198 @@ body {
 
 
 /* ==================================================================
-   我的任务：全宽四列表格（A 方案）+ 右侧抽屉详情
-   列宽按原型：minmax(196px,232px) | 1fr | 118px | 128px
+   我的任务：紧凑表（B 稿 tasks-v2-b-table）
+   样式逐段对齐设计稿；所有选择器都收在 .tasks-page 下面，避免和别的页撞名。
    ================================================================== */
 .tasks-page { height: 100%; display: flex; flex-direction: column; min-height: 0; }
-.tw-top { flex: 0 0 auto; }
 
-/* 表格区：整块滚动，筛选条固定在上面 */
-.tw-body {
-  flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px;
-  /* 显式滚动条：Chromium 的 overlay 滚动条不滚动时完全看不见，
-     用户会以为下面没内容。这里强制成常显的细滚动条。
-     Chromium 走下面的 ::-webkit-scrollbar；Firefox 走 scrollbar-width。
-     注意：scrollbar-width 一旦生效会盖掉 ::-webkit-scrollbar，
-     所以只能用 @supports(-moz-appearance) 把它限定在 Firefox 里。 */
-}
-.tw-body::-webkit-scrollbar { width: 8px; height: 8px; }
-.tw-body::-webkit-scrollbar-track { background: transparent; }
-.tw-body::-webkit-scrollbar-thumb {
-  background: rgba(28, 28, 31, .18);
-  border-radius: 999px;
-}
-.tw-body:hover::-webkit-scrollbar-thumb { background: rgba(28, 28, 31, .32); }
-.tw-body::-webkit-scrollbar-thumb:hover { background: rgba(28, 28, 31, .32); }
-@supports (-moz-appearance: none) {
-  .tw-body {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(28, 28, 31, .18) transparent;
-  }
-}
+/* 顶部汇总条 */
+.tasks-page .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 12px; }
+.tasks-page .ph-title { font-size: 19px; font-weight: 600; letter-spacing: -.2px; }
+.tasks-page .ph-title .sep { color: var(--text-2); font-weight: 400; margin: 0 5px; }
+.tasks-page .ph-bad { color: var(--bad); }
+.tasks-page .ph-sub { font-size: 12px; color: var(--text-2); margin-top: 4px; }
 
-.tw-thead, .tw-grow {
-  display: grid;
-  grid-template-columns: minmax(196px, 232px) minmax(0, 1fr) 118px 140px;
-  align-items: start;
+/* 工具栏 */
+.tasks-page .toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
-/* 表头第一列要和行里的「站点名」文字对齐，而不是和头像对齐：
-   行第一列 = 头像(26px) + gap(10px) + 文字，所以表头这里补 36px。 */
-.tw-thead > div:first-child { padding-left: 36px; }
-.tw-thead {
-  position: sticky; top: 0; z-index: 3;
-  /* 左内边距必须与 .tw-grow 一致（30px：让出行首勾选位），否则四列表头会和行的列错位 */
-  padding: 9px 10px 9px 30px;
-  font-size: 11.5px; color: var(--text-2); font-weight: 500;
-  background: #fff; border-bottom: 1px solid var(--line);
+.tasks-page .tabs-status { display: flex; gap: 2px; background: var(--fill-0); padding: 3px; border-radius: 6px; }
+.tasks-page .tab-status {
+  border: 0; background: transparent; font-size: 12.5px; color: var(--text-1);
+  padding: 5px 10px; border-radius: 4px; cursor: pointer;
+  display: flex; align-items: center; gap: 6px; white-space: nowrap; font-family: inherit;
 }
-.tw-thead .ta-r { text-align: right; }
+.tasks-page .tab-status:hover { color: var(--text); }
+.tasks-page .tab-status.active { background: #fff; color: var(--brand); font-weight: 600; box-shadow: 0 1px 2px rgba(28, 28, 31, .08); }
+.tasks-page .tab-status .n { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tasks-page .tab-status.active .n { color: var(--brand); }
+.tasks-page .tool-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex: 0 0 auto; }
+.tasks-page .search {
+  display: flex; align-items: center; gap: 6px; height: 30px;
+  border: 1px solid var(--line-2); border-radius: 6px; padding: 0 9px; background: #fff; width: 220px;
+}
+.tasks-page .search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(0, 99, 255, .1); }
+.tasks-page .search svg { flex: 0 0 auto; color: var(--text-2); }
+.tasks-page .search input { border: 0; outline: 0; font-size: 12.5px; width: 100%; background: transparent; color: var(--text); font-family: inherit; }
+.tasks-page .select {
+  height: 30px; border: 1px solid var(--line-2); border-radius: 6px; background: #fff;
+  font-size: 12.5px; color: var(--text); padding: 0 8px; cursor: pointer; font-family: inherit;
+}
+.tasks-page .select:focus { outline: 0; border-color: var(--brand); }
 
-/* 分区标题：需要处理 / 正常 */
-.tw-sec { display: flex; align-items: center; gap: 8px; padding: 12px 14px 6px; font-size: 12px; color: var(--text-2); font-weight: 500; }
-.tw-sec b { color: var(--text); font-weight: 600; }
-.tw-sec.need b { color: var(--bad); }
-.tw-sec .n { font-variant-numeric: tabular-nums; }
-.tw-sec .bar { flex: 1 1 auto; height: 1px; background: var(--line); }
+/* 勾选框：常驻占位，不靠 hover 改变尺寸/位置 */
+.tasks-page .cb { width: 16px; height: 16px; flex: 0 0 16px; display: grid; place-items: center; cursor: pointer; }
+.tasks-page .cb input {
+  appearance: none; -webkit-appearance: none; width: 15px; height: 15px;
+  border: 1px solid rgba(28, 28, 31, .28); border-radius: 3px; background: #fff;
+  margin: 0; position: relative; cursor: pointer;
+}
+.tasks-page .cb input:checked { background: var(--brand); border-color: var(--brand); }
+.tasks-page .cb input:checked::after {
+  content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.tasks-page .cb input:indeterminate { background: var(--brand); border-color: var(--brand); }
+.tasks-page .cb input:indeterminate::after { content: ""; position: absolute; left: 3px; top: 6px; width: 7px; height: 2px; background: #fff; border-radius: 1px; }
+.tasks-page .all-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-1); white-space: nowrap; cursor: pointer; }
 
-/* 一行 = 一个账号 */
-.tw-grow {
-  position: relative;
-  padding: 11px 10px 11px 30px;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-  transition: background .12s;
+/* 表格骨架 */
+.tasks-page .table { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; }
+.tasks-page .thead, .tasks-page .site-row {
+  display: grid; grid-template-columns: 32px 220px minmax(0, 1fr) 128px 108px;
+  align-items: center; gap: 10px;
 }
-.tw-grow:hover { background: rgba(28, 28, 31, .015); }
-.tw-grow.t-bad::before, .tw-grow.t-warn::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-}
-.tw-grow.t-bad::before { background: var(--bad); }
-.tw-grow.t-warn::before { background: var(--warn); }
-.tw-grow.t-bad { background: rgba(219, 56, 44, .035); }
-.tw-grow.t-warn { background: rgba(255, 161, 0, .035); }
-.tw-grow.off { opacity: .6; }
-.tw-grow.sel { background: #F2F6FE; }
-/* 首页定位：整行淡蓝底 + 蓝内描边，不自动消失 */
-.tw-grow.hit-row { background: #EAF1FE; box-shadow: inset 0 0 0 2px var(--brand); border-radius: 6px; }
-
-/* 批量勾选：悬浮/已选时出现，绝对定位避免挤占列宽 */
-.tw-pick {
-  position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
-  width: 14px; height: 16px;
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; transition: opacity .12s; z-index: 1;
-}
-.tw-grow:hover .tw-pick, .tw-grow.sel .tw-pick { opacity: 1; }
-.tw-pick input { width: 13px; height: 13px; accent-color: var(--brand); cursor: pointer; margin: 0; }
-
-/* 第 1 列：站点 · 账号 */
-.tw-c-site { display: flex; gap: 10px; min-width: 0; padding-right: 12px; }
-.tw-c-site :deep(.avatar) { margin-top: 1px; }
-.site-body { min-width: 0; flex: 1 1 auto; }
-.site-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.site-name {
-  font-size: 13.5px; font-weight: 500; color: var(--text);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.acct-sep { color: var(--text-2); flex: 0 0 auto; font-size: 12px; }
-.acct-name {
+.tasks-page .thead {
+  flex: 0 0 auto; height: 34px; padding: 0 8px; background: #F5F6F7; border-radius: 6px;
   font-size: 12px; color: var(--text-2);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78px; flex: 0 1 auto;
 }
-.site-meta {
-  font-size: 11.5px; color: var(--text-2); margin-top: 2px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.tasks-page .thead .th-tasks { display: flex; align-items: center; gap: 8px; }
+.tasks-page .thead .th-tasks span { font-size: 11px; color: var(--text-2); font-weight: 400; }
+.tasks-page .rows { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 0 28px; }
+.tasks-page .rows::-webkit-scrollbar { width: 10px; }
+.tasks-page .rows::-webkit-scrollbar-thumb { background: rgba(28, 28, 31, .16); border-radius: 5px; border: 3px solid #fff; }
+
+/* 一行 = 一个账号；展开时整块变灰底圆角框 */
+.tasks-page .row-wrap { border-radius: 8px; transition: background .12s, box-shadow .12s; }
+.tasks-page .row-wrap.selected { box-shadow: inset 0 0 0 1px rgba(0, 99, 255, .28); }
+.tasks-page .row-wrap.open { background: #F7F8FA; box-shadow: 0 0 0 1px rgba(28, 28, 31, .14), inset 3px 0 0 var(--brand); }
+.tasks-page .row-wrap.open.selected { box-shadow: 0 0 0 1px rgba(0, 99, 255, .34), inset 3px 0 0 var(--brand); }
+.tasks-page .row-wrap.off { opacity: .58; }
+.tasks-page .site-row {
+  height: 64px; padding: 0 8px; border-bottom: 1px solid var(--line);
+  cursor: pointer; transition: background .12s;
 }
+.tasks-page .row-wrap.open .site-row { border-bottom-color: transparent; }
+.tasks-page .row-wrap:not(.open) .site-row:hover { background: rgba(28, 28, 31, .02); }
+
+/* 第 1 列：站点 / 账号 */
+.tasks-page .site { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tasks-page .site-txt { min-width: 0; }
+.tasks-page .name { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tasks-page .name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tasks-page .acct {
+  font-size: 10.5px; font-weight: 400; color: var(--text-2); background: var(--fill-0);
+  border-radius: 3px; padding: 0 5px; white-space: nowrap;
+}
+.tasks-page .meta { font-size: 11px; color: var(--text-2); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tasks-page .meta .bad { color: var(--bad); font-weight: 500; }
+
+/* 第 2 列：任务结果卡片（每条任务一张） */
+.tasks-page .chips { display: flex; gap: 8px; min-width: 0; overflow: hidden; }
+.tasks-page .chip {
+  flex: 1 1 0; max-width: 420px; min-width: 0; overflow: hidden; background: #fff;
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; height: 46px;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  cursor: pointer; transition: border-color .12s, box-shadow .12s;
+}
+.tasks-page .chip:hover { border-color: rgba(0, 99, 255, .35); }
+.tasks-page .chip.active { border-color: rgba(0, 99, 255, .55); box-shadow: inset 0 0 0 1px rgba(0, 99, 255, .18); }
+.tasks-page .chip-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tasks-page .type {
+  font-size: 10px; line-height: 17px; padding: 0 5px; border-radius: 3px;
+  background: var(--fill-0); color: var(--text-1); border: 1px solid var(--line);
+  white-space: nowrap; flex: 0 0 auto;
+}
+.tasks-page .st { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; white-space: nowrap; flex: 0 0 auto; }
+.tasks-page .st .d { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.tasks-page .st.ok { color: var(--ok); }
+.tasks-page .st.warn { color: #B87400; }
+.tasks-page .st.warn .d { background: var(--warn); }
+.tasks-page .st.bad { color: var(--bad); }
+.tasks-page .st.muted { color: #8A8F99; }
+.tasks-page .sum { font-size: 11px; color: var(--text-1); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tasks-page .counts { font-size: 10px; color: var(--text-2); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.tasks-page .counts b { color: var(--ok); font-weight: 600; }
+.tasks-page .counts i { color: var(--bad); font-style: normal; }
+.tasks-page .iconbtn {
+  width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--line);
+  background: #fff; color: var(--text-1); display: grid; place-items: center;
+  cursor: pointer; padding: 0; flex: 0 0 auto;
+}
+.tasks-page .iconbtn:hover { border-color: var(--brand); color: var(--brand); background: rgba(0, 99, 255, .04); }
+.tasks-page .iconbtn:disabled { opacity: .4; cursor: not-allowed; }
+/* 一个账号挂 3 条以上任务时：卡片里只留「状态 + 摘要 + 执行」，
+   类型和累计让位 —— 否则四张卡并排时文字会挤到相邻卡片上 */
+.tasks-page .chips.dense .type,
+.tasks-page .chips.dense .counts { display: none; }
+
+.tasks-page .chip-bot { display: flex; align-items: center; gap: 7px; font-size: 10px; color: var(--text-2); min-width: 0; }
+.tasks-page .chip-bot .nr { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tasks-page .chip-bot .rw-chip { margin-left: auto; }
+
+/* 第 3 列：下次执行 */
+.tasks-page .next { font-size: 12px; color: var(--text-1); line-height: 1.35; }
+.tasks-page .next span { display: block; font-size: 10.5px; color: var(--text-2); }
+
+/* 第 4 列：操作 */
+.tasks-page .ops { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.tasks-page .switch {
+  width: 28px; height: 16px; border-radius: 8px; background: rgba(28, 28, 31, .2);
+  position: relative; cursor: pointer; border: 0; padding: 0; flex: 0 0 auto; transition: background .15s;
+}
+.tasks-page .switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: #fff; transition: left .15s;
+}
+.tasks-page .switch.on { background: var(--brand); }
+.tasks-page .switch.on::after { left: 14px; }
+.tasks-page .switch.part { background: linear-gradient(90deg, var(--brand) 50%, rgba(28, 28, 31, .2) 50%); }
+.tasks-page .switch.part::after { left: 7px; }
+.tasks-page .chev { display: flex; color: var(--text-2); transition: transform .16s; flex: 0 0 auto; }
+.tasks-page .row-wrap.open .chev { transform: rotate(180deg); }
+
+/* 底部计数 */
+.tasks-page .tw-foot {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 10px 14px 2px; font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums;
+}
+
+/* 浮动批量条（B 稿：底部居中，有选中才浮出） */
+.tasks-page .bulk {
+  position: fixed; left: 50%; bottom: 22px; z-index: 40;
+  transform: translateX(-50%) translateY(18px);
+  background: #fff; border: 1px solid var(--line-2);
+  box-shadow: 0 10px 30px rgba(28, 28, 31, .14); border-radius: 10px; padding: 8px 10px;
+  display: flex; align-items: center; gap: 8px;
+  opacity: 0; pointer-events: none; transition: .18s;
+}
+.tasks-page .bulk.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.tasks-page .bulk .txt { font-size: 12.5px; color: var(--text-1); padding: 0 4px; white-space: nowrap; }
+.tasks-page .bulk .txt b { color: var(--brand); font-variant-numeric: tabular-nums; }
+
+/* B 稿的窄屏档：列宽收紧，搜索框窄一点，仍然一屏放得下 */
+@media (max-width: 1100px) {
+  .tasks-page .thead, .tasks-page .site-row { grid-template-columns: 32px 190px minmax(0, 1fr) 110px 96px; }
+  .tasks-page .search { width: 170px; }
+}
+
+/* 抽屉里还在用的两个小件 */
 .tw-flag { flex: 0 0 auto; font-size: 10.5px; line-height: 16px; padding: 0 5px; border-radius: 3px; white-space: nowrap; }
 .tw-flag.off { color: var(--text-2); background: var(--fill-1); }
 .tw-flag.miss { color: #9A6100; background: rgba(255, 161, 0, .12); }
 .tw-flag.pin { color: var(--brand); background: rgba(0, 102, 255, .08); }
-
-/* 第 2 列：任务与结果（一条任务一条结果条） */
-.tw-c-res { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-right: 14px; }
-.tw-r {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
-  height: 26px; padding: 0 8px 0 7px;
-  border-left: 2px solid transparent; border-radius: 0 4px 4px 0;
-  cursor: pointer;
-}
-.tw-r.t-ok { border-left-color: rgba(0, 158, 97, .45); }
-.tw-r.t-warn { border-left-color: var(--warn); background: rgba(255, 161, 0, .05); }
-.tw-r.t-bad { border-left-color: var(--bad); background: rgba(219, 56, 44, .05); }
-.tw-r.t-idle { border-left-color: rgba(28, 28, 31, .18); }
-.tw-r:hover { background: rgba(0, 102, 255, .05); }
-.tw-r.cur { background: #EAF1FE; box-shadow: inset 3px 0 0 var(--brand); border-radius: 4px; }
-.tw-r.hit { background: #DCE9FF; box-shadow: inset 3px 0 0 var(--brand); }
-.tw-tt {
-  flex: 0 0 70px; font-size: 11px; color: var(--text-1);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  /* 定宽是为了让摘要左缘对齐；文字居中，短标签才不像"空盒子" */
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 3px; padding: 0 4px;
-}
-.tw-out {
-  /* basis 0：摘要按"剩余空间"分，不按自身文案长度抢宽度（否则会把奖励胶囊压到最小） */
-  flex: 1 1 0;
-  /* 摘要保底：奖励胶囊/状态/累计再长，摘要也不会被压成两三个字 */
-  min-width: 96px;
-  font-size: 12.5px; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.tw-r.t-bad .tw-out, .tw-r.t-warn .tw-out { color: var(--text); font-weight: 500; }
-.tw-r.t-idle .tw-out { color: var(--text-2); }
-/* 奖励胶囊：长文案截断，全称在 title 里 */
-.tw-r .rw-chip {
-  /* 奖励是"看得见的收益"，但不该抢摘要的位置：上限 96px、超出省略，全文在 title 里。
-     与 .tw-out 的 min-width 是配套的 —— 只截一侧，遇到更长的文案照样会把摘要挤死。 */
-  flex: 0 0 auto; max-width: 96px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.tw-st { flex: 0 0 78px; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; white-space: nowrap; }
-.tw-st .dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; }
-.tw-st.ok { color: var(--ok); } .tw-st.ok .dot { background: var(--ok); }
-.tw-st.warn { color: #9A6100; } .tw-st.warn .dot { background: var(--warn); }
-.tw-st.bad { color: var(--bad); } .tw-st.bad .dot { background: var(--bad); }
-.tw-st.gray { color: #8B919A; } .tw-st.gray .dot { background: #8B919A; }
-.tw-cum { flex: 0 0 46px; text-align: right; font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.tw-cum b { font-weight: 500; }
-.tw-cum .o { color: #6D8A7E; }
-.tw-cum .f { color: #B0736E; }
-
-/* 窄一点的窗口：站点列让出空间给摘要，类型/状态/累计同步收窄，四列仍不换行 */
-@media (max-width: 1200px) {
-  .tw-thead, .tw-grow { grid-template-columns: minmax(150px, 184px) minmax(0, 1fr) 104px 116px; }
-  /* 窄屏：胶囊按 64px 截断、不再参与压缩（压到 48px 会把"金币 4"也截掉），
-     摘要保底降到 80px —— 1100 宽下这个组合刚好放得下，两边都能读 */
-  .tw-r .rw-chip { flex: 0 0 auto; max-width: 64px; }
-  .tw-out { min-width: 80px; }
-  .tw-tt { flex-basis: 60px; }
-  .tw-st { flex-basis: 70px; }
-  .tw-cum { flex-basis: 40px; }
-}
-
-/* 第 3 列：下次执行 */
-.tw-c-next { text-align: right; font-size: 12px; color: var(--text-1); font-variant-numeric: tabular-nums; padding-top: 3px; white-space: nowrap; }
-.tw-c-next .at { font-size: 11px; color: var(--text-2); margin-top: 1px; }
-.tw-c-next.faint { color: var(--text-2); }
-
-/* 第 4 列：操作 */
-.tw-c-act { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding-top: 1px; }
-/* 图标按钮：A 稿是无边框的，浏览器默认 button 会带灰底边框，必须显式清掉 */
-.icb {
-  width: 28px; height: 28px; padding: 0;
-  border: 0; background: transparent;
-  display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 5px; color: var(--text-2); cursor: pointer;
-  transition: background .12s, color .12s;
-}
-.icb:hover { background: var(--fill-1); color: var(--text); }
-.icb.run:hover { color: var(--brand); }
-.icb:disabled { opacity: .4; cursor: not-allowed; }
-.tw-sw {
-  width: 28px; height: 16px; border-radius: 8px; background: rgba(28, 28, 31, .22);
-  position: relative; cursor: pointer; flex: 0 0 auto; margin-left: 4px; transition: background .16s;
-}
-.tw-sw::after {
-  content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
-  border-radius: 50%; background: #fff; transition: transform .16s;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
-}
-.tw-sw.on { background: var(--brand); }
-.tw-sw.on::after { transform: translateX(12px); }
-/* 账号里只停了一部分任务：开关做成"半开" */
-.tw-sw.part { background: linear-gradient(90deg, var(--brand) 50%, rgba(28, 28, 31, .22) 50%); }
-.tw-sw.part::after { transform: translateX(6px); }
-
-.tw-foot {
-  display: flex; align-items: center; justify-content: center;
-  padding: 8px 14px; font-size: 11.5px; color: var(--text-2);
-  font-variant-numeric: tabular-nums; text-align: center;
-}
-
-/* 批量条：只在选了东西时出现 */
-.tw-selbar {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
-  padding: 7px 10px; border-top: 1px solid var(--line);
-  background: var(--brand-soft); font-size: 12px; color: var(--text);
-}
-.tw-selbar .n { font-weight: 600; font-variant-numeric: tabular-nums; }
-.tw-selbar .btn { margin-left: 0; }
 
 /* 抽屉：全宽表格版式下也是覆盖式，宽 560px；窄屏 min(560px,92vw) */
 .tw-scrim {
@@ -1899,3 +1875,67 @@ body {
 .dx-hist-head:hover { color: var(--text-1); }
 .dx-hist-arrow { display: inline-block; width: 12px; color: var(--text-2); font-size: 10px; }
 .dx-hist-list { margin-top: 2px; }
+
+/* ---------- 任务详情正文（B 稿：状态行 + 三栏数据 + 更早记录 + 右侧小卡） ---------- */
+.td-body .b-line {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-2); margin-bottom: 10px;
+}
+.td-body .b-pill { font-size: 11.5px; line-height: 20px; padding: 0 7px; border-radius: 3px; font-weight: 500; }
+.td-body .b-pill.ok { color: var(--ok); background: rgba(0, 158, 97, .1); }
+.td-body .b-pill.warn { color: #B87400; background: rgba(255, 161, 0, .14); }
+.td-body .b-pill.bad { color: var(--bad); background: rgba(219, 56, 44, .1); }
+.td-body .b-pill.idle { color: #8A8F99; background: rgba(28, 28, 31, .06); }
+.td-body .b-why { min-width: 0; flex: 1 1 200px; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.td-body .b-where {
+  font-size: 11px; color: var(--text-2); margin: -4px 0 8px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.td-body .b-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.td-body .b-main { min-width: 0; }
+
+.td-body .b-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.td-body .b-stat { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; min-width: 0; }
+.td-body .b-stat .k { font-size: 10.5px; color: var(--text-2); }
+.td-body .b-stat .v { font-size: 13px; font-weight: 600; margin-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-body .b-stat .s { font-size: 10.5px; color: var(--text-2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.td-body .b-res {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; padding: 7px 9px; background: #fff;
+  border: 1px solid var(--line); border-radius: 6px; font-size: 12px;
+}
+.td-body .b-res .k { font-size: 11px; color: var(--text-2); }
+.td-body .b-res .v { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.td-body .b-res .v i { font-style: normal; font-size: 11px; color: var(--text-2); font-weight: 400; margin-left: 2px; }
+.td-body .b-rawlink { margin-left: auto; border: 0; background: none; padding: 0; font-size: 11.5px; color: var(--brand); cursor: pointer; font-family: inherit; }
+.td-body .b-rawlink:hover { text-decoration: underline; }
+
+.td-body .b-hist { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.td-body .b-hist-toggle {
+  border: 0; background: none; padding: 0; cursor: pointer; font-family: inherit;
+  font-size: 12px; color: var(--brand); display: flex; align-items: center; gap: 5px;
+}
+.td-body .b-hist-toggle .cv { display: inline-flex; color: var(--text-2); transition: transform .15s; }
+.td-body .b-hist.open .b-hist-toggle .cv { transform: rotate(180deg); }
+.td-body .b-hist-list { margin-top: 6px; }
+
+.td-body .b-side { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+.td-body .b-side .k { font-size: 10.5px; color: var(--text-2); }
+.td-body .b-side a {
+  display: block; font-size: 11.5px; color: var(--brand); text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;
+}
+.td-body .b-side a:hover { text-decoration: underline; }
+.td-body .b-side .b-none { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+.td-body .b-side-acts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+
+/* 窄屏（B 稿 media）：详情单列 */
+@media (max-width: 1200px) {
+  .td-body .b-where {
+  font-size: 11px; color: var(--text-2); margin: -4px 0 8px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.td-body .b-grid { grid-template-columns: 1fr; }
+}
