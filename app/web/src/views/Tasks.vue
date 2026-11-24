@@ -988,6 +988,11 @@ function statusOfTask(t) {
     return { text: '已停用', tone: 'gray', title: '这条任务被单独停用了' }
   }
   if (!t.lastStatus) return { text: '未执行', tone: 'gray', title: '未执行' }
+  // 模拟登录的 success 含义和别人不一样：它代表"站点认得出这个 Cookie"，
+  // 笼统显示「成功」用户不知道是登录成功还是只是连上了。
+  if (t.taskKind === 'login' && t.lastStatus === 'success') {
+    return { text: '登录正常', tone: 'ok', title: 'Cookie 有效：站点返回的是已登录页面，不是登录框' }
+  }
   const s = STATUS[t.lastStatus] || statusOf(t.lastStatus)
   return { text: s.text, tone: s.tone === 'muted' ? 'gray' : s.tone, title: s.title || s.text }
 }
@@ -1020,6 +1025,7 @@ function rowTone(g) {
 // 摘要只做两件事：有 primary 用 primary，否则原样用 lastMessage。不解释、不归因。
 function summaryOf(t) {
   if (t.primary) return `${t.primary.label} ${t.primary.text}${t.primary.unit || ''}`
+  if (t.taskKind === 'login' && t.lastStatus === 'success') return 'Cookie 有效，站点认得这个账号'
   return t.lastMessage || ''
 }
 
