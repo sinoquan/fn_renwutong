@@ -331,6 +331,13 @@ const groups = computed(() => {
     next: c.items.reduce((n, g) => cmpNum(g.nextAt || Infinity, n) < 0 ? (g.nextAt || Infinity) : n, Infinity)
   }))
   arr.sort((a, b) => {
+    if (filter.value === 'all') {
+      // 全部视图：新增顺序（最早建的在前），同站点多账号靠在一起
+      const ca = a.items[0].createdAt || 0
+      const cb = b.items[0].createdAt || 0
+      if (ca !== cb) return cmpNum(ca, cb)
+      return String(a.items[0].siteName).localeCompare(String(b.items[0].siteName), 'zh')
+    }
     if (a.bad !== b.bad) return a.bad ? -1 : 1
     const d = cmpNum(a.next, b.next)
     if (d) return d
@@ -406,7 +413,13 @@ const okGroups = computed(() => shownGroups.value.filter(g => !g.bad && g.enable
 // 全停用的账号组单独一节，不能混在「正常」里——否则一行灰色的「已停用」混在绿色成功里很别扭
 const offGroups = computed(() => shownGroups.value.filter(g => !g.bad && !g.enabled))
 const groupSections = computed(() => {
+  // 「全部」是一个平铺列表：按新增顺序从头到尾排，不再分「需要处理/正常/已停用」三节。
+  // 分节会把异常顶到最上面，而这一段本来就是"看全部"，异常行用颜色标出来就够了。
+  if (filter.value === 'all') {
+    return [{ key: 'all', title: '', cls: '', items: shownGroups.value }]
+  }
   const out = []
+  if (needGroups.value.length) out.push({ key: "need", title: "需要处理", cls: "need", items: needGroups.value })
   if (okGroups.value.length) out.push({ key: "ok", title: "正常", cls: "", items: okGroups.value })
   if (offGroups.value.length) out.push({ key: "off", title: "已停用", cls: "off", items: offGroups.value })
   return out
@@ -1072,100 +1085,9 @@ function onEmptyGo() { emit('go', 'sites') }
           <div class="ta-r">操作</div>
         </div>
 
-        <!-- 需要处理 -->
-        <template v-if="needGroups.length">
-          <div class="tw-sec need">
-            <b>需要处理</b><span class="n">{{ needGroups.length }}</span><i class="bar"></i>
-          </div>
-          <template v-for="g in needGroups" :key="g.key">
-          <div :ref="(el) => setRowEl(g.key, el)"
-               class="tw-grow" :class="['t-' + rowTone(g), { off: !g.enabled, sel: selKeys.includes(g.key), 'hit-row': isFocusRow(g), open: expandedKey === g.key }]"
-               @click="selectGroup(g)">
-            <label class="tw-pick" @click.stop>
-              <input type="checkbox" :checked="selKeys.includes(g.key)" @change="toggleSel(g)" />
-            </label>
-            <div class="tw-c-site">
-              <SiteAvatar :id="g.siteId" :name="g.siteName" :category="g.category" :size="26" />
-              <div class="site-body">
-                <div class="site-line">
-                  <span class="site-name" :title="g.title">{{ g.siteName }}</span>
-                  <template v-if="g.label">
-                    <span class="acct-sep">|</span>
-                    <span class="acct-name" :title="g.title">{{ g.label }}</span>
-                  </template>
-                  <span v-if="!g.enabled" class="tw-flag off">停用</span>
-                  <span v-if="g.ruleMissing" class="tw-flag miss">规则下架</span>
-                  <span v-if="pinnedKey === g.key && !filteredKeys.has(g.key)" class="tw-flag pin">已跳转定位</span>
-                </div>
-                <div class="site-meta">{{ g.categoryText }} · {{ g.tasks.length }} 个任务</div>
-              </div>
-            </div>
-
-            <div class="tw-c-res">
-              <div v-for="t in tasksOf(g)" :key="t.id" class="tw-r"
-                   :class="['t-' + toneOfTask(t), { cur: selectedId === t.id, hit: focusTaskId === t.id }]"
-                   @click.stop="selectTask(t)" @dblclick.stop="openDetail(t)">
-                <span v-if="specName(t) && specName(t) !== t.siteName" class="tw-tt" :class="'tt-' + toneOf(t.taskKind)" :title="specName(t)">{{ specName(t) }}</span>
-                <span class="tw-out" :title="summaryOf(t)">{{ summaryOf(t) || '—' }}</span>
-                <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">+ {{ t.lastReward }}</span>
-                <span class="tw-st" :class="statusOfTask(t).tone" :title="statusOfTask(t).title">
-                  <i class="dot"></i>{{ statusOfTask(t).text }}
-                </span>
-                <button class="tw-mini-run" :class="{ on: !!busy[t.id] }"
-                        :disabled="busy[t.id] || !t.enabled || t.ruleMissing"
-                        :title="`只执行「${specName(t)}」`"
-                        @click.stop="runOne(t)">
-                  <span v-if="busy[t.id]" class="spin-sm"></span>
-                  <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                </button>
-                <span class="tw-cum" :title="`累计成功 ${t.okCount || 0} 次，失败 ${t.badCount || 0} 次`">
-                  <b class="o">{{ t.okCount || 0 }}</b>/<b class="f">{{ t.badCount || 0 }}</b>
-                </span>
-              </div>
-            </div>
-
-            <div class="tw-c-next" :class="{ faint: !g.nextAt }">
-              <template v-if="g.nextAt">
-                {{ fmtRelative(g.nextAt) }}<div class="at">{{ clockOf(g.nextAt) }}</div>
-              </template>
-              <template v-else>—</template>
-            </div>
-
-            <div class="tw-c-act" @click.stop>
-              <div class="tw-sw" :class="{ on: g.enabled, part: g.enabled && g.tasks.some(t => !t.enabled) }"
-                   :title="g.enabled ? `停用这个账号下的 ${g.tasks.length} 条任务` : `启用这个账号下的 ${g.tasks.length} 条任务`"
-                   @click="toggleGroup(g)"></div>
-              <button class="icb run" :title="g.tasks.length > 1 ? `执行（${g.tasks.filter(t => t.enabled).length} 个任务）` : '执行'"
-                      :disabled="busy[g.key] || !g.enabled" @click="runGroup(g)">
-                <svg v-if="!busy[g.key]" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                <span v-else class="spin-sm"></span>
-              </button>
-              <button class="icb" title="编辑（凭据与时段）" @click="editGroup(g)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-                </svg>
-              </button>
-              <button class="icb del" title="删除这个账号及其任务" @click="removeGroup(g)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 7h16" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                  <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M10 11v6M14 11v6" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- 行内展开：TAB 数 = 这个账号的任务数，内容复用 TaskDetailPanel -->
-          <TaskInlinePanel v-if="expandedKey === g.key"
-                           :tasks="tasksOf(g)" :active-id="selectedId" :category-text="g.categoryText"
-                           :busy="busy" :con="drawerOpen ? null : con"
-                           @select="selectTask" @run="runTask" @toggle="toggleTask" @edit="openEdit"
-                           @remove="removeTask" @toast="toast" @close="expandedKey = null" />
-          </template>
-        </template>
-
         <!-- 正常 / 已停用 -->
         <template v-for="sec in groupSections" :key="sec.key">
-          <div class="tw-sec" :class="sec.cls">
+          <div v-if="sec.title" class="tw-sec" :class="sec.cls">
             <b>{{ sec.title }}</b><span class="n">{{ sec.items.length }}</span><i class="bar"></i>
           </div>
           <template v-for="g in sec.items" :key="g.key">
