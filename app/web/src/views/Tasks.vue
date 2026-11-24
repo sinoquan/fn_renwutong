@@ -1023,11 +1023,14 @@ function rowTone(g) {
   return 'ok'
 }
 
-// 摘要只做两件事：有 primary 用 primary，否则原样用 lastMessage。不解释、不归因。
+// 摘要只放「事实」：有 primary 用 primary，否则用 lastMessage。
+// 状态词已经说了"成功/登录正常"，这里再补一句解释就是同一句话说两遍 —— 泛化文案直接吞掉。
+const GENERIC_MSG = new Set(['执行成功', '成功', '操作成功', '已完成', '今日已完成'])
 function summaryOf(t) {
   if (t.primary) return `${t.primary.label} ${t.primary.text}${t.primary.unit || ''}`
-  if (t.taskKind === 'login' && t.lastStatus === 'success') return 'Cookie 有效，站点认得这个账号'
-  return t.lastMessage || ''
+  const msg = (t.lastMessage || '').trim()
+  if (!msg || GENERIC_MSG.has(msg)) return ''
+  return msg
 }
 
 function clockOf(ts) {
@@ -1169,7 +1172,7 @@ function onEmptyGo() { emit('go', 'sites') }
       <div class="thead">
         <span></span>
         <span>站点 / 账号</span>
-        <span class="th-tasks">任务结果 <span>每条任务并排</span></span>
+        <span class="th-tasks">任务结果</span>
         <span>下次执行</span>
         <span style="text-align:right">操作</span>
       </div>
@@ -1210,29 +1213,26 @@ function onEmptyGo() { emit('go', 'sites') }
                 </div>
               </div>
 
-              <div class="chips" :class="{ dense: tasksOf(g).length > 2 }">
+              <div class="chips" :class="{ single: tasksOf(g).length === 1 }">
                 <div v-for="t in tasksOf(g)" :key="t.id" class="chip"
-                     :class="{ active: expandedKey === g.key && selectedId === t.id }"
+                     :class="['t-' + toneClass(t), { active: expandedKey === g.key && selectedId === t.id }]"
                      @click.stop="openChip(g, t)">
+                  <!-- 一行优先：● 类型 状态 次数 +奖励 ▶；宽度不够才换行 -->
                   <div class="chip-top">
+                    <span class="chip-dot" :class="'dot-' + toneClass(t)"></span>
                     <span class="type">{{ specName(t) }}</span>
-                    <span class="st" :class="toneClass(t)" :title="statusOfTask(t).title">
-                      <i class="d"></i>{{ statusOfTask(t).text }}
-                    </span>
-                    <span class="sum" :title="summaryOf(t)">{{ summaryOf(t) || '—' }}</span>
+                    <span class="st" :class="toneClass(t)" :title="statusOfTask(t).title">{{ statusOfTask(t).text }}</span>
                     <span class="counts" :title="`累计成功 ${t.okCount || 0} 次，失败 ${t.badCount || 0} 次`">
                       <b>{{ t.okCount || 0 }}</b>/<i>{{ t.badCount || 0 }}</i>
                     </span>
+                    <span v-if="summaryOf(t)" class="sum" :title="summaryOf(t)">{{ summaryOf(t) }}</span>
+                    <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">+ {{ t.lastReward }}</span>
                     <button class="iconbtn" title="执行这一次"
                             :disabled="busy[t.id] || !t.enabled || t.ruleMissing"
                             @click.stop="runOne(t)">
                       <span v-if="busy[t.id]" class="spin-sm"></span>
                       <svg v-else width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
                     </button>
-                  </div>
-                  <div class="chip-bot">
-                    <span class="nr">下次 {{ nextRel(t.nextRunAt) }}<template v-if="t.nextRunAt"> · {{ nextAbs(t.nextRunAt) }}</template></span>
-                    <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">+ {{ t.lastReward }}</span>
                   </div>
                 </div>
               </div>

@@ -1554,11 +1554,10 @@ body {
   align-items: center; gap: 10px;
 }
 .tasks-page .thead {
-  flex: 0 0 auto; height: 34px; padding: 0 8px; background: #F5F6F7; border-radius: 6px;
-  font-size: 12px; color: var(--text-2);
+  flex: 0 0 auto; height: 36px; padding: 0 8px; background: #F5F6F7; border-radius: 6px;
+  font-size: 11.5px; color: var(--text-2);
 }
 .tasks-page .thead .th-tasks { display: flex; align-items: center; gap: 8px; }
-.tasks-page .thead .th-tasks span { font-size: 11px; color: var(--text-2); font-weight: 400; }
 .tasks-page .rows { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 0 28px; }
 .tasks-page .rows::-webkit-scrollbar { width: 10px; }
 .tasks-page .rows::-webkit-scrollbar-thumb { background: rgba(28, 28, 31, .16); border-radius: 5px; border: 3px solid #fff; }
@@ -1570,7 +1569,9 @@ body {
 .tasks-page .row-wrap.open.selected { box-shadow: 0 0 0 1px rgba(0, 99, 255, .34), inset 3px 0 0 var(--brand); }
 .tasks-page .row-wrap.off { opacity: .58; }
 .tasks-page .site-row {
-  height: 64px; padding: 0 8px; border-bottom: 1px solid var(--line);
+  /* 72 是基准行高；一个账号挂 3–4 条任务时允许卡片换行、行跟着长一点点，
+     比把 12px 的摘要压成 9px 更好读 */
+  min-height: 72px; padding: 8px; border-bottom: 1px solid var(--line);
   cursor: pointer; transition: background .12s;
 }
 .tasks-page .row-wrap.open .site-row { border-bottom-color: transparent; }
@@ -1579,40 +1580,62 @@ body {
 /* 第 1 列：站点 / 账号 */
 .tasks-page .site { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tasks-page .site-txt { min-width: 0; }
-.tasks-page .name { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; min-width: 0; }
-.tasks-page .name .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tasks-page .name { font-size: 13.5px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tasks-page .name .nm { font-size: 13.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tasks-page .acct {
-  font-size: 10.5px; font-weight: 400; color: var(--text-2); background: var(--fill-0);
+  font-size: 11.5px; font-weight: 400; color: var(--text-2); background: var(--fill-0);
   border-radius: 3px; padding: 0 5px; white-space: nowrap;
 }
-.tasks-page .meta { font-size: 11px; color: var(--text-2); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tasks-page .meta { font-size: 11.5px; color: var(--text-2); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tasks-page .meta .bad { color: var(--bad); font-weight: 500; }
 
 /* 第 2 列：任务结果卡片（每条任务一张） */
-.tasks-page .chips { display: flex; gap: 8px; min-width: 0; overflow: hidden; }
-.tasks-page .chip {
-  flex: 1 1 0; max-width: 420px; min-width: 0; overflow: hidden; background: #fff;
-  border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; height: 46px;
-  display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  cursor: pointer; transition: border-color .12s, box-shadow .12s;
+.tasks-page .chips {
+  display: flex; align-items: center; gap: 6px 20px; min-width: 0; flex-wrap: wrap;
 }
-.tasks-page .chip:hover { border-color: rgba(0, 99, 255, .35); }
-.tasks-page .chip.active { border-color: rgba(0, 99, 255, .55); box-shadow: inset 0 0 0 1px rgba(0, 99, 255, .18); }
-.tasks-page .chip-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* 任务块不撑满整列：宽度跟着内容走，避免右边留一大片空白 */
+.tasks-page .chip {
+  /* 宽度跟内容走，但两条并排时要能放下：单条最宽 312（约等于 B 稿一半列宽）
+     单任务账号放宽到 400，避免右边留一大片空白 */
+  width: auto; align-self: center; min-width: 0;
+  flex: 0 1 auto; max-width: 312px;
+  background: transparent; border: 0; border-radius: 6px;
+  padding: 4px 6px; cursor: pointer; line-height: 1.5;
+  transition: background .12s, box-shadow .12s;
+}
+.tasks-page .chip:hover { background: rgba(28, 28, 31, .03); }
+/* 只有展开中的那一条才给底色 + 1px 描边（用 inset 阴影，避免边框改宽度造成跳动） */
+.tasks-page .chip.active { background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 99, 255, .35); }
+.tasks-page .chip-top {
+  /* 块内不换行：空间不够时由摘要自己省略（换行会把 ▶ 甩到下一行，很碎） */
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  flex-wrap: nowrap;
+}
+/* 状态点：6px 实心圆，替代原来的 2px 竖条 */
+.tasks-page .chip-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; }
+.tasks-page .chip-dot.dot-ok { background: var(--ok); }
+.tasks-page .chip-dot.dot-warn { background: var(--warn); }
+.tasks-page .chip-dot.dot-bad { background: var(--bad); }
+.tasks-page .chip-dot.dot-muted { background: #8A8F99; }
 .tasks-page .type {
-  font-size: 10px; line-height: 17px; padding: 0 5px; border-radius: 3px;
-  background: var(--fill-0); color: var(--text-1); border: 1px solid var(--line);
+  font-size: 11px; line-height: 17px; color: var(--text-2);
   white-space: nowrap; flex: 0 0 auto;
 }
-.tasks-page .st { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; white-space: nowrap; flex: 0 0 auto; }
+.tasks-page .st { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 500; white-space: nowrap; flex: 0 0 auto; }
 .tasks-page .st .d { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
 .tasks-page .st.ok { color: var(--ok); }
 .tasks-page .st.warn { color: #B87400; }
 .tasks-page .st.warn .d { background: var(--warn); }
 .tasks-page .st.bad { color: var(--bad); }
 .tasks-page .st.muted { color: #8A8F99; }
-.tasks-page .sum { font-size: 11px; color: var(--text-1); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tasks-page .counts { font-size: 10px; color: var(--text-2); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.tasks-page .sum {
+  font-size: 12px; color: var(--text-1);
+  flex: 1 1 auto; min-width: 0; max-width: 300px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tasks-page .chips.single .chip { max-width: 400px; }
+.tasks-page .chips.single .sum { max-width: 400px; }
+.tasks-page .counts { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
 .tasks-page .counts b { color: var(--ok); font-weight: 600; }
 .tasks-page .counts i { color: var(--bad); font-style: normal; }
 .tasks-page .iconbtn {
@@ -1622,18 +1645,10 @@ body {
 }
 .tasks-page .iconbtn:hover { border-color: var(--brand); color: var(--brand); background: rgba(0, 99, 255, .04); }
 .tasks-page .iconbtn:disabled { opacity: .4; cursor: not-allowed; }
-/* 一个账号挂 3 条以上任务时：卡片里只留「状态 + 摘要 + 执行」，
-   类型和累计让位 —— 否则四张卡并排时文字会挤到相邻卡片上 */
-.tasks-page .chips.dense .type,
-.tasks-page .chips.dense .counts { display: none; }
-
-.tasks-page .chip-bot { display: flex; align-items: center; gap: 7px; font-size: 10px; color: var(--text-2); min-width: 0; }
-.tasks-page .chip-bot .nr { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tasks-page .chip-bot .rw-chip { margin-left: auto; }
 
 /* 第 3 列：下次执行 */
-.tasks-page .next { font-size: 12px; color: var(--text-1); line-height: 1.35; }
-.tasks-page .next span { display: block; font-size: 10.5px; color: var(--text-2); }
+.tasks-page .next { font-size: 12px; font-weight: 500; color: var(--text-1); line-height: 1.4; }
+.tasks-page .next span { display: block; font-size: 11px; font-weight: 400; color: var(--text-2); }
 
 /* 第 4 列：操作 */
 .tasks-page .ops { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
