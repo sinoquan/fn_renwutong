@@ -396,7 +396,9 @@ async function copyRaw() {
       </div>
 
       <!-- 位置一行：成功叫「响应位置」、失败叫「出错位置」（沿用上一轮的口径，只是压成一行） -->
-      <div v-if="dx.where" class="b-where">{{ dx.tone === 'ok' ? '响应位置' : '出错位置' }}：{{ dx.where }}</div>
+      <div v-if="dx.where" class="b-where">
+        {{ latestRun && latestRun.status === 'manual' ? '站点地址' : (dx.tone === 'ok' ? '响应位置' : '出错位置') }}：{{ dx.where }}
+      </div>
 
       <div class="b-grid">
         <div class="b-main">
@@ -426,7 +428,7 @@ async function copyRaw() {
               <span class="v">{{ fmtValue(headline, curMap[headline.key]) }}<i>{{ unitOf(headline) }}</i></span>
             </template>
             <span v-if="latestSuccess.reward && (latestRun && (latestRun.status === 'success' || latestRun.status === 'already'))"
-                  class="rw-chip" :title="latestSuccess.reward">+ {{ latestSuccess.reward }}</span>
+                  class="rw-chip" :title="latestSuccess.reward">{{ task.taskKind === 'login' ? '余额 ' : '+ ' }}{{ latestSuccess.reward }}</span>
             <button v-if="latestSuccess.results && latestSuccess.results.length" class="b-rawlink" @click="showRaw = !showRaw">
               {{ showRaw ? '收起字段明细' : '看字段明细' }}
             </button>
@@ -441,7 +443,7 @@ async function copyRaw() {
           </div>
 
           <!-- ④ 更早的记录：默认收起，点开看每次的状态与原文 -->
-          <div v-if="runs.length" class="b-hist" :class="{ open: showHist }">
+          <div v-if="runs.length >= 2" class="b-hist" :class="{ open: showHist }">
             <button class="b-hist-toggle" @click="showHist = !showHist">
               更早的记录 {{ runs.length }} 次
               <span class="cv">

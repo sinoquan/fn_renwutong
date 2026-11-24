@@ -1225,8 +1225,9 @@ function onEmptyGo() { emit('go', 'sites') }
                     <span class="counts" :title="`累计成功 ${t.okCount || 0} 次，失败 ${t.badCount || 0} 次`">
                       <b>{{ t.okCount || 0 }}</b>/<i>{{ t.badCount || 0 }}</i>
                     </span>
-                    <span v-if="summaryOf(t)" class="sum" :title="summaryOf(t)">{{ summaryOf(t) }}</span>
-                    <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">+ {{ t.lastReward }}</span>
+                    <!-- 模拟登录的 lastReward 本身就是余额；再挂一遍「魔力值 105,243」这种摘要就是同一个数字说两遍 -->
+                    <span v-if="summaryOf(t) && !(t.taskKind === 'login' && showReward(t))" class="sum" :title="summaryOf(t)">{{ summaryOf(t) }}</span>
+                    <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">{{ t.taskKind === 'login' ? '余额 ' : '+ ' }}{{ t.lastReward }}</span>
                     <button class="iconbtn" title="执行这一次"
                             :disabled="busy[t.id] || !t.enabled || t.ruleMissing"
                             @click.stop="runOne(t)">
@@ -1335,7 +1336,7 @@ function onEmptyGo() { emit('go', 'sites') }
                 @click.stop="selectInDrawer(t)">
           <i class="dot"></i>
           <span class="dw-tab-txt">{{ specName(t) && specName(t) !== selected.siteName ? specName(t) : '任务' }}</span>
-          <span v-if="showReward(t)" class="dw-tab-rw">+{{ t.lastReward }}</span>
+          <span v-if="showReward(t)" class="dw-tab-rw">{{ t.taskKind === 'login' ? '余额 ' : '+' }}{{ t.lastReward }}</span>
         </button>
       </div>
 

@@ -108,7 +108,7 @@ watch(() => (props.con && props.con.lines ? props.con.lines.length : 0), () => {
   display: flex; align-items: center; gap: 6px; white-space: nowrap;
 }
 .tab:hover { color: var(--text); }
-.tab.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+.tab.active { color: var(--text); border-bottom-color: var(--brand); font-weight: 600; }
 .tab .d { width: 6px; height: 6px; border-radius: 50%; background: #8A8F99; flex: 0 0 auto; }
 .tab.t-ok .d { background: var(--ok); }
 .tab.t-bad .d { background: var(--bad); }
