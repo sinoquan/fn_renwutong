@@ -241,6 +241,10 @@ const okCode = computed(() => {
   const m = d.match(/HTTP\s+(\d{3})/)
   return m ? 'HTTP ' + m[1] : ''
 })
+const okDur = computed(() => {
+  const d = latestRun.value && latestRun.value.durationMs
+  return d ? d + 'ms' : ''
+})
 
 // 连续相同「状态 + 文案」的执行记录合并成一条。
 // 凭据失效时一天能攒十几条一模一样的记录，逐条列出来只会把真正有用的首条挤走。
@@ -349,6 +353,7 @@ async function copyRaw() {
         <span class="dx-oktext">{{ okLabel }}</span>
         <span v-if="okAt" class="dx-okmeta">{{ okAt }}</span>
         <span v-if="okCode" class="dx-okmeta">{{ okCode }}</span>
+        <span v-if="okDur" class="dx-okmeta">{{ okDur }}</span>
       </div>
       <div v-else class="dx-status" :class="dx.tone">
         <div class="dx-title">{{ dx.title }}</div>
@@ -410,16 +415,16 @@ async function copyRaw() {
         <span>近 7 天 成功 {{ stats.ok }} / 失败 {{ stats.bad }}（{{ Math.round((stats.rate || 0) * 100) }}%）</span>
       </div>
 
-      <!-- ④ 最近执行：每条都能展开原文 -->
-      <div class="dx-block">
+      <!-- ④ 更早的记录：最新那次已经由上面那行状态条代表了，这里只列历史。
+           一次都没跑过时整块不出现（上面已经写了"还没有执行记录"式的空状态由 dx 负责）。 -->
+      <div v-if="runGroups.length > 1" class="dx-block dx-hist">
         <div class="dx-block-head">
-          最近执行
+          更早的记录<span class="dx-at">{{ runs.length }} 次</span>
           <button v-if="latestRun && latestRun.detail" class="btn ghost sm" style="margin-left:auto" @click="copyRaw">
             {{ copied ? '已复制' : '复制最近原文' }}
           </button>
         </div>
-        <div v-if="!runs.length" class="dx-empty">还没有执行记录</div>
-        <div v-for="g in runGroups" :key="g.id" class="dx-run">
+        <div v-for="g in runGroups.slice(1)" :key="g.id" class="dx-run">
           <div class="dx-run-row" @click="toggleRun(g.id)">
             <span class="badge" :class="statusOf(g.status).tone" style="font-size:11px">
               <i class="bdot"></i>{{ statusOf(g.status).text }}
@@ -428,7 +433,8 @@ async function copyRaw() {
             <span v-if="g.items.length > 1" class="dx-run-times">×{{ g.items.length }}</span>
             <span class="dx-run-at">{{ fmtTime(g.items[0].startedAt) }}</span>
             <span class="dx-run-meta">{{ g.items[0].trigger === 'manual' ? '手动' : '定时' }} · {{ g.items[0].durationMs }}ms</span>
-            <span class="dx-run-msg" :title="g.message">{{ g.message }}</span>
+            <span v-if="g.message && g.message !== statusOf(g.status).text && !/^执行成功$/.test(g.message)"
+                  class="dx-run-msg" :title="g.message">{{ g.message }}</span>
             <span class="dx-run-more">{{ openRun === g.id ? '收起' : (g.items.length > 1 ? '展开' : '看原文') }}</span>
           </div>
           <div v-if="openRun === g.id" class="dx-run-detail">
@@ -452,13 +458,6 @@ async function copyRaw() {
         <div v-if="runs.length >= 20" class="dx-empty">只显示最近 20 条</div>
       </div>
 
-      <!-- ⑤ 规则信息：给排查用，字号小、放最后 -->
-      <div class="dx-meta">
-        <span class="tt" :class="'tt-' + typeTone(props.task.taskKind)">{{ props.task.taskKindLabel || '任务' }}</span>
-        <span>key <code>{{ props.task.taskKey }}</code></span>
-        <span v-if="spec && spec.ruleVersion">规则版本 {{ spec.ruleVersion }}</span>
-        <span v-if="spec && spec.description">{{ spec.description }}</span>
-      </div>
     </template>
     </div>
   </div>
