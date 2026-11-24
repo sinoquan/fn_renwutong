@@ -1892,3 +1892,10 @@ body {
 .wb-qr-img { width: 220px; height: 220px; border: 1px solid var(--border); border-radius: 8px; }
 .wb-logged { padding: 8px 0 4px; }
 .wb-ok { font-size: 14px; font-weight: 600; color: var(--ok, #18a058); }
+
+
+/* 历史记录：默认收起，标题那一行可点 */
+.dx-hist-head { cursor: pointer; user-select: none; }
+.dx-hist-head:hover { color: var(--text-1); }
+.dx-hist-arrow { display: inline-block; width: 12px; color: var(--text-2); font-size: 10px; }
+.dx-hist-list { margin-top: 2px; }

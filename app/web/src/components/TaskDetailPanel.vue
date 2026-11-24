@@ -234,6 +234,9 @@ const dx = computed(() => {
 
 // 成功态只留一行：状态 + 时间 + HTTP 码，不再解释"跑通了、不用管"。
 // 失败/需人工/idle 仍然走上面 explain() 的完整说明。
+// 历史记录默认收起：常见情况是每天一条，展开就够看一眼；
+// 20 条全铺出来会把真正要看的那行挤走。
+const showHist = ref(false)
 const okLabel = computed(() => (latestRun.value && latestRun.value.status === 'already' ? '已完成' : '成功'))
 const okAt = computed(() => (latestRun.value && latestRun.value.startedAt ? fmtTime(latestRun.value.startedAt) : ''))
 const okCode = computed(() => {
@@ -418,12 +421,14 @@ async function copyRaw() {
       <!-- ④ 更早的记录：最新那次已经由上面那行状态条代表了，这里只列历史。
            一次都没跑过时整块不出现（上面已经写了"还没有执行记录"式的空状态由 dx 负责）。 -->
       <div v-if="runGroups.length > 1" class="dx-block dx-hist">
-        <div class="dx-block-head">
+        <div class="dx-block-head dx-hist-head" @click="showHist = !showHist">
+          <span class="dx-hist-arrow">{{ showHist ? '▾' : '▸' }}</span>
           更早的记录<span class="dx-at">{{ runs.length }} 次</span>
-          <button v-if="latestRun && latestRun.detail" class="btn ghost sm" style="margin-left:auto" @click="copyRaw">
+          <button v-if="latestRun && latestRun.detail" class="btn ghost sm" style="margin-left:auto" @click.stop="copyRaw">
             {{ copied ? '已复制' : '复制最近原文' }}
           </button>
         </div>
+        <div v-if="showHist" class="dx-hist-list">
         <div v-for="g in runGroups.slice(1)" :key="g.id" class="dx-run">
           <div class="dx-run-row" @click="toggleRun(g.id)">
             <span class="badge" :class="statusOf(g.status).tone" style="font-size:11px">
@@ -456,6 +461,7 @@ async function copyRaw() {
           </div>
         </div>
         <div v-if="runs.length >= 20" class="dx-empty">只显示最近 20 条</div>
+        </div>
       </div>
 
     </template>
