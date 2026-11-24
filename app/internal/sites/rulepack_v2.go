@@ -92,7 +92,11 @@ func resolveTasks(p RulePack) ([]resolvedTask, string, []string) {
 			warns = append(warns, fmt.Sprintf("tasks[%d].key=%q 与前一条重复，保留第一条", i, key))
 			continue
 		}
-		if len(t.Steps) == 0 {
+		// 没有 steps 的任务一律跳过 —— 但 **manualOnly 的包例外**：
+		// 这类站点（如 ubits 全站 Cloudflare）程序不发任何请求，任务本来就该是空的。
+		// 若也跳过，它的 tasks 会变成 0，用户已经建好的任务（taskKey=login）会被判成
+		// 「规则已下架」—— 那正是这次要避免的坑。
+		if len(t.Steps) == 0 && !p.ManualOnly {
 			warns = append(warns, fmt.Sprintf("tasks[%d].key=%q 没有 steps，已跳过", i, key))
 			continue
 		}

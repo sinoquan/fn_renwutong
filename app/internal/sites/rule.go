@@ -50,6 +50,16 @@ type RulePack struct {
 	// DefaultTask 指定哪条任务作为默认（老任务、站点卡片、验证页走这条）。
 	// 不填时优先 type=checkin，没有才取 tasks[0]。
 	DefaultTask string `yaml:"defaultTask"`
+	// ManualOnly：该站只能人工完成（例如全站 Cloudflare 人机验证）。
+	// 到点不发起任何网络请求，直接记一条 manual，把站点链接推给用户。
+	//
+	// 为什么需要这个开关：ubits.club 全站 Cloudflare managed challenge，
+	// 纯 HTTP 一律 403（cf-mitigated: challenge），无头浏览器也不稳定（IP 会被标记）。
+	// 那种站点自动化只会每天报一次"context deadline exceeded"，
+	// 不如明确告诉用户"这个要你自己点"，而不是留一个永远失败的红色任务。
+	ManualOnly bool `yaml:"manualOnly"`
+	// ManualHint：manual 时给用户看的说明，留空用默认文案。
+	ManualHint string `yaml:"manualHint"`
 }
 
 type FieldSpec struct {
@@ -139,6 +149,27 @@ func NewRuleSite(p RulePack, c *netx.Client) *RuleSite {
 		slog.Warn("规则任务定义有问题", "site", p.ID, "count", len(warns), "detail", warns)
 	}
 	return &RuleSite{pack: p, client: c, tasks: tasks, defKey: defKey}
+}
+
+// siteURL 返回站点根地址，供 manual 文案里给用户点进去。
+//
+// 两条来源，都不写死：
+//   1. 任一 step 的 URL 派生出 scheme://host/（与 Info() 的算法一致）
+//   2. 没有 step 时（manualOnly 的包通常一条 step 都没有）退回 allowedHosts[0]
+//
+// 刻意不让 Info() 也改用它：Info() 对没有 steps 的老规则一直返回空 URL，
+// 改成会回落 allowedHosts 属于**无需求的行为变更**（551 条规则的站点卡片会跟着变），
+// 这里宁可多六行也不动已上线口径。
+func (r *RuleSite) siteURL() string {
+	if raw := r.firstStepURL(); raw != "" {
+		if u, err := url.Parse(raw); err == nil && u.Host != "" {
+			return u.Scheme + "://" + u.Host + "/"
+		}
+	}
+	if len(r.pack.AllowedHosts) > 0 {
+		return "https://" + r.pack.AllowedHosts[0] + "/"
+	}
+	return ""
 }
 
 func (r *RuleSite) Info() model.SiteInfo {
@@ -462,6 +493,20 @@ func (r *RuleSite) Run(ctx context.Context, p map[string]string) (model.RunResul
 // RunTask 执行指定任务。找不到该 key 时返回 rule_missing：
 // 不打网络、不计失败，next_run_at 由调度器照常推进。
 func (r *RuleSite) RunTask(ctx context.Context, taskKey string, p map[string]string) (model.RunResult, error) {
+	// **必须是第一条语句**：manualOnly 的站点一条网络请求都不能发 ——
+	// 这是这个功能的全部意义（否则又变成"每天失败一次"）。
+	// 放在 find(taskKey) 之前也更安全：即使规则更新后 taskKey 对不上，也仍然只提醒。
+	if r.pack.ManualOnly {
+		hint := strings.TrimSpace(r.pack.ManualHint)
+		if hint == "" {
+			hint = "该站有云端人机验证，程序无法自动完成，请到浏览器手工签到"
+		}
+		return model.RunResult{
+			Status:  model.StatusManual,
+			Message: hint,
+			Detail:  "站点地址 " + r.siteURL(),
+		}, nil
+	}
 	if len(r.tasks) == 0 {
 		// 与 上一版 逐字一致：规则包没写 steps 就是这个结果。
 		return model.RunResult{Status: model.StatusFailed, Message: "规则包未定义请求步骤"}, nil
