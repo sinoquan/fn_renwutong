@@ -357,20 +357,28 @@ func TestKeepaliveFreshNoRefresh(t *testing.T) {
 }
 
 // TaskSpecs 应含 checkin + keepalive 两个任务。
-func TestTaskSpecsTwoTasks(t *testing.T) {
+func TestTaskSpecsThreeTasks(t *testing.T) {
 	site := &workbuddySite{}
 	specs := site.TaskSpecs()
-	if len(specs) != 2 {
-		t.Fatalf("TaskSpecs 应含 2 个任务，实际 %d", len(specs))
+	if len(specs) != 3 {
+		t.Fatalf("TaskSpecs 应含 3 个任务（checkin/keepalive/reward），实际 %d", len(specs))
 	}
 	keys := map[string]bool{}
 	for _, s := range specs {
 		keys[s.Key] = true
 	}
-	if !keys["checkin"] || !keys["keepalive"] {
-		t.Fatalf("应含 checkin + keepalive，实际 %v", keys)
+	for _, want := range []string{"checkin", "keepalive", "reward"} {
+		if !keys[want] {
+			t.Fatalf("应含 %s，实际 %v", want, keys)
+		}
 	}
-	if !site.HasTask("keepalive") {
-		t.Fatal("HasTask 应认 keepalive")
+	if !site.HasTask("keepalive") || !site.HasTask("reward") {
+		t.Fatal("HasTask 应认 keepalive 与 reward")
+	}
+	// reward 的 TypeLabel 应是「领积分」（TAB 上要能看出区别）
+	for _, sp := range specs {
+		if sp.Key == "reward" && sp.TypeLabel != "领积分" {
+			t.Fatalf("reward 的 TypeLabel 应为「领积分」，实际 %q", sp.TypeLabel)
+		}
 	}
 }

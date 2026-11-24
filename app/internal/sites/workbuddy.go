@@ -1,7 +1,9 @@
 package sites
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -20,6 +22,11 @@ const (
 	wbChatBase    = "https://copilot.tencent.com"
 	wbCheckinPath = "/v2/billing/meter/daily-checkin"
 	wbRefreshPath = "/v2/plugin/auth/token/refresh"
+	// 成长中心（连登档位兑换 + 抽奖）—— growth 域，与 checkin 同 base。
+	wbStreakPath  = "/activity/growth/streak"
+	wbRedeemPath  = "/activity/growth/redeem"
+	wbLotteryPath = "/activity/growth/lottery/summary"
+	wbDrawPath    = "/activity/growth/lottery/draw"
 	// OAuth 设备授权流的三步端点（扫码登录）。
 	wbStatePath   = "/v2/plugin/auth/state"
 	wbTokenPath   = "/v2/plugin/auth/token"
@@ -31,6 +38,7 @@ const (
 	wbSiteID        = "workbuddy"
 	wbTaskCheckin   = "checkin"
 	wbTaskKeepalive = "keepalive"
+	wbTaskReward    = "reward"
 	// accessToken 还剩 2 小时内过期就临时 refresh。
 	wbRefreshWindow = 2 * time.Hour
 	// OAuth 扫码登录的 state 过期时间：用户 10 分钟内不扫码就作废。
@@ -139,11 +147,19 @@ func (w *workbuddySite) TaskSpecs() []model.TaskSpec {
 			TypeLabel:   "保活",
 			Description: "刷新 token 保持账号有效，新 token 写回 keyring",
 		},
+		{
+			Key:  wbTaskReward,
+			Name: "领取积分",
+			// Type 用 checkin：它也是"每天一次"的领奖动作；TypeLabel 让 TAB 上看得出区别。
+			Type:        model.TypeCheckin,
+			TypeLabel:   "领积分",
+			Description: "兑换已解锁的连登档位（7/14/28 天），并把抽奖次数抽完",
+		},
 	}
 }
 
 func (w *workbuddySite) HasTask(taskKey string) bool {
-	return taskKey == wbTaskCheckin || taskKey == wbTaskKeepalive
+	return taskKey == wbTaskCheckin || taskKey == wbTaskKeepalive || taskKey == wbTaskReward
 }
 
 // Run 是单任务回退。
@@ -173,6 +189,8 @@ func (w *workbuddySite) RunTask(ctx context.Context, taskKey string, p map[strin
 		return w.checkin(ctx, tok), nil
 	case wbTaskKeepalive:
 		return w.keepalive(ctx, tok), nil
+	case wbTaskReward:
+		return w.claimRewards(ctx, tok), nil
 	default:
 		return model.RunResult{Status: model.StatusFailed, Message: "未知任务：" + taskKey}, nil
 	}
@@ -321,6 +339,300 @@ func (w *workbuddySite) keepalive(ctx context.Context, t WbToken) model.RunResul
 			"token": string(raw),
 		},
 	}
+}
+
+// ---- 成长中心：连登档位兑换 + 抽奖（「领取积分」任务）----
+
+// wbGrowthEnvelope 是 growth 域的统一信封。
+type wbGrowthEnvelope struct {
+	Code int             `json:"code"`
+	Msg  string          `json:"msg"`
+	Data json.RawMessage `json:"data"`
+}
+
+// wbTier 是一个连登档位（7/14/28 天）的奖励构成。
+type wbTier struct {
+	Tier    string `json:"tier"`
+	Days    int    `json:"days"`
+	Credit  int    `json:"credit"`
+	Energy  int    `json:"energy"`
+	Cards   int    `json:"cards"`
+	Chances int    `json:"chances"`
+}
+
+// wbRedemptionStatus 是连登状态的兑换部分。
+type wbRedemptionStatus struct {
+	Tier7dStatus  string   `json:"tier_7d_status"`
+	Tier14dStatus string   `json:"tier_14d_status"`
+	Tier28dStatus string   `json:"tier_28d_status"`
+	RemainingDays int      `json:"remaining_days"`
+	Tiers         []wbTier `json:"tiers"`
+}
+
+// statusOf 取某个档位的状态：claimed / locked / ""（解锁未领）。
+func (r wbRedemptionStatus) statusOf(tier string) string {
+	switch tier {
+	case "7d":
+		return strings.ToLower(r.Tier7dStatus)
+	case "14d":
+		return strings.ToLower(r.Tier14dStatus)
+	case "28d":
+		return strings.ToLower(r.Tier28dStatus)
+	}
+	return ""
+}
+
+// wbStreakState 是 GET /activity/growth/streak 的 data。
+type wbStreakState struct {
+	Streak struct {
+		Days              int    `json:"days"`
+		MonthTotalDays    int    `json:"month_total_days"`
+		NextTier          string `json:"next_tier"`
+		NextTierRemaining int    `json:"next_tier_remaining"`
+	} `json:"streak"`
+	RedemptionStatus wbRedemptionStatus `json:"redemption_status"`
+	Timezone         string             `json:"timezone"`
+}
+
+// wbLotterySummary 是 GET /activity/growth/lottery/summary 的 data。
+type wbLotterySummary struct {
+	Chances int `json:"chances"`
+	Module  struct {
+		Enabled bool `json:"enabled"`
+	} `json:"module"`
+}
+
+// growthDo 发一个 growth 域请求，返回 HTTP 状态、业务 code、msg、data。
+//
+// 一律复用现有的 wbToken 头（Bearer + X-User-Id + Accept）—— 不新造认证方式。
+func (w *workbuddySite) growthDo(ctx context.Context, method, path string, payload any, t WbToken) (int, int, string, json.RawMessage, error) {
+	var bodyReader io.Reader = strings.NewReader("{}")
+	if payload != nil {
+		b, err := json.Marshal(payload)
+		if err != nil {
+			return 0, 0, "", nil, err
+		}
+		bodyReader = bytes.NewReader(b)
+	}
+	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(cctx, method, w.chatBase+path, bodyReader)
+	if err != nil {
+		return 0, 0, "", nil, err
+	}
+	setWBCommonHeaders(req, t)
+
+	resp, err := w.client.Do(req, w.allowed(), "")
+	if err != nil {
+		return 0, 0, "", nil, err
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
+
+	var env wbGrowthEnvelope
+	if json.Unmarshal(b, &env) != nil {
+		// 非 JSON 时把状态码与（脱敏后的）片段交回，供上层分类
+		return resp.StatusCode, 0, redactBody(string(b)), nil, nil
+	}
+	return resp.StatusCode, env.Code, env.Msg, env.Data, nil
+}
+
+// claimRewards 是「领取积分」任务：兑换已解锁的连登档位，再把抽奖次数抽完。
+//
+// 只读 token：**不 refresh、不写回**（刷新是 keepalive 的职责）。
+// accessToken 过期就按 not_login 报出去，让用户知道该重新登录。
+func (w *workbuddySite) claimRewards(ctx context.Context, t WbToken) model.RunResult {
+	// ---------- 1. 查连登状态 ----------
+	status, code, msg, data, err := w.growthDo(ctx, "GET", wbStreakPath, nil, t)
+	if err != nil {
+		return model.RunResult{
+			Status:  model.StatusFailed,
+			Message: "查询连登状态失败：" + redactErr(err),
+			Reason:  "network_error",
+		}
+	}
+	if isWBAuthFailure(status) {
+		return model.RunResult{
+			Status:  model.StatusNotLogin,
+			Message: "登录态已失效，请重新扫码登录",
+			Reason:  "workbuddy_no_account",
+		}
+	}
+	if status < 200 || status >= 300 || code != 0 {
+		return model.RunResult{
+			Status:  model.StatusFailed,
+			Message: fmt.Sprintf("查询连登状态失败（HTTP %d, code %d）：%s", status, code, redactBody(msg)),
+		}
+	}
+	var st wbStreakState
+	if err := json.Unmarshal(data, &st); err != nil {
+		return model.RunResult{Status: model.StatusFailed, Message: "连登状态解析失败：" + redactErr(err)}
+	}
+
+	// ---------- 2. 兑换已解锁未领的档位 ----------
+	var redeemed []string
+	var credit, energy, cards, chancesSum int
+	for _, tier := range st.RedemptionStatus.Tiers {
+		s := st.RedemptionStatus.statusOf(tier.Tier)
+		// claimed = 已领；locked = 天数不够。只有"解锁未领"才兑换。
+		if s == "claimed" || s == "locked" || tier.Tier == "" {
+			continue
+		}
+		rstatus, rcode, rmsg, rdata, rerr := w.growthDo(ctx, "POST", wbRedeemPath,
+			map[string]string{"tier": tier.Tier, "client_token": randomUUIDv4()}, t)
+		if rerr != nil {
+			// 单个档位失败不该让整条任务失败：记下来继续
+			continue
+		}
+		// 403 = 未解锁（业务拒绝），当 locked 跳过，不记失败
+		if rstatus == http.StatusForbidden || rstatus == http.StatusTooManyRequests {
+			continue
+		}
+		if isWBAuthFailure(rstatus) {
+			return model.RunResult{
+				Status:  model.StatusNotLogin,
+				Message: "登录态已失效，请重新扫码登录",
+				Reason:  "workbuddy_no_account",
+			}
+		}
+		if rstatus < 200 || rstatus >= 300 || rcode != 0 {
+			_ = rmsg
+			continue
+		}
+		redeemed = append(redeemed, tier.Tier)
+		// 优先用响应里的实际奖励（上游可能调整），拿不到就用清单里的声明值
+		var got wbTier
+		if len(rdata) > 0 && json.Unmarshal(rdata, &got) == nil {
+			credit += got.Credit
+			energy += got.Energy
+			cards += got.Cards
+			chancesSum += got.Chances
+		} else {
+			credit += tier.Credit
+			energy += tier.Energy
+			cards += tier.Cards
+			chancesSum += tier.Chances
+		}
+	}
+
+	// ---------- 3. 查抽奖次数 ----------
+	drawn := 0
+	var firstPrize string
+	lstatus, lcode, lmsg, ldata, lerr := w.growthDo(ctx, "GET", wbLotteryPath, nil, t)
+	if lerr == nil && lstatus >= 200 && lstatus < 300 && lcode == 0 {
+		var lm wbLotterySummary
+		if json.Unmarshal(ldata, &lm) == nil && lm.Module.Enabled {
+			for i := 0; i < lm.Chances; i++ {
+				dstatus, dcode, _, ddata, derr := w.growthDo(ctx, "POST", wbDrawPath,
+					map[string]string{"client_token": randomUUIDv4()}, t)
+				if derr != nil || dstatus < 200 || dstatus >= 300 || dcode != 0 {
+					if isWBAuthFailure(dstatus) {
+						return model.RunResult{
+							Status:  model.StatusNotLogin,
+							Message: "登录态已失效，请重新扫码登录",
+							Reason:  "workbuddy_no_account",
+						}
+					}
+					break // 抽奖失败就停，不无限试
+				}
+				drawn++
+				if firstPrize == "" {
+					firstPrize = wbPrizeText(ddata)
+				}
+			}
+		}
+	} else if isWBAuthFailure(lstatus) {
+		return model.RunResult{
+			Status:  model.StatusNotLogin,
+			Message: "登录态已失效，请重新扫码登录",
+			Reason:  "workbuddy_no_account",
+		}
+	} else if lerr == nil && lcode != 0 {
+		_ = lmsg // 抽奖模块不可用不算失败（活动可能未开）
+	}
+
+	days := st.Streak.Days
+	detail := fmt.Sprintf("连登 %d 天", days)
+	if len(redeemed) > 0 {
+		detail += "｜兑换 " + strings.Join(redeemed, "+")
+	}
+	if drawn > 0 {
+		detail += fmt.Sprintf("｜抽奖 %d 次", drawn)
+	}
+
+	// ---------- 4. 汇总判定 ----------
+	if len(redeemed) == 0 && drawn == 0 {
+		m := fmt.Sprintf("暂无可领取的积分（连登 %d 天", days)
+		if st.Streak.NextTierRemaining > 0 && st.Streak.NextTier != "" {
+			m += fmt.Sprintf("，下个档位 %s 还差 %d 天", st.Streak.NextTier, st.Streak.NextTierRemaining)
+		}
+		m += "）"
+		return model.RunResult{Status: model.StatusAlready, Message: m, Detail: detail}
+	}
+
+	var parts []string
+	if len(redeemed) > 0 {
+		p := "兑换 " + strings.Join(redeemed, "+") + " 档"
+		if credit > 0 {
+			p += fmt.Sprintf(" +%d 积分", credit)
+		}
+		parts = append(parts, p)
+	}
+	if drawn > 0 {
+		p := fmt.Sprintf("抽奖 %d 次", drawn)
+		if firstPrize != "" {
+			p += "（" + firstPrize + "）"
+		}
+		parts = append(parts, p)
+	}
+	res := model.RunResult{Status: model.StatusSuccess, Message: strings.Join(parts, "，"), Detail: detail}
+	data2 := map[string]string{}
+	if credit > 0 {
+		data2["credit"] = fmt.Sprintf("%d", credit)
+	}
+	if drawn > 0 {
+		data2["draws"] = fmt.Sprintf("%d", drawn)
+	}
+	if len(data2) > 0 {
+		res.Data = data2
+	}
+	return res
+}
+
+// isWBAuthFailure 判断某个 HTTP 状态是否代表"登录态失效"。
+func isWBAuthFailure(status int) bool {
+	return status == http.StatusUnauthorized || status == http.StatusForbidden
+}
+
+// wbPrizeText 从抽奖响应里取一个可展示的奖品名（拿不到就空串，绝不编）。
+func wbPrizeText(data json.RawMessage) string {
+	if len(data) == 0 {
+		return ""
+	}
+	var m map[string]any
+	if json.Unmarshal(data, &m) != nil {
+		return ""
+	}
+	for _, k := range []string{"prize_name", "name", "title", "reward_name"} {
+		if v, ok := m[k].(string); ok && strings.TrimSpace(v) != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// randomUUIDv4 生成标准 UUID v4（crypto/rand）。
+// 兑换/抽奖的 client_token 用随机值是对的：每个档位、每次抽奖都是独立动作。
+func randomUUIDv4() string {
+	var u [16]byte
+	if _, err := rand.Read(u[:]); err != nil {
+		// crypto/rand 失败极罕见；退化成时间戳派生的合法格式，保证请求不因它中断
+		return fmt.Sprintf("%08x-0000-4000-8000-%012x", time.Now().UnixNano()&0xffffffff, time.Now().UnixNano()&0xffffffffffff)
+	}
+	u[6] = (u[6] & 0x0f) | 0x40
+	u[8] = (u[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", u[0:4], u[4:6], u[6:8], u[8:10], u[10:16])
 }
 
 // ---- OAuth 扫码登录（设备授权流，无 PKCE）----
