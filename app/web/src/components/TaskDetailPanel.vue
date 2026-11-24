@@ -138,9 +138,9 @@ function explain(status, message, detail) {
     }
     if (/滑块|滑动|验证码|人机/.test(msg)) {
       return {
-        tone: 'warn', title: '站点要求人工验证，程序过不去',
-        what: '这个站点在任务页放了滑块或验证码，必须在真实浏览器里点，程序发请求做不到。',
-        where, todo: '这种站只能你手动去签一次；不想手动就把这个任务停掉，免得每天白跑。'
+        tone: 'warn', title: '这一步要你手动点一下',
+        what: '站点在这步放了滑块 / 验证码 / 纯前端页面，程序发请求做不到。',
+        where, todo: '点上面的站点地址去操作一次就行。这条任务只负责提醒，不会真的发请求。'
       }
     }
     if (/cloudflare|just a moment|防护/i.test(msg)) {
@@ -362,7 +362,7 @@ async function copyRaw() {
         <div class="dx-title">{{ dx.title }}</div>
         <div v-if="dx.what" class="dx-what">{{ dx.what }}</div>
         <div v-if="latestSuccess && latestSuccess.reward" class="dx-reward">{{ rewardWord }} <b>{{ latestSuccess.reward }}</b></div>
-        <div v-if="dx.where" class="dx-where">出错位置：{{ dx.where }}</div>
+        <div v-if="dx.where" class="dx-where">{{ latestRun && latestRun.status === 'manual' ? '站点地址' : '出错位置' }}：{{ dx.where }}</div>
         <div v-if="dx.todo" class="dx-todo"><b>怎么办：</b>{{ dx.todo }}</div>
       </div>
 
