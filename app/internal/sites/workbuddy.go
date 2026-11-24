@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,7 +22,9 @@ const (
 	wbBillingBase = "https://www.codebuddy.cn"
 	wbChatBase    = "https://copilot.tencent.com"
 	wbCheckinPath = "/v2/billing/meter/daily-checkin"
-	wbRefreshPath = "/v2/plugin/auth/token/refresh"
+	// 积分余额（同一个 billing 域）。签到前后各查一次，用来报「本次 +N · 当前 M」。
+	wbResourcePath = "/v2/billing/meter/get-user-resource"
+	wbRefreshPath  = "/v2/plugin/auth/token/refresh"
 	// 成长中心（连登档位兑换 + 抽奖）—— growth 域，与 checkin 同 base。
 	wbStreakPath  = "/activity/growth/streak"
 	wbRedeemPath  = "/activity/growth/redeem"
@@ -229,16 +232,52 @@ func (w *workbuddySite) checkin(ctx context.Context, t WbToken) model.RunResult 
 		t.AccessToken = nt.AccessToken
 	}
 
+	// 签到前查一次余额（**附加信息**：查失败绝不影响签到判定，故错误被吞掉）。
+	before, beforeOK := w.creditBalance(ctx, t)
+
 	body, code, err := w.billingCall(ctx, t)
 	if err != nil {
 		return model.RunResult{Status: model.StatusFailed, Message: "签到请求失败：" + redactErr(err)}
 	}
 
+	// 签到后再查一次，用来报「本次 +N 积分」。同样吞掉错误。
+	after, afterOK := w.creditBalance(ctx, t)
+
+	balanceNote := ""
+	if !beforeOK || !afterOK {
+		balanceNote = "（余额查询失败，积分信息暂缺）"
+	}
+
 	switch {
 	case code == 0:
-		return model.RunResult{Status: model.StatusSuccess, Message: "签到成功"}
+		msg := "签到成功"
+		res := model.RunResult{Status: model.StatusSuccess, Message: msg}
+		if beforeOK && afterOK {
+			delta := after - before
+			// delta < 0 说明期间有其它消耗（或统计口径变化），按 0 处理，
+			// 避免把别人的消耗算成"签到倒扣"。
+			if delta < 0 {
+				delta = 0
+			}
+			msg = fmt.Sprintf("签到成功 · 本次 +%d 积分 · 当前 %d 积分", delta, after)
+			if delta > 0 {
+				res.Reward = fmt.Sprintf("+%d 积分", delta)
+			}
+			res.Data = map[string]string{
+				"credits_before": strconv.FormatInt(before, 10),
+				"credits_after":  strconv.FormatInt(after, 10),
+				"credits_delta":  strconv.FormatInt(delta, 10),
+			}
+		}
+		res.Message = msg
+		res.Detail = balanceNote
+		return res
 	case isAlready(body):
-		return model.RunResult{Status: model.StatusAlready, Message: "今日已完成"}
+		msg := "今日已完成"
+		if afterOK {
+			msg = fmt.Sprintf("今天已签到 · 当前 %d 积分", after)
+		}
+		return model.RunResult{Status: model.StatusAlready, Message: msg, Detail: balanceNote}
 	default:
 		return model.RunResult{
 			Status:  model.StatusFailed,
@@ -246,6 +285,106 @@ func (w *workbuddySite) checkin(ctx context.Context, t WbToken) model.RunResult 
 			Detail:  redactBody(body),
 		}
 	}
+}
+
+// ---- 积分余额（签到前后各查一次，用于报「本次 +N · 当前 M」）----
+
+// wbCreditAccount 是余额接口里单个资源包。
+//
+// 字段全用 float64：上游给的是数字，但可能是 0/整数，用 float 更宽容；
+// 汇总时再转 int64（积分是整数）。
+type wbCreditAccount struct {
+	PackageName         string  `json:"PackageName"`
+	CapacityRemain      float64 `json:"CapacityRemain"`
+	CapacityUsed        float64 `json:"CapacityUsed"`
+	CapacitySize        float64 `json:"CapacitySize"`
+	CycleCapacityRemain float64 `json:"CycleCapacityRemain"`
+	CycleCapacitySize   float64 `json:"CycleCapacitySize"`
+	CycleCapacityUsed   float64 `json:"CycleCapacityUsed"`
+}
+
+// accountRemain 按 wb2api 的 packageRemainUsed 口径算单个包的（剩余, 总量）。
+//
+// **不要自己简化这条规则**：Cycle 口径优先（有周期包时以周期额度为准），
+// 且要处理 remain 越界（<0 归零、>size 截到 size）与"已用量比推断的大"的情况。
+func accountRemain(a wbCreditAccount) (remain, size float64) {
+	if a.CycleCapacitySize > 0 {
+		remain, size = a.CycleCapacityRemain, a.CycleCapacitySize
+		if remain < 0 {
+			remain = 0
+		}
+		if remain > size {
+			remain = size
+		}
+		used := size - remain
+		if a.CycleCapacityUsed > used {
+			used = a.CycleCapacityUsed
+			if size >= used {
+				remain = size - used
+			}
+		}
+		return remain, size
+	}
+	remain, size = a.CapacityRemain, a.CapacitySize
+	used := a.CapacityUsed
+	if used == 0 && size > remain {
+		used = size - remain
+	}
+	return remain, size
+}
+
+// creditBalance 查总剩余积分。ok=false 表示查询失败或结构不认识（调用方必须能容忍）。
+//
+// 它是**附加信息**：任何失败都不该让签到判定失败，所以这里所有错误都转成 ok=false。
+// 单次 15s 超时 —— 不让查余额把整个任务拖超时。
+func (w *workbuddySite) creditBalance(ctx context.Context, t WbToken) (int64, bool) {
+	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	payload, _ := json.Marshal(map[string]any{
+		"PageNumber":  1,
+		"PageSize":    100,
+		"ProductCode": "p_tcaca",
+		"Status":      []int{0, 3},
+	})
+	req, err := http.NewRequestWithContext(cctx, "POST", w.billingBase+wbResourcePath, bytes.NewReader(payload))
+	if err != nil {
+		return 0, false
+	}
+	setWBCommonHeaders(req, t)
+
+	resp, err := w.client.Do(req, w.allowed(), "")
+	if err != nil {
+		return 0, false
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 512*1024))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return 0, false
+	}
+
+	var parsed struct {
+		Code int `json:"code"`
+		Data struct {
+			Response struct {
+				Data struct {
+					Accounts []wbCreditAccount `json:"Accounts"`
+				} `json:"Data"`
+			} `json:"Response"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(b, &parsed); err != nil || parsed.Code != 0 {
+		return 0, false
+	}
+	var total float64
+	for _, a := range parsed.Data.Response.Data.Accounts {
+		remain, _ := accountRemain(a)
+		total += remain
+	}
+	if total < 0 {
+		total = 0
+	}
+	return int64(total), true
 }
 
 // billingCall 调 daily-checkin，返回原始 body 与 code。
