@@ -34,6 +34,12 @@ type RuleTask struct {
 	Steps       []StepSpec   `yaml:"steps"`
 	Check       CheckSpec    `yaml:"check"`
 	Result      []RuleResult `yaml:"result"`
+	// Manual 标记"这一条任务只能人工完成"（例如签到要输图片验证码）。
+	// 与站点级 manualOnly 的区别：manualOnly 是整站都进不去（Cloudflare 全站挑战），
+	// 连保活都不该发请求；手动任务只是"这一个动作"做不了，同站别的任务照常跑。
+	Manual bool `yaml:"manual"`
+	// ManualHint 任务级的人工说明；留空先回落站点级 manualHint，再回落默认文案。
+	ManualHint string `yaml:"manualHint"`
 }
 
 // resolvedTask 是加载期解析好、之后只读的执行单元（并发安全）。
@@ -45,6 +51,9 @@ type resolvedTask struct {
 	Steps   []StepSpec
 	Check   CheckSpec
 	Results []resolvedResult
+	// Manual/ManualHint 是任务级「只能人工完成」标记（见 RuleTask.Manual 的注释）。
+	Manual     bool
+	ManualHint string
 }
 
 var taskKeyRe = regexp.MustCompile(`^[a-z0-9_]{1,32}$`)
@@ -92,11 +101,12 @@ func resolveTasks(p RulePack) ([]resolvedTask, string, []string) {
 			warns = append(warns, fmt.Sprintf("tasks[%d].key=%q 与前一条重复，保留第一条", i, key))
 			continue
 		}
-		// 没有 steps 的任务一律跳过 —— 但 **manualOnly 的包例外**：
-		// 这类站点（如 ubits 全站 Cloudflare）程序不发任何请求，任务本来就该是空的。
-		// 若也跳过，它的 tasks 会变成 0，用户已经建好的任务（taskKey=login）会被判成
-		// 「规则已下架」—— 那正是这次要避免的坑。
-		if len(t.Steps) == 0 && !p.ManualOnly {
+		// 没有 steps 的任务一律跳过 —— 但**人工任务例外**：
+		//   ① 站点级 manualOnly（如 ubits 全站 Cloudflare，整站都不发请求）
+		//   ② 任务级 manual（如 tjupt 的签到要选图片验证码，只有这一条做不了）
+		// 两类任务的 steps 本来就是空的；若也跳过，tasks 会少掉，用户已经建好的任务
+		// （taskKey=checkin/login）会被判成「规则已下架」—— 那正是要避免的坑。
+		if len(t.Steps) == 0 && !p.ManualOnly && !t.Manual {
 			warns = append(warns, fmt.Sprintf("tasks[%d].key=%q 没有 steps，已跳过", i, key))
 			continue
 		}
@@ -121,12 +131,14 @@ func resolveTasks(p RulePack) ([]resolvedTask, string, []string) {
 			Key: key,
 			// 任务名回落链见 TaskDisplayName：tasks[].name → summary → 类型中文名 → 「默认任务」。
 			// 早期这里回落到 key（显示成 checkin 这种英文），用户同样看不懂是什么任务。
-			Name:    TaskDisplayName(t.Name, p.Summary, typ),
-			Type:    typ,
-			Desc:    strings.TrimSpace(t.Description),
-			Steps:   t.Steps,
-			Check:   t.Check,
-			Results: results,
+			Name:       TaskDisplayName(t.Name, p.Summary, typ),
+			Type:       typ,
+			Desc:       strings.TrimSpace(t.Description),
+			Steps:      t.Steps,
+			Check:      t.Check,
+			Results:    results,
+			Manual:     t.Manual,
+			ManualHint: strings.TrimSpace(t.ManualHint),
 		})
 	}
 	if len(out) == 0 {

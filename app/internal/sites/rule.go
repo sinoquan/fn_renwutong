@@ -518,6 +518,23 @@ func (r *RuleSite) RunTask(ctx context.Context, taskKey string, p map[string]str
 			Message: "规则里已经没有这个任务了，可删除或等待规则更新",
 		}, nil
 	}
+	// 任务级人工：只拦这一条，同站其他任务照常发请求。
+	// 放在 find 之后、runSteps 之前 —— 必须先确认这个 taskKey 存在，
+	// 否则规则更新后 key 对不上时会把「规则已下架」错报成「需要人工」。
+	if rt.Manual {
+		hint := strings.TrimSpace(rt.ManualHint)
+		if hint == "" {
+			hint = strings.TrimSpace(r.pack.ManualHint)
+		}
+		if hint == "" {
+			hint = "这条任务需要人工完成（验证码或纯前端页面），程序做不了"
+		}
+		return model.RunResult{
+			Status:  model.StatusManual,
+			Message: hint,
+			Detail:  "站点地址 " + r.siteURL(),
+		}, nil
+	}
 	// 保活与「模拟登录」的判定放宽：两种情况都只要求站点可达，
 	// 因为两者的动作本来就是同一件事 —— 带 Cookie 访问一次站点。
 	// 差别只在于：模拟登录在命中 notLogin 关键词时会明确报「凭据已失效」

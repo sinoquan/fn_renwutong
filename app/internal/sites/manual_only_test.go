@@ -197,3 +197,134 @@ func TestNormalSteplessTaskStillDropped(t *testing.T) {
 		t.Fatal("非 manualOnly 的无 steps 任务应被跳过（老口径不能变）")
 	}
 }
+
+// ---- 任务级 manual（站点级 manualOnly 会连累整站，已下沉到任务级）----
+
+// 8. 任务级 manual：只拦这一条，零请求；同站的 login 照常执行。
+func TestTaskManualOnlySkipsThatTask(t *testing.T) {
+	var hits int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&hits, 1)
+		_, _ = w.Write([]byte(`<html>logout.php 个人中心</html>`))
+	}))
+	defer srv.Close()
+
+	site := NewRuleSite(RulePack{
+		ID: "task-manual", Name: "部分手工站", AllowedHosts: []string{"127.0.0.1"},
+		Tasks: []RuleTask{
+			{
+				Key: "checkin", Name: "签到", Type: model.TypeCheckin,
+				Manual: true, ManualHint: "签到要图片验证码，自己点",
+				Steps: []StepSpec{{Name: "签到", Method: "GET", URL: srv.URL + "/attendance.php"}},
+				Check: CheckSpec{Success: []string{"签到成功"}},
+			},
+			{
+				Key: "login", Name: "模拟登录", Type: model.TypeLogin,
+				Steps: []StepSpec{{Name: "检查登录态", Method: "GET", URL: srv.URL + "/"}},
+				Check: CheckSpec{Success: []string{"logout.php"}},
+			},
+		},
+	}, netx.New())
+
+	// checkin 是 manual → manual + 自己的 hint，且不发请求
+	res, _ := RunTask(context.Background(), site, "checkin", nil)
+	if res.Status != model.StatusManual {
+		t.Fatalf("任务级 manual 应返回 manual，实际 %q", res.Status)
+	}
+	if res.Message != "签到要图片验证码，自己点" {
+		t.Fatalf("应用任务自己的 hint，实际 %q", res.Message)
+	}
+	if !strings.Contains(res.Detail, "http") {
+		t.Fatalf("Detail 应含站点地址，实际 %q", res.Detail)
+	}
+	if n := atomic.LoadInt32(&hits); n != 0 {
+		t.Fatalf("任务级 manual 绝不能发请求，实际 %d 次", n)
+	}
+
+	// 同站的 login 不受影响：正常执行
+	res2, _ := RunTask(context.Background(), site, "login", nil)
+	if res2.Status != model.StatusSuccess {
+		t.Fatalf("同站 login 应正常执行成功，实际 %q（%s）", res2.Status, res2.Message)
+	}
+	if n := atomic.LoadInt32(&hits); n != 1 {
+		t.Fatalf("login 应恰好发 1 次请求，实际 %d", n)
+	}
+}
+
+// 9. hint 回落链：任务级空 → 站点级 → 默认文案。
+func TestTaskManualHintFallback(t *testing.T) {
+	mk := func(taskHint string, packHint string) model.RunResult {
+		site := NewRuleSite(RulePack{
+			ID: "hint-fallback", AllowedHosts: []string{"x.example"},
+			ManualHint: packHint,
+			Tasks: []RuleTask{{
+				Key: "checkin", Type: model.TypeCheckin, Manual: true, ManualHint: taskHint,
+				Check: CheckSpec{Success: []string{"ok"}},
+			}},
+		}, netx.New())
+		res, _ := RunTask(context.Background(), site, "checkin", nil)
+		return res
+	}
+
+	if r := mk("任务级提示", "站点级提示"); r.Message != "任务级提示" {
+		t.Fatalf("应优先用任务级 hint，实际 %q", r.Message)
+	}
+	if r := mk("", "站点级提示"); r.Message != "站点级提示" {
+		t.Fatalf("任务级空应回落站点级，实际 %q", r.Message)
+	}
+	if r := mk("", ""); !strings.Contains(r.Message, "需要人工完成") {
+		t.Fatalf("都空应回落默认文案，实际 %q", r.Message)
+	}
+}
+
+// 10. 站点级 manualOnly 仍然整站短路（回归）。
+func TestSiteManualOnlyStillShortCircuits(t *testing.T) {
+	var hits int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&hits, 1)
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+
+	site := NewRuleSite(RulePack{
+		ID: "site-manual", AllowedHosts: []string{"127.0.0.1"},
+		ManualOnly: true,
+		Tasks: []RuleTask{{
+			Key: "login", Type: model.TypeLogin,
+			Steps: []StepSpec{{Name: "访问", Method: "GET", URL: srv.URL + "/"}},
+			Check: CheckSpec{Success: []string{"ok"}},
+		}},
+	}, netx.New())
+	res, _ := RunTask(context.Background(), site, "login", nil)
+	if res.Status != model.StatusManual {
+		t.Fatalf("站点级 manualOnly 应整站 manual，实际 %q", res.Status)
+	}
+	if n := atomic.LoadInt32(&hits); n != 0 {
+		t.Fatalf("站点级 manualOnly 不该发请求，实际 %d", n)
+	}
+}
+
+// 11. 任务级 manual 且无 steps：任务必须保留（不能被「无 steps 跳过」吃掉）。
+func TestTaskManualSteplessTaskKept(t *testing.T) {
+	site := NewRuleSite(RulePack{
+		ID: "task-manual-nostep", AllowedHosts: []string{"tjupt.org"},
+		Tasks: []RuleTask{
+			{Key: "checkin", Type: model.TypeCheckin, Manual: true, ManualHint: "自己签",
+				Check: CheckSpec{Success: []string{"签到"}}},
+			{Key: "login", Type: model.TypeLogin,
+				Steps: []StepSpec{{Name: "首页", Method: "GET", URL: "https://tjupt.org/"}},
+				Check: CheckSpec{Success: []string{"logout.php"}}},
+		},
+	}, netx.New())
+
+	if !site.HasTask("checkin") {
+		t.Fatal("任务级 manual 的无 steps 任务必须保留（否则老任务变「规则已下架」）")
+	}
+	if !site.HasTask("login") {
+		t.Fatal("login 应保留")
+	}
+	res, _ := RunTask(context.Background(), site, "checkin", nil)
+	if res.Status != model.StatusManual {
+		t.Fatalf("应 manual，实际 %q", res.Status)
+	}
+}
