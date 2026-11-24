@@ -339,6 +339,10 @@ body {
 .btn.sm { height: 27px; padding: 0 9px; font-size: 12.5px; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 
+/* 行内面板的执行按钮：纯图标方块，不占文字宽度 */
+.btn-tri { padding: 0 7px; }
+.btn-tri svg { display: block; }
+
 /* 输入 */
 .input, .select, .textarea {
   width: 100%;

@@ -70,13 +70,14 @@ watch(() => (props.con && props.con.lines ? props.con.lines.length : 0), () => {
       <div class="tw-xp-acts">
         <!-- 动作跟着当前 TAB 走：切到哪个任务，这几个按钮就作用于哪个任务。
              放在这里而不是面板正文里，是因为正文那块一滚动，「立即执行」就跟着跑掉了。 -->
-        <button v-if="active" class="btn sm primary" :disabled="!active.enabled || busy[active.id]"
+        <!-- 执行做成纯图标：这里一排文字按钮太占宽，三角足够表意。
+             灰色（ghost）而不是蓝色实心：它是个高频但要确认的动作，不需要抢视觉焦点。 -->
+        <button v-if="active" class="btn sm ghost btn-tri" :disabled="!active.enabled || busy[active.id]"
                 :title="active.enabled ? '立即执行这条任务' : '这条任务已停用'"
                 @click="emit('run', active)">
-          <span v-if="busy[active.id]" class="xp-spin"></span>{{ busy[active.id] ? '执行中' : '立即执行' }}
+          <span v-if="busy[active.id]" class="xp-spin"></span>
+          <svg v-else width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
         </button>
-        <button v-if="active && active.enabled" class="btn sm ghost" title="停用这条任务"
-                @click="emit('toggle', active)">停用</button>
         <button v-if="active" class="btn sm ghost" title="编辑这个账号（凭据、任务、时段）"
                 @click="emit('edit', active)">编辑</button>
         <button class="btn sm ghost" title="收起这个账号的详情" @click="emit('close')">收起</button>
