@@ -1521,6 +1521,9 @@ body {
   grid-template-columns: minmax(196px, 232px) minmax(0, 1fr) 118px 140px;
   align-items: start;
 }
+/* 表头第一列要和行里的「站点名」文字对齐，而不是和头像对齐：
+   行第一列 = 头像(26px) + gap(10px) + 文字，所以表头这里补 36px。 */
+.tw-thead > div:first-child { padding-left: 36px; }
 .tw-thead {
   position: sticky; top: 0; z-index: 3;
   /* 左内边距必须与 .tw-grow 一致（30px：让出行首勾选位），否则四列表头会和行的列错位 */

@@ -220,8 +220,15 @@ function specOrder(siteId, key) {
   return 1000
 }
 
+// 规则里的任务名五花八门（每日签到 / 签到 / 每日打卡 / 提醒签到 / 每日任务），
+// 同一个「签到」动作被叫成五六种，列表里看着乱。这里统一成「签到」，
+// 其余（领取积分 / 保号 / 模拟登录）保持原名，因为它们确实是不同的事。
+const SIGN_ALIASES = new Set([
+  '每日签到', '签到', '每日打卡', '每日打卡签到', '提醒签到', '每日任务', '每日任务签到', '打卡签到'
+])
 function specName(t) {
-  return t.specName || t.taskKindLabel || t.taskKey || '任务'
+  const raw = t.specName || t.taskKindLabel || t.taskKey || '任务'
+  return SIGN_ALIASES.has(raw) ? '签到' : raw
 }
 
 function cmpNum(a, b) {
@@ -395,7 +402,15 @@ const shownGroups = computed(() => {
   return p ? [p].concat(list) : list
 })
 const needGroups = computed(() => shownGroups.value.filter(g => g.bad))
-const okGroups = computed(() => shownGroups.value.filter(g => !g.bad))
+const okGroups = computed(() => shownGroups.value.filter(g => !g.bad && g.enabled))
+// 全停用的账号组单独一节，不能混在「正常」里——否则一行灰色的「已停用」混在绿色成功里很别扭
+const offGroups = computed(() => shownGroups.value.filter(g => !g.bad && !g.enabled))
+const groupSections = computed(() => {
+  const out = []
+  if (okGroups.value.length) out.push({ key: "ok", title: "正常", cls: "", items: okGroups.value })
+  if (offGroups.value.length) out.push({ key: "off", title: "已停用", cls: "off", items: offGroups.value })
+  return out
+})
 
 // 首页定位命中的那一行（整行描边），同时命中的那条结果再单独加深
 function isFocusRow(g) {
@@ -1148,12 +1163,12 @@ function onEmptyGo() { emit('go', 'sites') }
           </template>
         </template>
 
-        <!-- 正常 -->
-        <template v-if="okGroups.length">
-          <div class="tw-sec">
-            <b>正常</b><span class="n">{{ okGroups.length }}</span><i class="bar"></i>
+        <!-- 正常 / 已停用 -->
+        <template v-for="sec in groupSections" :key="sec.key">
+          <div class="tw-sec" :class="sec.cls">
+            <b>{{ sec.title }}</b><span class="n">{{ sec.items.length }}</span><i class="bar"></i>
           </div>
-          <template v-for="g in okGroups" :key="g.key">
+          <template v-for="g in sec.items" :key="g.key">
           <div :ref="(el) => setRowEl(g.key, el)"
                class="tw-grow" :class="['t-' + rowTone(g), { off: !g.enabled, sel: selKeys.includes(g.key), 'hit-row': isFocusRow(g), open: expandedKey === g.key }]"
                @click="selectGroup(g)">

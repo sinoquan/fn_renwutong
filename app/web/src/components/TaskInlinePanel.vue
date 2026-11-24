@@ -31,8 +31,11 @@ function toneOf(t) {
   return 'ok'
 }
 
+// 与「我的任务」列表保持同一套归一化：签到类任务名统一显示「签到」
+const SIGN_ALIASES = new Set(['每日签到','签到','每日打卡','每日打卡签到','提醒签到','每日任务','每日任务签到','打卡签到'])
 function labelOf(t) {
-  return t.specName || t.taskKindLabel || t.taskKey || '任务'
+  const raw = t.specName || t.taskKindLabel || t.taskKey || '任务'
+  return SIGN_ALIASES.has(raw) ? '签到' : raw
 }
 
 // 异常任务优先，其余保持组内原顺序（分两趟收集，稳定，不重排正常项）
