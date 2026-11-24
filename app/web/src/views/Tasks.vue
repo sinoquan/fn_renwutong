@@ -396,7 +396,6 @@ const shownGroups = computed(() => {
 })
 const needGroups = computed(() => shownGroups.value.filter(g => g.bad))
 const okGroups = computed(() => shownGroups.value.filter(g => !g.bad))
-const filteredTasksCount = computed(() => shownGroups.value.reduce((n, g) => n + tasksOf(g).length, 0))
 
 // 首页定位命中的那一行（整行描边），同时命中的那条结果再单独加深
 function isFocusRow(g) {
@@ -1240,9 +1239,10 @@ function onEmptyGo() { emit('go', 'sites') }
           </template>
         </template>
 
+        <!-- 列表底部：极淡的总数提示。滚动条不明显时，这一行也在告诉用户
+             "一共才这么多 / 下面还有"，避免误以为没显示全。 -->
         <div class="tw-foot">
-          <span>共 {{ shownGroups.length }} 个账号 · {{ filteredTasksCount }} 条任务 · {{ counts.bad }} 条待处理</span>
-          <span>每 15 秒刷新</span>
+          <span>共 {{ groups.length }} 个账号 · {{ tasks.length }} 个任务</span>
         </div>
       </template>
     </div>

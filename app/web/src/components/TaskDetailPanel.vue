@@ -232,6 +232,16 @@ const dx = computed(() => {
   return explain(r.status, r.message, r.detail)
 })
 
+// 成功态只留一行：状态 + 时间 + HTTP 码，不再解释"跑通了、不用管"。
+// 失败/需人工/idle 仍然走上面 explain() 的完整说明。
+const okLabel = computed(() => (latestRun.value && latestRun.value.status === 'already' ? '已完成' : '成功'))
+const okAt = computed(() => (latestRun.value && latestRun.value.startedAt ? fmtTime(latestRun.value.startedAt) : ''))
+const okCode = computed(() => {
+  const d = (latestRun.value && latestRun.value.detail) || ''
+  const m = d.match(/HTTP\s+(\d{3})/)
+  return m ? 'HTTP ' + m[1] : ''
+})
+
 // 连续相同「状态 + 文案」的执行记录合并成一条。
 // 凭据失效时一天能攒十几条一模一样的记录，逐条列出来只会把真正有用的首条挤走。
 const runGroups = computed(() => {
@@ -333,12 +343,18 @@ async function copyRaw() {
     <div v-if="loading" class="empty" style="padding:18px">加载中…</div>
 
     <template v-else>
-      <!-- ① 一句话说清现状：发生了什么 / 卡在哪 / 怎么办 -->
-      <div class="dx-status" :class="dx.tone">
+      <!-- ① 一句话说清现状：成功只留一行；异常才展开「发生了什么 / 怎么办」 -->
+      <div v-if="dx.tone === 'ok'" class="dx-okline">
+        <i class="dx-okdot"></i>
+        <span class="dx-oktext">{{ okLabel }}</span>
+        <span v-if="okAt" class="dx-okmeta">{{ okAt }}</span>
+        <span v-if="okCode" class="dx-okmeta">{{ okCode }}</span>
+      </div>
+      <div v-else class="dx-status" :class="dx.tone">
         <div class="dx-title">{{ dx.title }}</div>
         <div v-if="dx.what" class="dx-what">{{ dx.what }}</div>
         <div v-if="latestSuccess && latestSuccess.reward" class="dx-reward">{{ rewardWord }} <b>{{ latestSuccess.reward }}</b></div>
-        <div v-if="dx.where" class="dx-where">{{ dx.tone === 'ok' ? '响应位置' : '出错位置' }}：{{ dx.where }}</div>
+        <div v-if="dx.where" class="dx-where">出错位置：{{ dx.where }}</div>
         <div v-if="dx.todo" class="dx-todo"><b>怎么办：</b>{{ dx.todo }}</div>
       </div>
 

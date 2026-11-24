@@ -189,6 +189,10 @@ body {
   box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
 }
 
+/* 「我的任务」自己滚（.tw-body 是滚动容器），外壳不再跟着滚 ——
+   否则会出现内外两层滚动条、滚轮一次跳两段。其他页面不受影响。 */
+.content:has(.tasks-page) { overflow: hidden; }
+
 .card {
   background: var(--surface);
   border: 1px solid #eef0f3;
@@ -1383,6 +1387,16 @@ body {
 .dx-status.bad { border-left-color: #dc2626; background: #fdf2f2; }
 .dx-status.warn { border-left-color: #d97706; background: #fdf6ec; }
 .dx-status.idle { border-left-color: #9aa3af; background: var(--surface-2); }
+/* 成功态不需要解释：收缩成一行，只留「成功 + 时间 + HTTP 码」 */
+.dx-okline {
+  display: flex; align-items: center; gap: 8px;
+  height: 28px; padding: 0 10px; margin-bottom: 12px;
+  background: rgba(0, 158, 97, .06); border-radius: 6px;
+  font-size: 12.5px; color: var(--text);
+}
+.dx-okdot { width: 6px; height: 6px; border-radius: 50%; background: #009e61; flex: 0 0 auto; }
+.dx-oktext { font-weight: 500; color: #0d7a4a; }
+.dx-okmeta { font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .dx-title { font-size: 13.5px; font-weight: 600; }
 .dx-what { font-size: 12.5px; color: var(--text); margin-top: 3px; line-height: 1.6; }
 .dx-where { font-size: 11.5px; color: var(--sub); margin-top: 5px; word-break: break-all; font-family: var(--mono, ui-monospace, monospace); }
@@ -1479,7 +1493,28 @@ body {
 .tw-top { flex: 0 0 auto; }
 
 /* 表格区：整块滚动，筛选条固定在上面 */
-.tw-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px; }
+.tw-body {
+  flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px;
+  /* 显式滚动条：Chromium 的 overlay 滚动条不滚动时完全看不见，
+     用户会以为下面没内容。这里强制成常显的细滚动条。
+     Chromium 走下面的 ::-webkit-scrollbar；Firefox 走 scrollbar-width。
+     注意：scrollbar-width 一旦生效会盖掉 ::-webkit-scrollbar，
+     所以只能用 @supports(-moz-appearance) 把它限定在 Firefox 里。 */
+}
+.tw-body::-webkit-scrollbar { width: 8px; height: 8px; }
+.tw-body::-webkit-scrollbar-track { background: transparent; }
+.tw-body::-webkit-scrollbar-thumb {
+  background: rgba(28, 28, 31, .18);
+  border-radius: 999px;
+}
+.tw-body:hover::-webkit-scrollbar-thumb { background: rgba(28, 28, 31, .32); }
+.tw-body::-webkit-scrollbar-thumb:hover { background: rgba(28, 28, 31, .32); }
+@supports (-moz-appearance: none) {
+  .tw-body {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(28, 28, 31, .18) transparent;
+  }
+}
 
 .tw-thead, .tw-grow {
   display: grid;
@@ -1650,7 +1685,11 @@ body {
 .tw-sw.part { background: linear-gradient(90deg, var(--brand) 50%, rgba(28, 28, 31, .22) 50%); }
 .tw-sw.part::after { transform: translateX(6px); }
 
-.tw-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 2px; font-size: 11.5px; color: var(--text-2); }
+.tw-foot {
+  display: flex; align-items: center; justify-content: center;
+  padding: 8px 14px; font-size: 11.5px; color: var(--text-2);
+  font-variant-numeric: tabular-nums; text-align: center;
+}
 
 /* 批量条：只在选了东西时出现 */
 .tw-selbar {
