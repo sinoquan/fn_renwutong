@@ -65,6 +65,15 @@ watch(() => (props.con && props.con.lines ? props.con.lines.length : 0), () => {
         </button>
       </div>
       <div class="tw-xp-acts">
+        <!-- 动作跟着当前 TAB 走：切到哪个任务，这几个按钮就作用于哪个任务。
+             放在这里而不是面板正文里，是因为正文那块一滚动，「立即执行」就跟着跑掉了。 -->
+        <button v-if="active" class="btn sm primary" :disabled="!active.enabled || busy[active.id]"
+                :title="active.enabled ? '立即执行这条任务' : '这条任务已停用'"
+                @click="emit('run', active)">
+          <span v-if="busy[active.id]" class="xp-spin"></span>{{ busy[active.id] ? '执行中' : '立即执行' }}
+        </button>
+        <button v-if="active && active.enabled" class="btn sm ghost" title="停用这条任务"
+                @click="emit('toggle', active)">停用</button>
         <button v-if="active" class="btn sm ghost" title="编辑这个账号（凭据、任务、时段）"
                 @click="emit('edit', active)">编辑</button>
         <button class="btn sm ghost" title="收起这个账号的详情" @click="emit('close')">收起</button>
@@ -121,12 +130,22 @@ watch(() => (props.con && props.con.lines ? props.con.lines.length : 0), () => {
 .xp-tab-txt { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 
 .tw-xp-acts { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+/* 执行中的小转圈：跟抽屉里那个同形，12px 够看且不撑高按钮 */
+.xp-spin {
+  width: 11px; height: 11px; margin-right: 5px;
+  border: 1.5px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; display: inline-block; vertical-align: -1px;
+  animation: xp-rotate .7s linear infinite;
+}
+@keyframes xp-rotate { to { transform: rotate(360deg); } }
 .tw-xp-body { padding-top: 4px; }
 
 /* 详情面板在行内不占满高度（抽屉里才需要 height:100% + 内部滚动） */
 .tw-xp :deep(.td-panel) { height: auto; }
 .tw-xp :deep(.td-body) { overflow: visible; padding: 10px 2px 0; }
-.tw-xp :deep(.td-acts-bar) { padding: 8px 2px; border-bottom: 0; }
+/* 动作已挪到头部（跟着 TAB 走），正文里那份不再重复。
+   原来这行只调 padding，现在整条隐藏 —— 否则同一个「立即执行」在一屏里出现两次。 */
+.tw-xp :deep(.td-acts-bar) { display: none; }
 /* 执行控制台是共用样式（抽屉里左右各留 16px），行内已经有一层内边距，这里对齐到面板边缘 */
 .tw-xp :deep(.tw-con), .tw-xp :deep(.tw-con-mini) { margin-left: 0; margin-right: 0; }
 </style>
