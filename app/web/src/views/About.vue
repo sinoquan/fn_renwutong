@@ -27,7 +27,7 @@ const features = ['PT 保号', '多账号', '模拟登录', '失败重试', '实
 <template>
   <div class="about">
     <div class="card card-pad about-hero">
-      <img src="/logo.png" alt="任务通" class="about-logo" />
+      <img :src="'logo.png'" alt="任务通" class="about-logo" />
       <div style="min-width:0">
         <div class="about-name">任务通 <span class="about-ver">{{ version || '开发版' }}</span></div>
         <div class="about-desc">

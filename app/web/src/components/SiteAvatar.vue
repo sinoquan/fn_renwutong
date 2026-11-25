@@ -22,7 +22,7 @@ const style = computed(() => ({
 
 <template>
   <div class="avatar" :class="'c-' + category" :style="style">
-    <img v-if="!failed" :src="'/api/icon/' + id" alt="" loading="lazy" @error="failed = true" />
+    <img v-if="!failed" :src="'./api/icon/' + id" alt="" loading="lazy" @error="failed = true" />
     <span v-else>{{ initial }}</span>
   </div>
 </template>

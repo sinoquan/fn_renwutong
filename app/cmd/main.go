@@ -33,7 +33,7 @@ import (
 
 // version 是运行时版本号的唯一真源：接口、日志、前端侧栏/设置/关于全部读它。
 // build/fpk/manifest 是 fnOS 打包元数据，进程读不到，只能人工同步（全仓只有这两处）。
-const version = "2.0.158"
+const version = "2.0.159"
 
 // updateMetaURL 是程序自更新的元数据地址（与规则库同一个仓库，各自一份）。
 // 二进制本身放 GitHub Release，仓库里只放这个几十字节的 json，避免每次发版把 git 撑大。
