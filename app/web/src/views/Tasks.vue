@@ -1029,7 +1029,7 @@ const GENERIC_MSG = new Set(['执行成功', '成功', '操作成功', '已完�
 // 各站对「魔力」的叫法不一样：观众是爆米花、DICMusic 是积分，其余大多就叫魔力。
 // 后端返回的奖励有的自带单位（"700 个魔力" "金币 20"），有的只有数字（"3,294,073.6"），
 // 纯数字的在这里补上该站点的叫法，避免列表里全是没头没尾的数字。
-const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币' }
+const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币', hhanclub: '憨豆' }
 function rewardText(t) {
   const raw = String((t && t.lastReward) || '').trim()
   if (!raw) return ''
