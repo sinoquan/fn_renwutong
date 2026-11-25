@@ -70,8 +70,12 @@ func rewardFrom(c CheckSpec, bodies []string) string {
 			}
 			pats = append(pats, re)
 		}
-		if v := rewardWith(pats, bodies); v != "" {
-			return v
+		if len(pats) > 0 {
+			// 规则作者显式配了 reward 正则：以配置为准。
+			// 全部没命中 = 这次确实没有收益（比如海胆的签到接口报错、页面只有余额），
+			// 不能退回 extractReward 去乱抓——那样会把「魔力值: 2,623,400.5」这种余额
+			// 当成"本次获得"算进首页收益里。
+			return rewardWith(pats, bodies)
 		}
 	}
 	return extractReward(bodies)

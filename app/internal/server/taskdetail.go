@@ -68,9 +68,9 @@ func (s *Server) buildTaskViews(tasks []*model.Task) []*model.Task {
 	for _, t := range tasks {
 		tc := *t
 		tc.Fields = nil
-		if rw := rewards[t.ID]; rw != "" {
-			tc.LastReward = rw
-		}
+		// 空也要覆盖：不能因为"这次没抽到奖励"就留着上一次的旧值，
+		// 否则海胆这种当天签到失败的站会一直挂着历史余额。
+		tc.LastReward = rewards[t.ID]
 		mask := map[string]string{}
 		for k := range t.FieldsMask {
 			mask[k] = t.FieldsMask[k]

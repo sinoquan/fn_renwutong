@@ -429,9 +429,15 @@ func (s *Store) RunsToday(taskID int64) int {
 // 用查询期聚合，不加列、不写回，避免又多一个"什么时候清"的状态。
 func (s *Store) LatestSuccessRewards() map[int64]string {
 	out := map[int64]string{}
+	// 只看最近 24 小时：签到这类「本次获得」是当天的产出，
+	// 不能拿上周的旧奖励一直显示。海胆今天签到接口报错、没抽到奖励，
+	// 若不加时间窗，它会把历史某天的余额当成今天的收益挂在列表和首页上。
+	cutoff := time.Now().Add(-24 * time.Hour).Unix()
+	// 取「最近一次成功执行」的 reward，空也算 —— 不能跳过空值去捞历史：
+	// 海胆今天签到接口报错、抽不到奖励，跳过空值就会把它某天抓到的余额一直挂着。
 	rows, err := s.db.Query(`SELECT task_id, reward FROM runs
-		WHERE status IN ('success','already') AND reward <> ''
-		ORDER BY started_at DESC`)
+		WHERE status IN ('success','already') AND started_at >= ?
+		ORDER BY started_at DESC`, cutoff)
 	if err != nil {
 		return out
 	}

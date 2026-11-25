@@ -174,3 +174,24 @@ func TestCleanReward(t *testing.T) {
 		t.Fatalf("截断后应带省略号，实际 %q", got)
 	}
 }
+
+
+// 规则配了 reward 正则但一条都没命中时，必须返回空——
+// 不能退回通用兜底去抓页面上的余额（海胆签名接口报错时，
+// 兜底把「魔力值: 2,623,400.5」当成了本次签到收益）。
+func TestRewardFromConfiguredButNotMatched(t *testing.T) {
+	c := CheckSpec{Reward: []string{`本次签到获得[\s\S]{0,80}?([0-9,]+)`}}
+	body := "等级积分: 13,333 魔力值: 2,623,400.5(0/h) 分享率: 40.475"
+	if got := rewardFrom(c, []string{body}); got != "" {
+		t.Fatalf("配置了 reward 且未命中时应返回空，实际拿到 %q（说明退回了兜底正则）", got)
+	}
+}
+
+// 没配 reward 时兜底仍然生效（老规则靠它）
+func TestRewardFallbackWhenUnconfigured(t *testing.T) {
+	c := CheckSpec{}
+	body := "签到成功，获得 21 个魔力"
+	if got := rewardFrom(c, []string{body}); got == "" {
+		t.Fatal("未配置 reward 时应走兜底提取，实际为空")
+	}
+}
