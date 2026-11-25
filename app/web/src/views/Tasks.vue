@@ -1151,6 +1151,14 @@ const nextRunAt = computed(() => shownGroups.value.reduce((n, g) => {
 const allSel = computed(() => pagedGroups.value.length > 0 && pagedGroups.value.every(g => selKeys.value.includes(g.key)))
 const someSel = computed(() => !allSel.value && pagedGroups.value.some(g => selKeys.value.includes(g.key)))
 
+// 手机端「全选本页」：底部操作条太窄放不下开关，用这个按钮代替顶部全选
+function toggleAllPage() {
+  const keys = pagedGroups.value.map(g => g.key)
+  const allOn = keys.length > 0 && keys.every(k => selKeys.value.includes(k))
+  if (allOn) selKeys.value = selKeys.value.filter(k => !keys.includes(k))
+  else selKeys.value = Array.from(new Set(selKeys.value.concat(keys)))
+}
+
 function toggleAll(e) {
   const on = e.target.checked
   const keys = pagedGroups.value.map(g => g.key)
@@ -1366,7 +1374,7 @@ function onEmptyGo() { emit('go', 'sites') }
 
       <!-- 计数固定在列表底部（不随滚动）：看不到滚动条时，这行至少告诉用户"一共多少个" -->
       <div class="tw-foot">
-        <span class="tf-left">共 {{ siteCount }} 个站点 · {{ filteredTasksCount }} 条任务</span>
+        <span class="tf-left">共 {{ shownGroups.length }}<span class="tf-u"> 个账号</span><span class="tf-t"> · {{ filteredTasksCount }} 条任务</span></span>
         <nav v-if="totalPages > 1" class="pager" aria-label="分页">
           <button class="pg nav" :disabled="page <= 1" title="上一页" @click="setPage(page - 1)">‹</button>
           <template v-for="(p, i) in pageList" :key="i + '-' + p">
@@ -1375,6 +1383,7 @@ function onEmptyGo() { emit('go', 'sites') }
           </template>
           <button class="pg nav" :disabled="page >= totalPages" title="下一页" @click="setPage(page + 1)">›</button>
         </nav>
+        <button class="tf-all" @click="toggleAllPage">全选本页</button>
         <label class="tf-right">
           <select class="pg-size" :value="pageSize" @change="pageSize = Number($event.target.value)">
             <option :value="20">每页 20 条</option>

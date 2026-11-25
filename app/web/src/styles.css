@@ -1666,6 +1666,7 @@ body {
 .tasks-page .iconbtn:disabled { opacity: .4; cursor: not-allowed; }
 /* 手机端才出现的「⋮」更多入口，桌面端隐藏（桌面已有执行/编辑/箭头三个图标） */
 .tasks-page .m-more { display: none; }
+.tasks-page .tf-all { display: none; }
 
 /* 第 3 列：下次执行 */
 .tasks-page .next { font-size: 12px; font-weight: 500; color: var(--text-1); line-height: 1.4; }
@@ -2069,17 +2070,29 @@ body {
   html { -webkit-text-size-adjust: 100%; }
   body { -webkit-tap-highlight-color: transparent; }
 
-  /* 外壳：去掉侧栏，内容让出底部 Tab 的高度（含 iOS 安全区） */
-  .app { flex-direction: column; height: 100vh; overflow: hidden; }
+  /* 外壳：手机上改成「整页滚动」，底部 Tab 固定。桌面那套"固定高度 + 内部各滚"
+     在手机上会让内容被压在 844px 里（首页从体检表往下看不到），必须解开。 */
+  html, body, #app { height: auto; min-height: 100%; overflow-y: auto; }
+  .app { display: block; height: auto; min-height: 100vh; overflow: visible; border-radius: 0; }
   .sidebar { display: none; }
-  .main { flex: 1 1 auto; min-height: 0; }
-  .panel { height: 100%; display: flex; flex-direction: column; }
+  .main { display: block; min-height: 0; }
+  .panel { display: flex; flex-direction: column; height: auto; min-height: 100vh; }
   .topbar { height: 48px; padding: 0 14px; }
   .page-title { font-size: 17px; }
   .page-sub { font-size: 11px; }
   .content {
+    height: auto; min-height: 0;
+    overflow: visible !important;
     padding: 12px 12px calc(64px + env(safe-area-inset-bottom) + 12px);
-    overflow-y: auto;
+    border-radius: 0;
+  }
+  /* 「我的任务」桌面是内部滚动，手机上跟着整页滚 */
+  .content:has(.tasks-page) { overflow: visible; }
+  .tasks-page { height: auto !important; }
+  .tasks-page .table { flex: 0 0 auto; }
+  .tasks-page .rows {
+    flex: 0 0 auto; height: auto !important; max-height: none; overflow: visible !important;
+    padding-bottom: 4px;
   }
 
   /* iOS 输入框 <16px 会自动放大页面 */
@@ -2176,6 +2189,12 @@ body {
   .home .foot { gap: 10px; font-size: 10.5px; }
 
   /* ---------- 我的任务：四列表 → 卡片 ---------- */
+  /* 页头只占两行：标题/副标题各自单行省略，右侧按钮不换行 */
+  .tasks-page .page-head { flex-wrap: nowrap; align-items: center; gap: 8px; padding-bottom: 8px; }
+  .tasks-page .page-head > div { min-width: 0; flex: 1 1 auto; }
+  .tasks-page .ph-title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tasks-page .ph-sub { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tasks-page .ph-actions, .tasks-page .page-head .btn { flex: 0 0 auto; }
   .tasks-page .thead { display: none; }
   .tasks-page .site-row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2202,7 +2221,10 @@ body {
   .tasks-page .switch.on .knob { left: 20px; }
   /* 卡片里那个 20px 的执行图标在手机上小于点击区标准，藏掉；单任务执行走展开面板里的「执行」 */
   .tasks-page .chip .iconbtn { display: none; }
-  .tasks-page .chip-top { gap: 6px; }
+  .tasks-page .chip-top { gap: 6px; justify-content: flex-start; align-items: center; }
+  .tasks-page .chip { justify-content: flex-start; }
+  .tasks-page .chip .type { min-width: 0; flex: 0 0 auto; }
+  .tasks-page .chip .chip-dot { margin-right: 0; }
   /* 手机上只留「开关 / ⋮ / 箭头」，执行与编辑都在 ⋮ 菜单和展开面板里 */
   .tasks-page .ops .iconbtn { display: none; }
   .tasks-page .ops .m-more { display: grid; }
@@ -2224,12 +2246,25 @@ body {
   .tasks-page .row-detail .b-grid { grid-template-columns: 1fr; }
   .tasks-page .row-detail .b-line { gap: 6px 10px; font-size: 11.5px; }
   .tasks-page .row-detail .b-side-acts .btn { height: 40px; }
-  .tasks-page .tw-foot { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
-  /* 触摸目标统一 40px */
+  /* 分页条压成一行 48px：只留「共 N 个 + 页码」，每页条数与「全选」另放 */
+  .tasks-page .tw-foot { flex-wrap: nowrap; gap: 8px; padding: 4px 10px; height: 48px; }
+  .tasks-page .tw-foot .tf-left { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tasks-page .tw-foot .tf-t,
+  .tasks-page .tw-foot .tf-u { display: none; }
+  .tasks-page .tw-foot .tf-right { display: none; }
+  .tasks-page .tf-all {
+    display: inline-flex; align-items: center; flex: 0 0 auto;
+    height: 32px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 6px;
+    background: #fff; font-size: 12px; font-family: inherit; color: var(--text-1);
+    cursor: pointer; white-space: nowrap;
+  }
+  .tasks-page .tf-all:active { background: rgba(28, 28, 31, .05); }
   .tasks-page .tab-status { min-height: 40px; padding: 0 14px; }
-  .tasks-page .pg { min-width: 40px; height: 40px; font-size: 13px; }
-  .tasks-page .pg-size { height: 40px; font-size: 12px; }
-  .tasks-page .all-label { min-height: 40px; }
+  .tasks-page .pg { min-width: 32px; height: 32px; font-size: 12.5px; }
+  .tasks-page .pg-size { height: 32px; font-size: 12px; }
+  /* 全选从筛选条里挪走（页面底部有「全选本页」） */
+  .tasks-page .toolbar .all-label,
+  .tasks-page .toolbar > .btn { display: none; }
   .tasks-page .bulk { bottom: calc(64px + env(safe-area-inset-bottom) + 8px); }
 
   /* ---------- 任务大厅 ---------- */
@@ -2243,6 +2278,9 @@ body {
 
   /* ---------- 实时日志 ---------- */
   .live-head { flex-wrap: wrap; gap: 8px; }
+  /* 日志列表也跟着整页滚，别再套一层 100vh-300px 的内层滚动 */
+  .live-log { max-height: none !important; overflow: visible; }
+  .card:has(.live-log) { overflow: visible !important; }
   .live-line { flex-wrap: wrap; gap: 2px 8px; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
   .live-line .t { flex: 0 0 auto; }
   .live-line .nm { flex: 0 1 auto; font-size: 12px; }
