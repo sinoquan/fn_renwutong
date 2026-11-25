@@ -191,7 +191,7 @@ function parseReward(s, siteId) {
   unit = unit.replace(/值$/, '')       // 魔力值 → 魔力
   return { unit, amount }
 }
-const rewardRows = computed(() => {
+const rewardAll = computed(() => {
   const map = new Map()
   for (const t of tasks.value) {
     if (t.lastStatus !== 'success' && t.lastStatus !== 'already') continue
@@ -203,10 +203,12 @@ const rewardRows = computed(() => {
     if (isBalance) { row.balance += r.amount; row.balSites.add(t.siteId) }
     else { row.earn += r.amount; row.sites.add(t.siteId) }
   }
-  return Array.from(map.values())
-    .filter(r => r.earn > 0 || r.balance > 0)
-    .sort((a, b) => b.earn - a.earn)
+  return Array.from(map.values()).sort((a, b) => b.earn - a.earn)
 })
+// 只有余额、今天没进账的类目（DICMusic 只有 3,287 积分余额）不该混在「今天赚了什么」里——
+// 它会显示成「积分 — 0 个站」，读起来像出错。这类单独收到底部一行灰字。
+const rewardRows = computed(() => rewardAll.value.filter(r => r.earn > 0))
+const balanceOnlyRows = computed(() => rewardAll.value.filter(r => r.earn <= 0 && r.balance > 0))
 const rewardKinds = computed(() => rewardRows.value.length)
 
 function fmtNum(n) {
@@ -415,6 +417,9 @@ function siteNamesOf(list) {
             <span class="note" :title="sitesHint(r)">{{ r.sites.size }} 个站</span>
             <div v-if="r.balance" class="bal">余额合计 {{ fmtNum(r.balance) }}</div>
           </div>
+        </div>
+        <div v-if="balanceOnlyRows.length" class="ledger-note">
+          今日无新增：{{ balanceOnlyRows.map(r => `${r.unit}余额 ${fmtNum(r.balance)}`).join(' · ') }}
         </div>
       </section>
 

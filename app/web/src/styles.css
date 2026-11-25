@@ -2050,3 +2050,7 @@ body {
 .hero-sub .hl.bad { color: var(--bad); }
 .hero-sub .hl.warn { color: #B87400; }
 .hero-sub .hl.brand { color: var(--brand); }
+
+
+/* 今日没有进账、但账号里有余额的币种：一行灰字收尾，不占「今天赚了什么」的位置 */
+.ledger-note { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 11.5px; color: var(--text-2); }
