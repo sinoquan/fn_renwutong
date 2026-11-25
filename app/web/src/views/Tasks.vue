@@ -1135,11 +1135,12 @@ function onEmptyGo() { emit('go', 'sites') }
     <div class="page-head">
       <div>
         <div class="ph-title">
+          {{ siteCount }} 个站点<span class="sep">·</span>
           {{ counts.all }} 条任务<span class="sep">·</span>
           <span class="ph-bad">{{ counts.bad }} 条待处理</span>
         </div>
         <div class="ph-sub">
-          {{ siteCount }} 个站点 · 按异常优先排序
+          一行一个站点，共 {{ shownGroups.length }} 行 · 按新增顺序排列
           <template v-if="nextRunAt"> · 下次执行 {{ nextText(nextRunAt) }}</template>
         </div>
       </div>
@@ -1296,7 +1297,7 @@ function onEmptyGo() { emit('go', 'sites') }
 
       <!-- 计数固定在列表底部（不随滚动）：看不到滚动条时，这行至少告诉用户"一共多少个" -->
       <div class="tw-foot">
-        <span>共 {{ shownGroups.length }} 个账号 · {{ filteredTasksCount }} 个任务</span>
+        <span>共 {{ shownGroups.length }} 个站点 · {{ filteredTasksCount }} 条任务</span>
         <span>每 15 秒刷新</span>
       </div>
     </div>
