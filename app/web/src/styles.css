@@ -1551,7 +1551,7 @@ body {
 /* 表格骨架 */
 .tasks-page .table { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 8px; }
 .tasks-page .thead, .tasks-page .site-row {
-  display: grid; grid-template-columns: 32px 220px minmax(0, 1fr) 128px 108px;
+  display: grid; grid-template-columns: 32px 220px minmax(0, 1fr) 128px 116px;
   align-items: center; gap: 10px;
 }
 .tasks-page .thead {
@@ -1605,7 +1605,7 @@ body {
   /* 宽度跟内容走，但两条并排时要能放下：单条最宽 312（约等于 B 稿一半列宽）
      单任务账号放宽到 400，避免右边留一大片空白 */
   width: auto; align-self: center; min-width: 0;
-  flex: 0 1 auto; max-width: 312px;
+  flex: 0 1 auto; max-width: 340px;
   background: transparent; border: 0; border-radius: 6px;
   padding: 4px 6px; cursor: pointer; line-height: 1.5;
   transition: background .12s, box-shadow .12s;
@@ -1635,22 +1635,23 @@ body {
 .tasks-page .st.warn .d { background: var(--warn); }
 .tasks-page .st.bad { color: var(--bad); }
 .tasks-page .st.muted { color: #8A8F99; }
+.tasks-page .chip .rw-chip { max-width: none; flex: 0 0 auto; }
 .tasks-page .sum {
   font-size: 12px; color: var(--text-1);
   flex: 1 1 auto; min-width: 0; max-width: 300px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.tasks-page .chips.single .chip { max-width: 400px; }
-.tasks-page .chips.single .sum { max-width: 400px; }
+.tasks-page .chips.single .chip { max-width: 440px; }
+.tasks-page .chips.single .sum { max-width: 440px; }
 .tasks-page .counts { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; flex: 0 0 auto; }
 .tasks-page .counts b { color: var(--ok); font-weight: 600; }
 .tasks-page .counts i { color: var(--bad); font-style: normal; }
 .tasks-page .iconbtn {
-  width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--line);
-  background: #fff; color: var(--text-1); display: grid; place-items: center;
-  cursor: pointer; padding: 0; flex: 0 0 auto;
+  width: 22px; height: 22px; border-radius: 5px; border: 0;
+  background: transparent; color: var(--text-2); display: grid; place-items: center;
+  cursor: pointer; padding: 0; flex: 0 0 auto; transition: background .12s, color .12s;
 }
-.tasks-page .iconbtn:hover { border-color: var(--brand); color: var(--brand); background: rgba(0, 99, 255, .04); }
+.tasks-page .iconbtn:hover { background: rgba(28, 28, 31, .06); color: var(--text); }
 .tasks-page .iconbtn:disabled { opacity: .4; cursor: not-allowed; }
 
 /* 第 3 列：下次执行 */
@@ -1658,20 +1659,32 @@ body {
 .tasks-page .next span { display: block; font-size: 11px; font-weight: 400; color: var(--text-2); }
 
 /* 第 4 列：操作 */
-.tasks-page .ops { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.tasks-page .ops { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .tasks-page .switch {
   width: 28px; height: 16px; border-radius: 8px; background: rgba(28, 28, 31, .2);
   position: relative; cursor: pointer; border: 0; padding: 0; flex: 0 0 auto; transition: background .15s;
 }
-.tasks-page .switch::after {
-  content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
-  border-radius: 50%; background: #fff; transition: left .15s;
+/* 老版全局 .switch::after 是 18px 滑块 + on 时 translateX(16px)，
+   套到 28px 的小开关上会把滑块推出边界（这正是"白点消失"的原因）。
+   这里彻底不用伪元素，滑块改真实节点。 */
+.tasks-page .switch::after { content: none; }
+.tasks-page .switch .knob {
+  position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
 }
 .tasks-page .switch.on { background: var(--brand); }
-.tasks-page .switch.on::after { left: 14px; }
+.tasks-page .switch.on .knob { left: 14px; }
 .tasks-page .switch.part { background: linear-gradient(90deg, var(--brand) 50%, rgba(28, 28, 31, .2) 50%); }
-.tasks-page .switch.part::after { left: 7px; }
-.tasks-page .chev { display: flex; color: var(--text-2); transition: transform .16s; flex: 0 0 auto; }
+.tasks-page .switch.part .knob { left: 7px; }
+
+/* 展开箭头：和另外三个图标同一套点击区/尺寸，但不旋转时也是按钮 */
+.tasks-page .chev {
+  width: 22px; height: 22px; padding: 0; border: 0; background: transparent;
+  border-radius: 5px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-2); cursor: pointer; flex: 0 0 auto;
+  transition: transform .16s, background .12s, color .12s;
+}
+.tasks-page .chev:hover { background: rgba(28, 28, 31, .06); color: var(--text); }
 .tasks-page .row-wrap.open .chev { transform: rotate(180deg); }
 
 /* 底部计数 */

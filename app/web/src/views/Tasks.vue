@@ -1226,13 +1226,14 @@ function onEmptyGo() { emit('go', 'sites') }
                       <b>{{ t.okCount || 0 }}</b>/<i>{{ t.badCount || 0 }}</i>
                     </span>
                     <!-- 模拟登录的 lastReward 本身就是余额；再挂一遍「魔力值 105,243」这种摘要就是同一个数字说两遍 -->
-                    <span v-if="summaryOf(t) && !(t.taskKind === 'login' && showReward(t))" class="sum" :title="summaryOf(t)">{{ summaryOf(t) }}</span>
+                    <span v-if="summaryOf(t) && !(showReward(t) && (t.taskKind === 'login' || summaryOf(t) === t.lastReward))"
+                          class="sum" :title="summaryOf(t)">{{ summaryOf(t) }}</span>
                     <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">{{ t.taskKind === 'login' ? '余额 ' : '+ ' }}{{ t.lastReward }}</span>
                     <button class="iconbtn" title="执行这一次"
                             :disabled="busy[t.id] || !t.enabled || t.ruleMissing"
                             @click.stop="runOne(t)">
                       <span v-if="busy[t.id]" class="spin-sm"></span>
-                      <svg v-else width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                      <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M9 6v12l9-6z" /></svg>
                     </button>
                   </div>
                 </div>
@@ -1245,20 +1246,22 @@ function onEmptyGo() { emit('go', 'sites') }
 
               <div class="ops" @click.stop>
                 <button class="switch" :class="{ on: g.enabled, part: g.enabled && g.tasks.some(t => !t.enabled) }"
-                        :title="g.enabled ? '停用这个账号' : '启用这个账号'" @click="toggleGroup(g)"></button>
+                        :title="g.enabled ? '停用这个账号' : '启用这个账号'" @click="toggleGroup(g)">
+                  <span class="knob"></span>
+                </button>
                 <button class="iconbtn" :title="g.tasks.length > 1 ? `执行（${g.tasks.filter(t => t.enabled).length} 个任务）` : '执行'"
                         :disabled="busy[g.key] || !g.enabled" @click="runGroup(g)">
                   <span v-if="busy[g.key]" class="spin-sm"></span>
-                  <svg v-else width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                  <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M9 6v12l9-6z" /></svg>
                 </button>
                 <button class="iconbtn" title="编辑（凭据与时段）" @click="editGroup(g)">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <path d="M4 20h4L20 8l-4-4L4 16z" />
                   </svg>
                 </button>
-                <span class="chev" :class="{ open: expandedKey === g.key }">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m6 9 6 6 6-6" /></svg>
-                </span>
+                <button class="chev" :class="{ open: expandedKey === g.key }" title="展开/收起">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
               </div>
             </div>
 
