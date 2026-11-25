@@ -2101,6 +2101,13 @@ body {
     padding-bottom: 4px;
   }
 
+  /* 设置项：左边文案 + 右边控件在手机上改上下两行，说明文字不再被压成一字一行 */
+  .setting-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .setting-row .meta { max-width: none; min-width: 0; flex: 1 1 auto; }
+  .setting-row > div:last-child { width: 100%; }
+  .setting-row .input { width: auto !important; flex: 1 1 auto; min-width: 0; }
+  .setting-row .btn { flex: 0 0 auto; }
+
   /* iOS 输入框 <16px 会自动放大页面 */
   input, select, textarea { font-size: 16px !important; }
 
@@ -2250,8 +2257,12 @@ body {
   .tasks-page .select { flex: 0 0 auto; width: auto; min-width: 96px; height: 38px; }
   .tasks-page .all-label, .tasks-page .toolbar > .btn { height: 34px; flex: 0 0 auto; }
   /* 分页条 */
-  /* 展开面板：三栏数据卡在手机上堆成一列，标签不折行 */
-  .tasks-page .row-detail .b-stats { grid-template-columns: 1fr; }
+  /* 展开面板：三栏数据卡在手机上三列等分（344/3≈114，够放数值），总高约 70px */
+  .tasks-page .row-detail .b-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tasks-page .row-detail .b-stat { padding: 8px 9px; }
+  .tasks-page .row-detail .b-stat .k { font-size: 10.5px; }
+  .tasks-page .row-detail .b-stat .v { font-size: 15px; }
+  .tasks-page .row-detail .b-stat .s { font-size: 10.5px; }
   .tasks-page .row-detail .b-grid { grid-template-columns: 1fr; }
   .tasks-page .row-detail .b-line { gap: 6px 10px; font-size: 11.5px; }
   .tasks-page .row-detail .b-side-acts .btn { height: 40px; }
@@ -2342,3 +2353,7 @@ body {
   .live-line .d { flex: 0 0 auto; margin-left: auto; }
   .live-line .msg { flex: 1 1 100%; order: 9; white-space: normal; word-break: break-all; color: var(--text-1); }
 }
+
+
+/* 三栏卡标题：手机上三列变窄，标题不许折行（超长省略） */
+.td-body .b-stats .k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

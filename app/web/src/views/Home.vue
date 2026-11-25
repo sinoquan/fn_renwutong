@@ -532,6 +532,9 @@ function siteNamesOf(list) {
 .hero-num .u { font-size: 14px; color: var(--text-1); margin-left: 4px; }
 .hero-sub { font-size: 13px; color: var(--text-1); line-height: 1.7; margin-top: 12px; max-width: 720px; }
 .hero-sub b { color: var(--text); font-weight: 600; }
+/* 收益项「单位 + 数字」整体不拆行，避免「憨豆 / +125」被劈开 */
+.hero-sub .hl { white-space: nowrap; }
+.hero-sub .rw-inline { white-space: nowrap; }
 .hero-next { display: flex; align-items: baseline; gap: 8px; margin-top: 14px; font-size: 12.5px; color: var(--text-2); }
 .hero-next .k { color: var(--text-2); }
 .hero-next .v { font-size: 15px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }

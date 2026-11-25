@@ -7,6 +7,7 @@ import { checkManual, clearChanged, hasChanged, rulesState } from '../rulesAuto'
 import { useTopbar } from '../topbar'
 
 const toast = inject('toast')
+const isMobile = inject('isMobile', ref(false))
 const emit = defineEmits(['go'])
 const tb = useTopbar()
 const tbToken = {}
@@ -190,7 +191,7 @@ function onSaved() {
         </span>
       </div>
       <div class="toolbar-right">
-        <input ref="searchInput" class="input" style="width:210px" v-model="keyword" placeholder="搜索站点或域名" />
+        <input ref="searchInput" class="input" style="width:210px" v-model="keyword" :placeholder="isMobile ? '搜索站点' : '搜索站点或域名'" />
         <label class="check-lite">
           <input type="checkbox" v-model="onlyMissing" />
           <span>仅看未添加</span>

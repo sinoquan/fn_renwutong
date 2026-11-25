@@ -55,6 +55,14 @@ function secondsAgo(ts) {
   if (s < 3600) return Math.round(s / 60) + ' 分钟前'
   return Math.round(s / 3600) + ' 小时前'
 }
+// 第二行只放"有信息量"的话：状态标签已经写了成功/已完成/失败，再重复一遍就是噪音
+const GENERIC_MSG = new Set(['执行成功', '成功', '执行完成', '完成', '今日已完成', '已签到', '已签', '失败', '执行失败'])
+function showMsg(r) {
+  const m = (r.message || '').trim()
+  if (!m) return false
+  if (m === statusOf(r.status).text) return false
+  return !GENERIC_MSG.has(m)
+}
 </script>
 
 <template>
@@ -87,7 +95,8 @@ function secondsAgo(ts) {
             <i class="bdot"></i>{{ statusOf(r.status).text }}
           </span>
           <span class="nm">{{ r.siteName }}</span>
-          <span class="msg">{{ r.message }}</span>
+          <!-- 第二行只放"有信息量"的话：和状态标签一模一样（执行成功/今日已完成/失败）就不再重复一遍 -->
+          <span v-if="showMsg(r)" class="msg">{{ r.message }}</span>
           <span class="d">{{ r.durationMs }}ms</span>
         </div>
       </div>

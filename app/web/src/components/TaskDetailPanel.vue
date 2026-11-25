@@ -438,7 +438,7 @@ async function copyRaw() {
               <div class="s">近 7 天 {{ Math.round((stats.rate || 0) * 100) }}%</div>
             </div>
             <div class="b-stat">
-              <div class="k">累计成功 / 失败</div>
+              <div class="k">成功 / 失败</div>
               <div class="v">{{ props.task.okCount || 0 }} / {{ props.task.badCount || 0 }}</div>
               <div class="s">共 {{ runs.length }} 次记录</div>
             </div>
@@ -451,7 +451,7 @@ async function copyRaw() {
               <span class="v">{{ fmtValue(headline, curMap[headline.key]) }}<i>{{ unitOf(headline) }}</i></span>
             </template>
             <span v-if="latestSuccess.reward && (latestRun && (latestRun.status === 'success' || latestRun.status === 'already'))"
-                  class="rw-chip" :title="rewardText({ siteId: task.siteId, lastReward: latestSuccess.reward })">{{ task.taskKind === 'login' ? '' : '+ ' }}{{ rewardText({ siteId: task.siteId, lastReward: latestSuccess.reward }) }}</span>
+                  class="rw-chip" :title="rewardText({ siteId: task.siteId, lastReward: latestSuccess.reward })">{{ task.taskKind === 'login' ? '余额 ' : '+ ' }}{{ rewardText({ siteId: task.siteId, lastReward: latestSuccess.reward }) }}</span>
             <button v-if="latestSuccess.results && latestSuccess.results.length" class="b-rawlink" @click="showRaw = !showRaw">
               {{ showRaw ? '收起字段明细' : '看字段明细' }}
             </button>
