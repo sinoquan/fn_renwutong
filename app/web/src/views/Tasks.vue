@@ -1291,11 +1291,13 @@ function onEmptyGo() { emit('go', 'sites') }
                              @remove="removeTask" @toast="toast" @close="expandedKey = null" />
           </div>
 
-          <div class="tw-foot">
-            <span>共 {{ shownGroups.length }} 个账号 · {{ filteredTasksCount }} 个任务</span>
-            <span>每 15 秒刷新</span>
-          </div>
         </template>
+      </div>
+
+      <!-- 计数固定在列表底部（不随滚动）：看不到滚动条时，这行至少告诉用户"一共多少个" -->
+      <div class="tw-foot">
+        <span>共 {{ shownGroups.length }} 个账号 · {{ filteredTasksCount }} 个任务</span>
+        <span>每 15 秒刷新</span>
       </div>
     </div>
 
