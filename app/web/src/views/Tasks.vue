@@ -166,6 +166,8 @@ function onKeydown(e) {
   if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return
 
   if (e.key === 'Escape') {
+    // 菜单/抽屉都先关，哪个开着关哪个
+    if (menu.value) { e.preventDefault(); closeMenu(); return }
     if (drawerOpen.value) { e.preventDefault(); closeDrawer() }
     return
   }
@@ -641,6 +643,8 @@ watch(page, () => {
   expandedKey.value = null
   const el = document.querySelector('.tasks-page .rows')
   if (el) el.scrollTop = 0
+  // 手机端整页滚动（.rows 不再自己滚），翻页要把窗口也带回顶部
+  if (window.scrollY > 0) window.scrollTo(0, 0)
 })
 
 function setPage(n) {
@@ -1354,7 +1358,8 @@ function onEmptyGo() { emit('go', 'sites') }
                     <path d="M4 20h4L20 8l-4-4L4 16z" />
                   </svg>
                 </button>
-                <button class="chev" :class="{ open: expandedKey === g.key }" title="展开/收起">
+                <button class="chev" :class="{ open: expandedKey === g.key }" title="展开/收起"
+                        @click.stop="selectGroup(g)">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
               </div>
@@ -1476,8 +1481,10 @@ function onEmptyGo() { emit('go', 'sites') }
       </div>
     </aside>
 
-    <!-- 行内「更多」 -->
-    <div v-if="menu" class="tw-menu" :style="{ left: menu.x + 'px', top: menu.y + 'px' }" @click.stop>
+    <!-- 行内「更多」：桌面是浮层，手机是底部动作面板（外面这层在手机上才是遮罩） -->
+    <div v-if="menu" class="tw-menu-mask" @click="closeMenu" @touchmove.stop.prevent>
+      <div class="tw-menu" :style="{ left: menu.x + 'px', top: menu.y + 'px' }" @click.stop>
+        <button class="sheet-cancel" @click="closeMenu">取消</button>
       <button @click="menuRun">立即执行</button>
       <button @click="menuEdit">重新填写凭据 / 编辑时段</button>
       <button v-if="menu.group && menu.group.ruleMissing" @click="menuCleanup">清理已下架的任务</button>
@@ -1485,9 +1492,10 @@ function onEmptyGo() { emit('go', 'sites') }
       <button v-if="menu.group && menu.group.tasks.length > 1" class="danger" @click="menuRemoveTask">
         删除「{{ specName(menu.task) }}」这条任务
       </button>
-      <button class="danger" @click="menuRemoveGroup">
-        {{ menu.group && menu.group.tasks.length > 1 ? '删除这个账号及其任务' : '删除这条任务/账号' }}
-      </button>
+        <button class="danger" @click="menuRemoveGroup">
+          {{ menu.group && menu.group.tasks.length > 1 ? '删除这个账号及其任务' : '删除这条任务/账号' }}
+        </button>
+      </div>
     </div>
 
     <EditTaskDrawer v-if="editing" :task="editing" :siblings="editingTasks"

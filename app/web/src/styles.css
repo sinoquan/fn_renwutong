@@ -1776,6 +1776,11 @@ body {
 }
 @keyframes tw-slide { from { transform: translateX(28px); opacity: .7 } to { transform: none; opacity: 1 } }
 
+/* 行内「更多」：桌面是浮层，手机是底部动作面板。
+   桌面把外层做成 display:contents，等于不存在；手机上它是真遮罩。 */
+.tw-menu-mask { display: contents; }
+.tw-menu .sheet-cancel { display: none; }
+
 /* 行/详情里的「更多」菜单 */
 .tw-menu {
   position: fixed; z-index: 96; min-width: 168px;
@@ -2277,6 +2282,47 @@ body {
   .site-row { min-height: 64px; }
 
   /* ---------- 实时日志 ---------- */
+  /* 「更多」改成底部动作面板：遮罩铺满，点哪都能关 */
+  .tw-menu-mask {
+    display: flex; align-items: flex-end; justify-content: center;
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(28, 28, 31, .32);
+    animation: tw-fade .15s ease;
+  }
+  .tw-menu {
+    position: relative !important; left: auto !important; top: auto !important;
+    width: 100%; max-width: 100%; min-width: 0;
+    border-radius: 14px 14px 0 0; border: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    max-height: 80vh; overflow-y: auto;
+    box-shadow: 0 -10px 30px rgba(28, 28, 31, .18);
+    animation: msheet-up .2s ease-out;
+  }
+  .tw-menu .sheet-cancel {
+    display: block; width: 100%; height: 52px; border: 0; background: #fff;
+    border-bottom: 8px solid var(--fill-0);
+    font-size: 15px; font-weight: 600; font-family: inherit; color: var(--text-1); cursor: pointer;
+  }
+  .tw-menu button {
+    width: 100%; height: 52px; text-align: left; padding: 0 20px; font-size: 15px;
+    border: 0; border-top: 1px solid var(--line); border-radius: 0; background: #fff;
+  }
+  .tw-menu button:first-child { border-top: 0; }
+  .tw-menu .sep { display: none; }
+  @keyframes msheet-up { from { transform: translateY(28px); opacity: .85 } to { transform: none; opacity: 1 } }
+
+  /* 任务大厅的抽屉：手机上从底部弹出，而不是从右侧挤进来 */
+  .drawer-mask { position: fixed; z-index: 80; }
+  .drawer {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0;
+    width: 100%; max-width: 100%; height: 88vh;
+    border-left: 0; border-top: 1px solid var(--border);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -12px 32px rgba(16, 24, 40, .16);
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: msheet-up .2s ease-out;
+  }
+
   .live-head { flex-wrap: wrap; gap: 8px; }
   /* 日志列表也跟着整页滚，别再套一层 100vh-300px 的内层滚动 */
   .live-log { max-height: none !important; overflow: visible; }
