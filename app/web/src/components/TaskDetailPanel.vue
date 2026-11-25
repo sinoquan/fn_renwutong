@@ -269,6 +269,18 @@ const latestIsOk = computed(() => {
   const r = latestRun.value
   return !!r && (r.status === 'success' || r.status === 'already')
 })
+// 各站对「魔力」的叫法不一样：观众是爆米花、DICMusic 是积分，其余大多就叫魔力。
+// 后端返回的奖励有的自带单位（"700 个魔力" "金币 20"），有的只有数字（"3,294,073.6"），
+// 纯数字的在这里补上该站点的叫法，避免列表里全是没头没尾的数字。
+const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币' }
+function rewardText(t) {
+  const raw = String((t && t.lastReward) || '').trim()
+  if (!raw) return ''
+  if (/[\u4e00-\u9fa5]/.test(raw)) return raw
+  const unit = MAGIC_NAME[(t && t.siteId) || ''] || '魔力'
+  return raw + ' ' + unit
+}
+
 const rewardWord = computed(() => (latestIsOk.value ? '本次获得' : '上次获得'))
 
 const dx = computed(() => {
@@ -439,7 +451,7 @@ async function copyRaw() {
               <span class="v">{{ fmtValue(headline, curMap[headline.key]) }}<i>{{ unitOf(headline) }}</i></span>
             </template>
             <span v-if="latestSuccess.reward && (latestRun && (latestRun.status === 'success' || latestRun.status === 'already'))"
-                  class="rw-chip" :title="latestSuccess.reward">{{ task.taskKind === 'login' ? '余额 ' : '+ ' }}{{ latestSuccess.reward }}</span>
+                  class="rw-chip" :title="rewardText({ siteId: task.siteId, lastReward: latestSuccess.reward })">{{ task.taskKind === 'login' ? '' : '+ ' }}{{ rewardText({ siteId: task.siteId, lastReward: latestSuccess.reward }) }}</span>
             <button v-if="latestSuccess.results && latestSuccess.results.length" class="b-rawlink" @click="showRaw = !showRaw">
               {{ showRaw ? '收起字段明细' : '看字段明细' }}
             </button>
@@ -468,7 +480,7 @@ async function copyRaw() {
                     <i class="bdot"></i>{{ statusOf(g.status).text }}
                   </span>
                   <span v-if="g.items[0].reward && (g.status === 'success' || g.status === 'already')"
-                        class="rw-chip" :title="g.items[0].reward">{{ g.items[0].reward }}</span>
+                        class="rw-chip" :title="g.items[0].reward">{{ rewardText({ siteId: task.siteId, lastReward: g.items[0].reward }) }}</span>
                   <span v-if="g.items.length > 1" class="dx-run-times">×{{ g.items.length }}</span>
                   <span class="dx-run-at">{{ fmtTime(g.items[0].startedAt) }}</span>
                   <span class="dx-run-meta">{{ g.items[0].trigger === 'manual' ? '手动' : '定时' }} · {{ g.items[0].durationMs }}ms</span>

@@ -1026,6 +1026,18 @@ function rowTone(g) {
 // 摘要只放「事实」：有 primary 用 primary，否则用 lastMessage。
 // 状态词已经说了"成功/登录正常"，这里再补一句解释就是同一句话说两遍 —— 泛化文案直接吞掉。
 const GENERIC_MSG = new Set(['执行成功', '成功', '操作成功', '已完成', '今日已完成'])
+// 各站对「魔力」的叫法不一样：观众是爆米花、DICMusic 是积分，其余大多就叫魔力。
+// 后端返回的奖励有的自带单位（"700 个魔力" "金币 20"），有的只有数字（"3,294,073.6"），
+// 纯数字的在这里补上该站点的叫法，避免列表里全是没头没尾的数字。
+const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币' }
+function rewardText(t) {
+  const raw = String((t && t.lastReward) || '').trim()
+  if (!raw) return ''
+  if (/[\u4e00-\u9fa5]/.test(raw)) return raw
+  const unit = MAGIC_NAME[(t && t.siteId) || ''] || '魔力'
+  return raw + ' ' + unit
+}
+
 function summaryOf(t) {
   if (t.primary) return `${t.primary.label} ${t.primary.text}${t.primary.unit || ''}`
   const msg = (t.lastMessage || '').trim()
@@ -1233,7 +1245,7 @@ function onEmptyGo() { emit('go', 'sites') }
                     <!-- 模拟登录的 lastReward 本身就是余额；再挂一遍「魔力值 105,243」这种摘要就是同一个数字说两遍 -->
                     <span v-if="summaryOf(t) && !(showReward(t) && (t.taskKind === 'login' || summaryOf(t) === t.lastReward))"
                           class="sum" :title="summaryOf(t)">{{ summaryOf(t) }}</span>
-                    <span v-if="showReward(t)" class="rw-chip" :title="t.lastReward">{{ t.taskKind === 'login' ? '余额 ' : '+ ' }}{{ t.lastReward }}</span>
+                    <span v-if="showReward(t)" class="rw-chip" :title="rewardText(t)">{{ t.taskKind === 'login' ? '' : '+ ' }}{{ rewardText(t) }}</span>
                     <button class="iconbtn" title="执行这一次"
                             :disabled="busy[t.id] || !t.enabled || t.ruleMissing"
                             @click.stop="runOne(t)">
@@ -1344,7 +1356,7 @@ function onEmptyGo() { emit('go', 'sites') }
                 @click.stop="selectInDrawer(t)">
           <i class="dot"></i>
           <span class="dw-tab-txt">{{ specName(t) && specName(t) !== selected.siteName ? specName(t) : '任务' }}</span>
-          <span v-if="showReward(t)" class="dw-tab-rw">{{ t.taskKind === 'login' ? '余额 ' : '+' }}{{ t.lastReward }}</span>
+          <span v-if="showReward(t)" class="dw-tab-rw">{{ t.taskKind === 'login' ? '' : '+' }}{{ rewardText(t) }}</span>
         </button>
       </div>
 
