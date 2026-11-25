@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -106,6 +107,12 @@ type Service struct {
 	progDir string
 	lastErr string
 	lastAt  int64
+	// 进度只用于「用户点了立即更新」这一条链路的前端展示：
+	// done/total 是下载循环的计数器，Apply 开始时置 total，每下完一条 done+1，结束后清零。
+	//
+	// 用 atomic 而不是 mutex：前端会每 300ms 轮询一次进度，绝不能让它跟更新线程抢 rulesMu。
+	progressDone  int64
+	progressTotal int64
 }
 
 func New(client *netx.Client, dataDir, progDir string) *Service {
@@ -263,6 +270,25 @@ func (s *Service) Check(base string) (*CheckResult, *Manifest, error) {
 // 少 6% 的规则库在跑，而首装分支会标记"今日已检查"，他当天再也不会被提示。
 //
 // 重试只针对失败项：成功项绝不重下，否则 310 条要跑两遍十分钟。
+// ApplyProgress 返回当前更新进度；total==0 表示没有正在进行的更新。
+//
+// 只读 atomic，**不碰 rulesMu**：前端每 300ms 打一次这个接口，
+// 加锁会跟正在下载的更新线程互相等，反而拖慢更新本身。
+func (s *Service) ApplyProgress() (done, total int) {
+	total = int(atomic.LoadInt64(&s.progressTotal))
+	if total <= 0 {
+		return 0, 0 // 没有正在进行的更新，把 done 也规整成 0，避免残留值误导
+	}
+	done = int(atomic.LoadInt64(&s.progressDone))
+	if done < 0 {
+		done = 0
+	}
+	if done > total {
+		done = total
+	}
+	return done, total
+}
+
 func (s *Service) Apply(base string, m *Manifest) (*ApplyResult, error) {
 	if m == nil {
 		return nil, fmt.Errorf("缺少规则清单")
@@ -286,10 +312,24 @@ func (s *Service) Apply(base string, m *Manifest) (*ApplyResult, error) {
 		todo = append(todo, e)
 	}
 
+	// 进度上报：todo 为空时**不启动**（否则前端会看到一个永远 0/0 的「正在更新」）。
+	// defer 保证异常路径也不留脏值（包括后面重试/删除阶段 panic 的情况）。
+	if len(todo) > 0 {
+		atomic.StoreInt64(&s.progressTotal, int64(len(todo)))
+		atomic.StoreInt64(&s.progressDone, 0)
+		defer func() {
+			atomic.StoreInt64(&s.progressDone, 0)
+			atomic.StoreInt64(&s.progressTotal, 0)
+		}()
+	}
+
 	reasons := make(map[string]string, len(todo))
 	failed := make([]Entry, 0, 4)
 	for _, e := range todo {
-		if reason := s.applyOne(dir, base, e, local, out); reason != "" {
+		reason := s.applyOne(dir, base, e, local, out)
+		// 失败也计 1：进度条不能卡在 11/12 不动（用户会以为卡死）。
+		atomic.AddInt64(&s.progressDone, 1)
+		if reason != "" {
 			reasons[e.ID] = reason
 			failed = append(failed, e)
 		}

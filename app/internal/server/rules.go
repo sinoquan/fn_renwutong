@@ -365,6 +365,18 @@ func (s *Server) handleRulesDismiss(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, s.buildSnapshotLocked(false, false))
 }
 
+// handleRulesApplyProgress 只读上报「立即更新」的下载进度，供前端轮询。
+//
+// **刻意不加 rulesMu**：前端每 300ms 打一次，跟正在下载的更新线程抢锁会把更新本身拖慢。
+// 进度是 Service 里的 atomic 计数，读它无锁、无副作用。
+func (s *Server) handleRulesApplyProgress(w http.ResponseWriter, r *http.Request) {
+	done, total := s.rules.ApplyProgress()
+	writeJSON(w, 200, map[string]any{
+		"ok": true, "running": total > 0,
+		"done": done, "total": total,
+	})
+}
+
 // handleRulesApplyPending 用户点「立即更新」：用存下来的 manifest 落盘并热加载。
 // 注意：不再二次联网（网络抖动不该让用户的确认动作失败）。
 func (s *Server) handleRulesApplyPending(w http.ResponseWriter, r *http.Request) {

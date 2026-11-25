@@ -129,6 +129,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/rules/daily-check", s.handleRulesDailyCheck)
 	mux.HandleFunc("POST /api/rules/daily-dismiss", s.handleRulesDismiss)
 	mux.HandleFunc("POST /api/rules/apply-pending", s.handleRulesApplyPending)
+	// 进度轮询：前端每 300ms 打一次，只读 atomic，不抢 rulesMu。
+	mux.HandleFunc("GET /api/rules/apply-progress", s.handleRulesApplyProgress)
 	mux.HandleFunc("GET /api/verify/list", s.handleVerifyList)
 	mux.HandleFunc("POST /api/verify/run", s.handleVerifyRun)
 	mux.HandleFunc("POST /api/tasks/retry-failed", s.handleRetryFailed)
