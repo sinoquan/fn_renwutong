@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -469,10 +470,50 @@ func main() {
 		}()
 	}
 
+	// 飞牛的应用名：manifest 里是常量 renwutong，这里仍读环境变量兜底 ——
+	// 将来改 appname 时 socket 名与前缀会自动跟上，不用回来改代码。
+	appName := strings.TrimSpace(os.Getenv("TRIM_APPNAME"))
+	if appName == "" {
+		appName = "renwutong"
+	}
+	// 飞牛统一网关用 /app/{appname} 前缀转发进来，而所有路由都注册在根路径上。
+	// 剥掉前缀再交给路由；直连端口访问（没有前缀）原样通过。
+	// 两条通道（TCP 与 socket）共用这一个 handler，前缀兼容对两者同时生效。
+	gatewayHandler := gatewayPrefixHandler(srv.Handler(), "/app/"+appName)
+
 	httpSrv := &http.Server{
 		Addr:              "0.0.0.0:" + *port,
-		Handler:           srv.Handler(),
+		Handler:           gatewayHandler,
 		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	// 飞牛统一网关：网关进程通过 $TRIM_APPDEST/{appname}.sock 访问应用，
+	// 这样手机 APP 能复用飞牛的登录态和 HTTPS 域名访问（直连端口在 APP 里不通）。
+	// 非飞牛环境（本地 go run / 测试）没有这个环境变量，静默跳过。
+	//
+	// 用**同一个** httpSrv（同一套 Handler）：两条入口共用一个路由表，
+	// 不会出现"socket 上少挂了某个接口"这种双份维护的坑。
+	gatewaySock := ""
+	if appDest := strings.TrimSpace(os.Getenv("TRIM_APPDEST")); appDest != "" {
+		sockPath := filepath.Join(appDest, appName+".sock")
+		// 上次异常退出（kill -9 / OOM）可能留下死 socket 文件，先清掉否则 Listen 会失败。
+		_ = os.Remove(sockPath)
+		if ln, err := net.Listen("unix", sockPath); err != nil {
+			// 网关挂了不影响直连端口：降级成 warn，不退出进程。
+			slog.Warn("统一网关 socket 监听失败（不影响端口访问）", "path", sockPath, "err", err)
+		} else {
+			// 网关进程与 app 的 uid 不同，必须放开写权限，否则网关连不上。
+			if err := os.Chmod(sockPath, 0o666); err != nil {
+				slog.Warn("socket 权限设置失败", "path", sockPath, "err", err)
+			}
+			gatewaySock = sockPath
+			slog.Info("统一网关 socket 已就绪", "path", sockPath)
+			go func() {
+				if err := httpSrv.Serve(ln); err != nil && err != http.ErrServerClosed {
+					slog.Warn("网关 socket 服务退出", "err", err)
+				}
+			}()
+		}
 	}
 
 	go func() {
@@ -489,7 +530,59 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	_ = httpSrv.Shutdown(ctx)
+	// socket 文件在进程退出时清理。
+	// **不用 defer**：defer 写在上面那个 if 块里会在块结束时立刻执行（socket 刚建好就被删）。
+	// 放在 Shutdown 之后手动删，才是"进程真正要退出时"清理。
+	if gatewaySock != "" {
+		_ = os.Remove(gatewaySock)
+	}
 	slog.Info("已退出")
+}
+
+// hasPathPrefix 判断 path 是否以 prefix 开头，且**边界完整**。
+//
+// 不能直接用 strings.HasPrefix：那样 /app/renwutongx 也会被当成 /app/renwutong 命中，
+// 结果是别的应用的请求被我们剥掉前缀后错路由进来（500/404 乱飞）。
+// 要求下一个字符是 "/" 或路径正好等于 prefix，才算命中。
+func hasPathPrefix(path, prefix string) bool {
+	if !strings.HasPrefix(path, prefix) {
+		return false
+	}
+	if len(path) == len(prefix) {
+		return true
+	}
+	return path[len(prefix)] == '/'
+}
+
+// gatewayPrefixHandler 剥掉飞牛网关带来的 /app/{appname} 前缀。
+//
+// 三件事都必须对，否则手机 APP 上要么 404 一片、要么白屏：
+//  1. 边界完整匹配：/app/renwutongx 不能当成我们的前缀（见 hasPathPrefix）
+//  2. 精确命中前缀（无尾斜杠）时 **302 到 prefix+"/"**：
+//     页面在 /app/renwutong 时，index.html 里的相对资源 ./assets/x.js 会被浏览器
+//     解析成 /app/assets/x.js（丢掉 renwutong 这层）→ 网关不认这个前缀 → 白屏。
+//     补一个尾斜杠，相对路径才会解析成 /app/renwutong/assets/x.js。
+//  3. 用 Clone 改副本，不就地改 r：http.Server 可能复用 request。
+func gatewayPrefixHandler(base http.Handler, prefix string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !hasPathPrefix(r.URL.Path, prefix) {
+			base.ServeHTTP(w, r)
+			return
+		}
+		rest := strings.TrimPrefix(r.URL.Path, prefix)
+		if rest == "" {
+			// 精确命中前缀（无尾斜杠）：补斜杠，让页面里的相对资源带上前缀。
+			http.Redirect(w, r, prefix+"/", http.StatusFound)
+			return
+		}
+		r2 := r.Clone(r.Context())
+		r2.URL.Path = rest
+		// RawPath 同步剥前缀，否则 %2F 这类编码路径会绕过路由匹配。
+		if r.URL.RawPath != "" {
+			r2.URL.RawPath = strings.TrimPrefix(r.URL.RawPath, prefix)
+		}
+		base.ServeHTTP(w, r2)
+	})
 }
 
 func runImport(args []string) {
