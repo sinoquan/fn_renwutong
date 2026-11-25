@@ -54,6 +54,9 @@ const catFilter = ref('all')
 const keyword = ref('')
 const selectedId = ref(null)      // 当前任务（行内 TAB 与抽屉共用）
 const expandedKey = ref(null)     // 行内展开的账号分组 key
+// 分页：一行一个账号，54 个站滚 7 屏谁也记不住看到第几个，所以按页切
+const pageSize = ref(20)          // 0 = 全部（不分页）
+const page = ref(1)
 const drawerOpen = ref(false)     // 右侧详情抽屉（由「编辑/双击行」触发，不再由点行触发）
 const selKeys = ref([])           // 批量选择（按账号组 key）
 const editing = ref(null)
@@ -152,7 +155,7 @@ onUnmounted(() => {
 // 输入框/下拉里一律不拦（否则搜索框打不了字）
 function visibleTaskList() {
   const out = []
-  for (const g of shownGroups.value) {
+  for (const g of pagedGroups.value) {
     for (const t of tasksOf(g)) out.push(t)
   }
   return out
@@ -423,15 +426,40 @@ const shownGroups = computed(() => {
 })
 const filteredTasksCount = computed(() => shownGroups.value.reduce((n, g) => n + tasksOf(g).length, 0))
 
-const needGroups = computed(() => shownGroups.value.filter(g => g.bad))
-const okGroups = computed(() => shownGroups.value.filter(g => !g.bad && g.enabled))
+// ---- 分页：先切页，再分组（分组只影响顺序，切页必须在分组之前，否则节内顺序会乱） ----
+const totalPages = computed(() => {
+  if (!pageSize.value) return 1
+  return Math.max(1, Math.ceil(shownGroups.value.length / pageSize.value))
+})
+const pagedGroups = computed(() => {
+  if (!pageSize.value) return shownGroups.value
+  const start = (page.value - 1) * pageSize.value
+  return shownGroups.value.slice(start, start + pageSize.value)
+})
+// 页码按钮：页数多时中间省略（1 … 4 5 6 … 9）
+const pageList = computed(() => {
+  const n = totalPages.value
+  const cur = page.value
+  if (n <= 7) return Array.from({ length: n }, (_, i) => i + 1)
+  const out = [1]
+  const from = Math.max(2, cur - 1)
+  const to = Math.min(n - 1, cur + 1)
+  if (from > 2) out.push('…')
+  for (let i = from; i <= to; i++) out.push(i)
+  if (to < n - 1) out.push('…')
+  out.push(n)
+  return out
+})
+
+const needGroups = computed(() => pagedGroups.value.filter(g => g.bad))
+const okGroups = computed(() => pagedGroups.value.filter(g => !g.bad && g.enabled))
 // 全停用的账号组单独一节，不能混在「正常」里——否则一行灰色的「已停用」混在绿色成功里很别扭
-const offGroups = computed(() => shownGroups.value.filter(g => !g.bad && !g.enabled))
+const offGroups = computed(() => pagedGroups.value.filter(g => !g.bad && !g.enabled))
 const groupSections = computed(() => {
   // 「全部」是一个平铺列表：按新增顺序从头到尾排，不再分「需要处理/正常/已停用」三节。
   // 分节会把异常顶到最上面，而这一段本来就是"看全部"，异常行用颜色标出来就够了。
   if (filter.value === 'all') {
-    return [{ key: 'all', title: '', cls: '', items: shownGroups.value }]
+    return [{ key: 'all', title: '', cls: '', items: pagedGroups.value }]
   }
   const out = []
   if (needGroups.value.length) out.push({ key: "need", title: "需要处理", cls: "need", items: needGroups.value })
@@ -599,6 +627,26 @@ watch(selectedId, (id) => {
 watch(() => shownGroups.value.map(g => g.key).join('|'), () => {
   if (expandedKey.value && !shownGroups.value.some(g => g.key === expandedKey.value)) expandedKey.value = null
 })
+
+// 筛选/搜索/每页条数变化都回到第 1 页（否则会出现"第 3 页只剩 0 行"）
+watch([filter, catFilter, keyword, pageSize], () => {
+  if (page.value !== 1) page.value = 1
+})
+// 总页数变少（筛选后只剩 1 页）时自动收敛
+watch(totalPages, (n) => {
+  if (page.value > n) page.value = n
+})
+// 切页：收起展开行 + 列表回到顶部
+watch(page, () => {
+  expandedKey.value = null
+  const el = document.querySelector('.tasks-page .rows')
+  if (el) el.scrollTop = 0
+})
+
+function setPage(n) {
+  const v = Math.min(totalPages.value, Math.max(1, n))
+  if (v !== page.value) page.value = v
+}
 
 function setFilter(k) {
   if (filter.value === k) return
@@ -1091,18 +1139,21 @@ function siteUrlOf(g) {
 }
 
 // 头部汇总：站点数 / 全局最近一次执行
-const siteCount = computed(() => new Set(shownGroups.value.map(g => g.siteId)).size)
+// 用行数而不是 siteId 去重：一个站可以挂多个账号（PTSBao 就有两个），
+// 按站点去重会得到 53、而列表明明有 54 行，顶部和底部对不上，用户会以为丢了。
+const siteCount = computed(() => shownGroups.value.length)
 const nextRunAt = computed(() => shownGroups.value.reduce((n, g) => {
   if (!g.nextAt) return n
   return n ? Math.min(n, g.nextAt) : g.nextAt
 }, 0))
 
-const allSel = computed(() => shownGroups.value.length > 0 && shownGroups.value.every(g => selKeys.value.includes(g.key)))
-const someSel = computed(() => !allSel.value && shownGroups.value.some(g => selKeys.value.includes(g.key)))
+// 分页后「全选」只作用于当前页：选中了看不见的行会让人以为漏了
+const allSel = computed(() => pagedGroups.value.length > 0 && pagedGroups.value.every(g => selKeys.value.includes(g.key)))
+const someSel = computed(() => !allSel.value && pagedGroups.value.some(g => selKeys.value.includes(g.key)))
 
 function toggleAll(e) {
   const on = e.target.checked
-  const keys = shownGroups.value.map(g => g.key)
+  const keys = pagedGroups.value.map(g => g.key)
   if (on) selKeys.value = Array.from(new Set(selKeys.value.concat(keys)))
   else selKeys.value = selKeys.value.filter(k => !keys.includes(k))
 }
@@ -1153,7 +1204,7 @@ function onEmptyGo() { emit('go', 'sites') }
           <span class="ph-bad">{{ counts.bad }} 条待处理</span>
         </div>
         <div class="ph-sub">
-          一行一个站点，共 {{ shownGroups.length }} 行 · 按新增顺序排列
+          一行一个站点 · 按新增顺序排列
           <template v-if="nextRunAt"> · 下次执行 {{ nextText(nextRunAt) }}</template>
         </div>
       </div>
@@ -1216,7 +1267,7 @@ function onEmptyGo() { emit('go', 'sites') }
         </div>
 
         <template v-else>
-          <div v-for="g in shownGroups" :key="g.key" class="row-wrap"
+          <div v-for="g in pagedGroups" :key="g.key" class="row-wrap"
                :class="{ open: expandedKey === g.key, selected: selKeys.includes(g.key), off: !g.enabled }">
             <div class="site-row" @click="selectGroup(g)">
               <!-- 勾选框常驻占位（32px 列）：hover 只改底色/描边，不占位变化，行内容不位移 -->
@@ -1310,8 +1361,23 @@ function onEmptyGo() { emit('go', 'sites') }
 
       <!-- 计数固定在列表底部（不随滚动）：看不到滚动条时，这行至少告诉用户"一共多少个" -->
       <div class="tw-foot">
-        <span>共 {{ shownGroups.length }} 个站点 · {{ filteredTasksCount }} 条任务</span>
-        <span>每 15 秒刷新</span>
+        <span class="tf-left">共 {{ siteCount }} 个站点 · {{ filteredTasksCount }} 条任务</span>
+        <nav v-if="totalPages > 1" class="pager" aria-label="分页">
+          <button class="pg nav" :disabled="page <= 1" title="上一页" @click="setPage(page - 1)">‹</button>
+          <template v-for="(p, i) in pageList" :key="i + '-' + p">
+            <span v-if="p === '…'" class="pg gap">…</span>
+            <button v-else class="pg" :class="{ on: p === page }" @click="setPage(p)">{{ p }}</button>
+          </template>
+          <button class="pg nav" :disabled="page >= totalPages" title="下一页" @click="setPage(page + 1)">›</button>
+        </nav>
+        <label class="tf-right">
+          <select class="pg-size" :value="pageSize" @change="pageSize = Number($event.target.value)">
+            <option :value="20">每页 20 条</option>
+            <option :value="50">每页 50 条</option>
+            <option :value="100">每页 100 条</option>
+            <option :value="0">全部</option>
+          </select>
+        </label>
       </div>
     </div>
 
