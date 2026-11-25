@@ -487,19 +487,6 @@ async function copyRaw() {
           </div>
         </div>
 
-        <!-- ⑤ 右侧小卡：站点地址 + 行内动作（抽屉里的动作用自己的头部，这里不重复） -->
-        <div class="b-side">
-          <div class="k">站点地址</div>
-          <a v-if="props.siteUrl" :href="props.siteUrl" target="_blank" rel="noopener" :title="props.siteUrl">{{ siteHost }}</a>
-          <div v-else class="b-none">未配置</div>
-          <div v-if="headless" class="b-side-acts">
-            <button class="btn primary sm" :disabled="!task.enabled || task.ruleMissing || running" @click="emit('run')">
-              <span v-if="running" class="td-spin"></span>{{ running ? '执行中' : '执行' }}
-            </button>
-            <button class="btn sm" @click="emit('edit')">编辑</button>
-            <button class="btn ghost sm" @click="emit('close')">收起</button>
-          </div>
-        </div>
       </div>
     </template>
     </div>

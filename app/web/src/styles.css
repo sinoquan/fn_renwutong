@@ -1927,10 +1927,11 @@ body {
   font-size: 11px; color: var(--text-2); margin: -4px 0 8px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.td-body .b-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
+.td-body .b-grid { display: block; }
 .td-body .b-main { min-width: 0; }
 
-.td-body .b-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* 右侧小卡删掉后三栏会铺满整行、内容挤在左边，限一下总宽看着更稳 */
+.td-body .b-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 660px; }
 .td-body .b-stat { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; min-width: 0; }
 .td-body .b-stat .k { font-size: 11.5px; color: var(--text-2); }
 .td-body .b-stat .v { font-size: 15px; font-weight: 600; margin-top: 1px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1957,15 +1958,9 @@ body {
 .td-body .b-hist.open .b-hist-toggle .cv { transform: rotate(180deg); }
 .td-body .b-hist-list { margin-top: 6px; }
 
-.td-body .b-side { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; min-width: 0; }
-.td-body .b-side .k { font-size: 10.5px; color: var(--text-2); }
-.td-body .b-side a {
   display: block; font-size: 11.5px; color: var(--text-1); text-decoration: none;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;
 }
-.td-body .b-side a:hover { color: var(--brand); text-decoration: underline; }
-.td-body .b-side .b-none { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
-.td-body .b-side-acts { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 
 /* 窄屏（B 稿 media）：详情单列 */
 @media (max-width: 1200px) {
