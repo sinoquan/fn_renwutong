@@ -235,6 +235,20 @@ const lastAtText = computed(() => {
   if (!r) return ''
   return fmtTime(r.startedAt)
 })
+// 详情里的位置字段是「站点返回 HTTP 200 · https://xxx」这种整句，
+// 但状态行已经有 HTTP 码了，这里只取 URL 拼到同一行末尾，把原来单独占一行的
+// 「响应位置 / 出错位置」压掉。
+const whereUrl = computed(() => {
+  const w = (dx.value && dx.value.where) || ''
+  const m = w.match(/https?:\/\/[^\s·)）]+/)
+  return m ? m[0] : ''
+})
+const whereHost = computed(() => {
+  const u = whereUrl.value
+  if (!u) return ''
+  try { return new URL(u).host } catch (e) { return u.replace(/^https?:\/\//, '') }
+})
+
 const lastHttp = computed(() => {
   const d = (latestRun.value && latestRun.value.detail) || ''
   const m = d.match(/HTTP\s+(\d{3})/)
@@ -388,16 +402,13 @@ async function copyRaw() {
       <div class="b-line">
         <span class="b-pill" :class="dx.tone">{{ pillText }}</span>
         <span v-if="lastAtText">{{ lastAtText }}</span>
-        <span v-if="lastHttp">HTTP {{ lastHttp }}</span>
+        <!-- 成功必然是 200，这行不再重复；只有出错时才把码露出来 -->
+        <span v-if="lastHttp && dx.tone !== 'ok'">HTTP {{ lastHttp }}</span>
         <span v-if="lastDur">耗时 {{ lastDur }}</span>
+        <a v-if="whereUrl" class="b-url" :href="whereUrl" target="_blank" rel="noopener" :title="whereUrl">{{ whereHost }}</a>
         <span v-if="dx.tone !== 'ok' && latestRun && latestRun.message" class="b-why" :title="latestRun.message">
           {{ latestRun.message }}
         </span>
-      </div>
-
-      <!-- 位置一行：成功叫「响应位置」、失败叫「出错位置」（沿用上一轮的口径，只是压成一行） -->
-      <div v-if="dx.where" class="b-where">
-        {{ latestRun && latestRun.status === 'manual' ? '站点地址' : (dx.tone === 'ok' ? '响应位置' : '出错位置') }}：{{ dx.where }}
       </div>
 
       <div class="b-grid">
