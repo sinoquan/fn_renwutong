@@ -16,6 +16,15 @@ import {
   appVersion, applyPending, bootstrap, dismissPending, rulesState, setToast
 } from './rulesAuto'
 
+// 手机端（≤768）走底部 Tab；路由/页面逻辑不变，只是外壳换形态
+const mq = window.matchMedia('(max-width: 768px)')
+const isMobile = ref(mq.matches)
+const onMq = (e) => { isMobile.value = e.matches }
+if (mq.addEventListener) mq.addEventListener('change', onMq)
+else mq.addListener(onMq)
+provide('isMobile', isMobile)
+const moreOpen = ref(false)
+
 const pages = ['home', 'tasks', 'sites', 'verify', 'live', 'sync', 'settings', 'about']
 const fromHash = location.hash.replace(/^#\/?/, '')
 const current = ref(pages.includes(fromHash) ? fromHash : 'home')
@@ -168,6 +177,13 @@ const meta = {
   about: { title: '关于我们' }
 }
 const title = computed(() => meta[current.value].title)
+
+// 手机端底部 4 个主入口 + 「更多」抽屉
+const MOBILE_PRIMARY = ['home', 'tasks', 'sites', 'live']
+const MOBILE_MORE = ['verify', 'sync', 'settings', 'about']
+const allItems = computed(() => groups.reduce((out, g) => out.concat(g.items), []))
+const mobileTabs = computed(() => MOBILE_PRIMARY.map(k => allItems.value.find(n => n.key === k)).filter(Boolean))
+const moreTabs = computed(() => MOBILE_MORE.map(k => allItems.value.find(n => n.key === k)).filter(Boolean))
 </script>
 
 <template>
@@ -230,6 +246,30 @@ const title = computed(() => meta[current.value].title)
       @apply="applyPending"
       @later="dismissPending"
     />
+
+    <!-- 手机端底部 Tab（桌面隐藏）：4 个主入口 + 更多 -->
+    <nav class="mtabs">
+      <button v-for="t in mobileTabs" :key="t.key" class="mtab"
+              :class="{ active: current === t.key }" @click="current = t.key">
+        <span class="mt-i" v-html="t.icon"></span>
+        <span class="mt-l">{{ t.label }}</span>
+      </button>
+      <button class="mtab" :class="{ active: moreOpen }" @click="moreOpen = !moreOpen">
+        <span class="mt-i">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
+          </svg>
+        </span>
+        <span class="mt-l">更多</span>
+      </button>
+    </nav>
+    <div v-if="moreOpen" class="msheet-mask" @click="moreOpen = false"></div>
+    <div v-if="moreOpen" class="msheet">
+      <button v-for="t in moreTabs" :key="t.key" class="msheet-item"
+              @click="current = t.key; moreOpen = false">
+        <span class="mt-i" v-html="t.icon"></span>{{ t.label }}
+      </button>
+    </div>
 
     <ConfirmDialog />
     <div class="toast-wrap">

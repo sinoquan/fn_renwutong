@@ -1664,6 +1664,8 @@ body {
 }
 .tasks-page .iconbtn:hover { background: rgba(28, 28, 31, .06); color: var(--text); }
 .tasks-page .iconbtn:disabled { opacity: .4; cursor: not-allowed; }
+/* 手机端才出现的「⋮」更多入口，桌面端隐藏（桌面已有执行/编辑/箭头三个图标） */
+.tasks-page .m-more { display: none; }
 
 /* 第 3 列：下次执行 */
 .tasks-page .next { font-size: 12px; font-weight: 500; color: var(--text-1); line-height: 1.4; }
@@ -2054,3 +2056,197 @@ body {
 
 /* 今日没有进账、但账号里有余额的币种：一行灰字收尾，不占「今天赚了什么」的位置 */
 .ledger-note { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 11.5px; color: var(--text-2); }
+
+/* ==================================================================
+   手机端（≤768px）：侧栏 → 底部 Tab，四列任务表 → 卡片，体检表 → 卡片
+   桌面端（≥1101）不受影响；769–1100 仍走上面的紧凑档。
+   ================================================================== */
+/* 底部 Tab 与「更多」面板：桌面端默认不出现 */
+.mtabs { display: none; }
+.msheet, .msheet-mask { display: none; }
+
+@media (max-width: 768px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { -webkit-tap-highlight-color: transparent; }
+
+  /* 外壳：去掉侧栏，内容让出底部 Tab 的高度（含 iOS 安全区） */
+  .app { flex-direction: column; height: 100vh; overflow: hidden; }
+  .sidebar { display: none; }
+  .main { flex: 1 1 auto; min-height: 0; }
+  .panel { height: 100%; display: flex; flex-direction: column; }
+  .topbar { height: 48px; padding: 0 14px; }
+  .page-title { font-size: 17px; }
+  .page-sub { font-size: 11px; }
+  .content {
+    padding: 12px 12px calc(64px + env(safe-area-inset-bottom) + 12px);
+    overflow-y: auto;
+  }
+
+  /* iOS 输入框 <16px 会自动放大页面 */
+  input, select, textarea { font-size: 16px !important; }
+
+  /* 底部 Tab */
+  .mtabs {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    height: calc(56px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, .96);
+    border-top: 1px solid var(--line);
+    backdrop-filter: saturate(180%) blur(8px);
+  }
+  .mtab {
+    flex: 1 1 0; min-width: 0; border: 0; background: none; padding: 6px 0 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--text-2); font-family: inherit; font-size: 10.5px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mtab .mt-i { display: flex; }
+  .mtab.active { color: var(--brand); font-weight: 600; }
+  .mtab:active { background: rgba(28, 28, 31, .04); }
+
+  /* 「更多」面板 */
+  .msheet-mask {
+    display: block; position: fixed; inset: 0; z-index: 60;
+    background: rgba(28, 28, 31, .28);
+  }
+  .msheet {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
+    background: #fff; border-radius: 14px 14px 0 0; padding: 8px 8px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 -8px 30px rgba(28, 28, 31, .16);
+  }
+  .msheet-item {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 14px 12px; border: 0; background: none; border-radius: 10px;
+    font-family: inherit; font-size: 15px; color: var(--text); text-align: left; cursor: pointer;
+  }
+  .msheet-item:active { background: rgba(28, 28, 31, .04); }
+
+  /* ---------- 首页 ---------- */
+  .home .page-head { gap: 10px; }
+  .home .ph-title { font-size: 19px; }
+  .home .ph-sub { font-size: 11.5px; }
+  .home .ph-actions { gap: 6px; }
+  .home .ph-actions .chip { height: 24px; font-size: 11px; }
+  .home .hero { grid-template-columns: 1fr; gap: 14px; padding: 16px; margin-top: 12px; }
+  .home .hero-num { margin-top: 8px; }
+  .home .hero-num .n { font-size: 32px; letter-spacing: -1px; }
+  .home .hero-num .d { font-size: 15px; }
+  .home .hero-num .pct { font-size: 14px; margin-left: 6px; }
+  .home .hero-num .u { font-size: 12px; }
+  .home .hero-sub { font-size: 12px; margin-top: 8px; }
+  .home .hero-next { margin-top: 10px; font-size: 12px; }
+  .home .h-health { margin-top: 12px; padding-top: 10px; }
+  .home .fail-row { margin-top: 10px; font-size: 11.5px; }
+  .home .sec { margin-top: 22px; }
+  .home .sec-head { flex-wrap: wrap; gap: 6px 8px; }
+  .home .sec-title { font-size: 15px; }
+  .home .sec-sub, .home .sec-right { font-size: 11px; }
+
+  /* 体检表 → 每类一张卡片 */
+  .home .report-table, .home .report-table tbody, .home .report-table tr, .home .report-table td { display: block; }
+  .home .report-table thead { display: none; }
+  .home .report-table tr {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 10px; padding: 12px; margin-bottom: 10px;
+    border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  }
+  .home .report-table .total tr { background: #FAFAFB; }
+  .home .report-table tr.total { background: #FAFAFB; }
+  .home .report-table td {
+    height: auto; padding: 0; border: 0; font-size: 13px;
+    overflow: visible; text-overflow: clip; white-space: normal;
+  }
+  .home .report-table td:first-child { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
+  .home .report-table td[data-label]::before {
+    content: attr(data-label); display: block;
+    font-size: 10.5px; font-weight: 400; color: var(--text-2); margin-bottom: 1px;
+  }
+  .home .report-table td[data-label="成功率"] { grid-column: 1 / -1; }
+  .home .report-table td[data-label="站点健康"] { grid-column: 1 / -1; }
+  .home .report-table .rate-cell { flex-wrap: wrap; gap: 4px; }
+  .home .report-table .mini-bar { width: 100%; flex: 1 1 100%; }
+  .home .ledger { grid-template-columns: 1fr; }
+  .home .led { padding: 12px 0; }
+  .home .led .note { font-size: 11px; }
+  .home .anom { padding: 14px 0; min-height: 56px; }
+  .home .anom-site { width: 96px; font-size: 13px; }
+  .home .anom-reason { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .home .recent-table th:nth-child(3), .home .recent-table td:nth-child(3) { display: none; }
+  .home .recent-table td { height: 48px; }
+  .home .foot { gap: 10px; font-size: 10.5px; }
+
+  /* ---------- 我的任务：四列表 → 卡片 ---------- */
+  .tasks-page .thead { display: none; }
+  .tasks-page .site-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "site ops" "chips chips" "next next";
+    gap: 8px; height: auto; min-height: 0; padding: 12px;
+  }
+  .tasks-page .site-row .cb { display: none; }
+  .tasks-page .site { grid-area: site; }
+  .tasks-page .ops { grid-area: ops; gap: 4px; }
+  .tasks-page .chips {
+    grid-area: chips; flex-direction: column; align-items: stretch;
+    gap: 6px; overflow: visible;
+  }
+  .tasks-page .chip { max-width: none; width: auto; min-height: 0; padding: 6px 8px; }
+  .tasks-page .chips.single .chip { max-width: none; }
+  .tasks-page .chip-top { flex-wrap: wrap; row-gap: 4px; }
+  .tasks-page .sum { max-width: 100%; flex: 1 1 100%; order: 9; }
+  .tasks-page .next { grid-area: next; text-align: left; padding-top: 2px; font-size: 12px; }
+  .tasks-page .next span { display: inline; margin-left: 6px; }
+  /* 点击区 ≥40px */
+  .tasks-page .iconbtn, .tasks-page .chev { width: 40px; height: 40px; }
+  .tasks-page .switch { width: 46px; height: 28px; border-radius: 14px; }
+  .tasks-page .switch .knob { width: 24px; height: 24px; }
+  .tasks-page .switch.on .knob { left: 20px; }
+  /* 卡片里那个 20px 的执行图标在手机上小于点击区标准，藏掉；单任务执行走展开面板里的「执行」 */
+  .tasks-page .chip .iconbtn { display: none; }
+  .tasks-page .chip-top { gap: 6px; }
+  /* 手机上只留「开关 / ⋮ / 箭头」，执行与编辑都在 ⋮ 菜单和展开面板里 */
+  .tasks-page .ops .iconbtn { display: none; }
+  .tasks-page .ops .m-more { display: grid; }
+  .tasks-page .next::before { content: "下次 "; color: var(--text-2); font-weight: 400; }
+  /* 筛选条一行横向滚动 */
+  .tasks-page .toolbar {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    gap: 8px; padding: 8px 0;
+  }
+  .tasks-page .toolbar::-webkit-scrollbar { display: none; }
+  .tasks-page .tabs-status { flex: 0 0 auto; }
+  .tasks-page .tool-right { flex: 0 0 auto; margin-left: 4px; }
+  .tasks-page .search { width: 160px; height: 34px; }
+  .tasks-page .select { height: 34px; }
+  .tasks-page .all-label, .tasks-page .toolbar > .btn { height: 34px; flex: 0 0 auto; }
+  /* 分页条 */
+  /* 展开面板：三栏数据卡在手机上堆成一列，标签不折行 */
+  .tasks-page .row-detail .b-stats { grid-template-columns: 1fr; }
+  .tasks-page .row-detail .b-grid { grid-template-columns: 1fr; }
+  .tasks-page .row-detail .b-line { gap: 6px 10px; font-size: 11.5px; }
+  .tasks-page .row-detail .b-side-acts .btn { height: 40px; }
+  .tasks-page .tw-foot { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+  /* 触摸目标统一 40px */
+  .tasks-page .tab-status { min-height: 40px; padding: 0 14px; }
+  .tasks-page .pg { min-width: 40px; height: 40px; font-size: 13px; }
+  .tasks-page .pg-size { height: 40px; font-size: 12px; }
+  .tasks-page .all-label { min-height: 40px; }
+  .tasks-page .bulk { bottom: calc(64px + env(safe-area-inset-bottom) + 8px); }
+
+  /* ---------- 任务大厅 ---------- */
+  .sites-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; }
+  .sites-toolbar::-webkit-scrollbar { display: none; }
+  .sites-toolbar .chips { flex: 0 0 auto; overflow: visible; }
+  .sites-toolbar .toolbar-right { flex: 0 0 auto; }
+  .sites-toolbar .input { width: 160px !important; height: 34px; }
+  .grid-lite { grid-template-columns: 1fr !important; gap: 10px; }
+  .site-row { min-height: 64px; }
+
+  /* ---------- 实时日志 ---------- */
+  .live-head { flex-wrap: wrap; gap: 8px; }
+  .live-line { flex-wrap: wrap; gap: 2px 8px; padding: 10px 12px; font-size: 12px; line-height: 1.5; }
+  .live-line .t { flex: 0 0 auto; }
+  .live-line .nm { flex: 0 1 auto; font-size: 12px; }
+  .live-line .badge { flex: 0 0 auto; }
+  .live-line .d { flex: 0 0 auto; margin-left: auto; }
+  .live-line .msg { flex: 1 1 100%; order: 9; white-space: normal; word-break: break-all; color: var(--text-1); }
+}

@@ -1336,7 +1336,12 @@ function onEmptyGo() { emit('go', 'sites') }
                   <span v-if="busy[g.key]" class="spin-sm"></span>
                   <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M9 6v12l9-6z" /></svg>
                 </button>
-                <button class="iconbtn" title="编辑（凭据与时段）" @click="editGroup(g)">
+                <button class="iconbtn m-more" title="更多操作" @click="openMenu(g, $event)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+                  </svg>
+                </button>
+                <button class="iconbtn m-edit" title="编辑（凭据与时段）" @click="editGroup(g)">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                     <path d="M4 20h4L20 8l-4-4L4 16z" />
                   </svg>

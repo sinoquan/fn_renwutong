@@ -365,11 +365,11 @@ function siteNamesOf(list) {
                   {{ r.label }}
                 </div>
               </td>
-              <td><a class="num-link" @click="goTasks(null, null)">{{ r.siteCount }}</a></td>
-              <td>{{ r.tasks }}</td>
-              <td class="ok-t">{{ r.ok }}</td>
-              <td class="bad-t">{{ r.bad }}</td>
-              <td>
+              <td data-label="站点"><a class="num-link" @click="goTasks(null, null)">{{ r.siteCount }}</a></td>
+              <td data-label="任务">{{ r.tasks }}</td>
+              <td data-label="成功" class="ok-t">{{ r.ok }}</td>
+              <td data-label="失败" class="bad-t">{{ r.bad }}</td>
+              <td data-label="成功率">
                 <div class="rate-cell">
                   <span class="mini-bar">
                     <i class="ok" :style="{ width: r.rate + '%' }"></i>
@@ -377,7 +377,7 @@ function siteNamesOf(list) {
                   </span>{{ r.rate.toFixed(1) }}%
                 </div>
               </td>
-              <td class="health-cell">
+              <td data-label="站点健康" class="health-cell">
                 <b>{{ r.okSites }} 正常</b>
                 <template v-if="r.badSiteCount"> · {{ r.badSiteCount }} 待处理 <a @click="goTasks(null, 'bad')">去处理 →</a></template>
                 <template v-else> · 0 待处理</template>
@@ -394,7 +394,7 @@ function siteNamesOf(list) {
                   <span class="mini-bar"><i class="ok" :style="{ width: rate + '%' }"></i><i class="bad" :style="{ width: (100 - rate) + '%' }"></i></span>{{ rateText }}
                 </div>
               </td>
-              <td class="health-cell"><b>{{ healthSites }} 正常</b> · <a class="num-link" @click="goTasks(null, 'bad')">{{ pendingCount }} 待处理</a></td>
+              <td data-label="站点健康" class="health-cell"><b>{{ healthSites }} 正常</b> · <a class="num-link" @click="goTasks(null, 'bad')">{{ pendingCount }} 待处理</a></td>
             </tr>
           </tbody>
         </table>
