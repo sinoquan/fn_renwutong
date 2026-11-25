@@ -224,7 +224,12 @@ function onSaved() {
         <div v-for="s in g.visible" :key="s.id" class="site-row" @click="openSite(s)">
           <SiteAvatar :id="s.id" :name="s.name" :category="s.category" :size="26" />
           <div class="row-meta">
-            <div class="nm">{{ s.name }}</div>
+            <div class="nm">
+              <!-- 站点名可点：新窗口打开站点首页。颜色不变，@click.stop 防止连带打开抽屉 -->
+              <a v-if="s.url" class="nm-link" :href="s.url" target="_blank" rel="noopener noreferrer"
+                 :title="`打开 ${s.name}`" @click.stop>{{ s.name }}</a>
+              <template v-else>{{ s.name }}</template>
+            </div>
             <div class="hd">
               {{ hostOf(s.url) || '—' }}
               <span class="site-tag" :class="tagClass(s)">{{ tagText(s) }}</span>
