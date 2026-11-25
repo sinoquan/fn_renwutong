@@ -19,6 +19,7 @@ export const rulesState = reactive({
   snapshot: null, // rulesSnapshot，来自后端四个接口中的任意一个
   prompt: false, // 是否弹窗
   busy: false, // 应用中的按钮态
+  progress: { done: 0, total: 0 }, // 更新进度（后端逐条下载规则文件时上报）
   changed: [], // 本次已应用的站点 id，用于列表置顶（一次性，不持久化）
   rev: 0, // 每次应用 +1，Sites.vue 监听它重新 load()
   fallbackVersion: '' // bootstrap 失败时的版本兜底（来自 GET /api/settings）
@@ -99,6 +100,18 @@ export async function checkManual() {
 export async function applyPending() {
   if (rulesState.busy) return
   rulesState.busy = true
+  rulesState.progress = { done: 0, total: 0 }
+  // 更新是同步请求，但后端是逐条下载规则文件的，慢的时候十几秒没反应，
+  // 用户会以为卡死。这里在等待期间轮询一次进度，让弹窗能显示「12/40」。
+  let timer = 0
+  const tick = async () => {
+    try {
+      const p = await api.rulesApplyProgress()
+      if (p && p.total > 0) rulesState.progress = { done: p.done || 0, total: p.total }
+    } catch (e) { /* 进度拿不到不影响主流程 */ }
+  }
+  timer = setInterval(tick, 300)
+  tick()
   try {
     const res = await api.rulesApplyPending()
     rulesState.prompt = false
@@ -109,7 +122,9 @@ export async function applyPending() {
   } catch (e) {
     toastFn(MSG_FAIL)
   } finally {
+    clearInterval(timer)
     rulesState.busy = false
+    rulesState.progress = { done: 0, total: 0 }
   }
 }
 

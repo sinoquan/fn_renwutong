@@ -49,6 +49,7 @@ export const api = {
   rulesPending: () => req('GET', '/api/rules/pending'),
   rulesDailyCheck: (force) => req('POST', `/api/rules/daily-check${force ? '?force=1' : ''}`),
   rulesApplyPending: () => req('POST', '/api/rules/apply-pending', {}),
+  rulesApplyProgress: () => req('GET', '/api/rules/apply-progress'),
   rulesDismiss: () => req('POST', '/api/rules/daily-dismiss', {}),
   updateCheck: () => req('GET', '/api/update/check'),
   updateApply: () => req('POST', '/api/update/apply', {}),

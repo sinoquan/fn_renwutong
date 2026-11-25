@@ -6,7 +6,8 @@ import { computed } from 'vue'
 const props = defineProps({
   open: { type: Boolean, default: false },
   pending: { type: Object, default: null },
-  busy: { type: Boolean, default: false }
+  busy: { type: Boolean, default: false },
+  progress: { type: Object, default: () => ({ done: 0, total: 0 }) }
 })
 const emit = defineEmits(['apply', 'later'])
 
@@ -15,6 +16,21 @@ const total = computed(() => props.pending?.total || 0)
 const newCount = computed(() => props.pending?.new || 0)
 const outdatedCount = computed(() => props.pending?.outdated || 0)
 const items = computed(() => props.pending?.items || [])
+
+// 有 total 就用真进度；还没拿到就显示不确定态（来回滚动的条），
+// 总之要让用户看到"在动"，而不是一个静止的弹窗。
+const pct = computed(() => {
+  const t = props.progress?.total || 0
+  const d = props.progress?.done || 0
+  if (!t) return 0
+  return Math.min(100, Math.round(d * 100 / t))
+})
+const hasTotal = computed(() => (props.progress?.total || 0) > 0)
+const stageText = computed(() => {
+  if (!props.busy) return ''
+  if (hasTotal.value) return `正在更新 ${props.progress.total} 条规则（${props.progress.done}/${props.progress.total}）`
+  return '正在准备更新，请稍候…'
+})
 
 function stateText(it) {
   return it && it.state === 'new' ? '新增' : '修改'
@@ -38,9 +54,17 @@ function stateText(it) {
           </div>
         </div>
       </div>
+      <div v-if="busy" class="upd-progress">
+        <div class="upd-progress-text">{{ stageText }}</div>
+        <div class="upd-bar" :class="{ indet: !hasTotal }">
+          <div class="upd-bar-fill" :style="hasTotal ? { width: pct + '%' } : {}"></div>
+        </div>
+      </div>
       <div class="modal-foot">
-        <button class="btn" @click="emit('later')">暂不更新</button>
-        <button class="btn primary" :disabled="busy" @click="emit('apply')">立即更新</button>
+        <button class="btn" :disabled="busy" @click="emit('later')">暂不更新</button>
+        <button class="btn primary" :disabled="busy" @click="emit('apply')">
+          {{ busy ? '更新中…' : '立即更新' }}
+        </button>
       </div>
     </div>
   </div>

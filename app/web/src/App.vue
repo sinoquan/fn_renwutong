@@ -226,6 +226,7 @@ const title = computed(() => meta[current.value].title)
       :open="rulesState.prompt"
       :pending="rulesState.snapshot ? rulesState.snapshot.pending : null"
       :busy="rulesState.busy"
+      :progress="rulesState.progress"
       @apply="applyPending"
       @later="dismissPending"
     />
