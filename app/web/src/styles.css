@@ -2071,7 +2071,8 @@ body {
 .mtabs { display: none; }
 .msheet, .msheet-mask { display: none; }
 
-@media (max-width: 768px) {
+/* 手机竖屏按宽度，横屏按高度（844×390 时宽度超过 768，但高度只有 390） */
+@media (max-width: 768px), (max-height: 500px) and (orientation: landscape) {
   html { -webkit-text-size-adjust: 100%; }
   body { -webkit-tap-highlight-color: transparent; }
 
@@ -2213,7 +2214,8 @@ body {
     grid-area: chips; flex-direction: column; align-items: stretch;
     gap: 6px; overflow: visible;
   }
-  .tasks-page .chip { max-width: none; width: auto; min-height: 0; padding: 6px 8px; }
+  /* 手机端任务块左对齐（桌面是 align-self:center，横屏时会居中） */
+  .tasks-page .chip { max-width: none; width: auto; min-height: 0; padding: 6px 8px; align-self: flex-start; }
   .tasks-page .chips.single .chip { max-width: none; }
   .tasks-page .chip-top { flex-wrap: wrap; row-gap: 4px; }
   .tasks-page .sum { max-width: 100%; flex: 1 1 100%; order: 9; }
@@ -2234,16 +2236,18 @@ body {
   .tasks-page .ops .iconbtn { display: none; }
   .tasks-page .ops .m-more { display: grid; }
   .tasks-page .next::before { content: "下次 "; color: var(--text-2); font-weight: 400; }
-  /* 筛选条一行横向滚动 */
+  /* 工具栏两行：第一行状态 tab（可横滑），第二行搜索（撑满）+ 分类 */
   .tasks-page .toolbar {
-    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-    gap: 8px; padding: 8px 0;
+    flex-wrap: wrap; row-gap: 8px; gap: 8px; padding: 8px 0; overflow: visible;
   }
-  .tasks-page .toolbar::-webkit-scrollbar { display: none; }
-  .tasks-page .tabs-status { flex: 0 0 auto; }
-  .tasks-page .tool-right { flex: 0 0 auto; margin-left: 4px; }
-  .tasks-page .search { width: 160px; height: 34px; }
-  .tasks-page .select { height: 34px; }
+  .tasks-page .tabs-status {
+    width: 100%; flex: 0 0 100%;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  }
+  .tasks-page .tabs-status::-webkit-scrollbar { display: none; }
+  .tasks-page .tool-right { width: 100%; flex: 0 0 100%; margin-left: 0; }
+  .tasks-page .search { flex: 1 1 auto; width: auto; min-width: 0; height: 38px; }
+  .tasks-page .select { flex: 0 0 auto; width: auto; min-width: 96px; height: 38px; }
   .tasks-page .all-label, .tasks-page .toolbar > .btn { height: 34px; flex: 0 0 auto; }
   /* 分页条 */
   /* 展开面板：三栏数据卡在手机上堆成一列，标签不折行 */
@@ -2273,11 +2277,15 @@ body {
   .tasks-page .bulk { bottom: calc(64px + env(safe-area-inset-bottom) + 8px); }
 
   /* ---------- 任务大厅 ---------- */
-  .sites-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 8px; }
-  .sites-toolbar::-webkit-scrollbar { display: none; }
-  .sites-toolbar .chips { flex: 0 0 auto; overflow: visible; }
-  .sites-toolbar .toolbar-right { flex: 0 0 auto; }
-  .sites-toolbar .input { width: 160px !important; height: 34px; }
+  /* 大厅工具栏：分类 chip 允许折行（去掉之前的横滑，避免内容跑到屏幕外），搜索单独一行撑满 */
+  .sites-toolbar { flex-wrap: wrap; gap: 8px; overflow: visible; }
+  .sites-toolbar .chips { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; }
+  .sites-toolbar .toolbar-right { flex: 1 1 100%; }
+  .sites-toolbar .input { width: 100% !important; height: 38px; }
+  .sites-toolbar .check-lite, .sites-toolbar .btn { flex: 0 0 auto; }
+  /* 卡片里的任务标签/计数不允许把卡片撑破 */
+  .site-row .site-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .site-row .hd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grid-lite { grid-template-columns: 1fr !important; gap: 10px; }
   .site-row { min-height: 64px; }
 
