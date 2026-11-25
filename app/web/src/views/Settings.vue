@@ -48,7 +48,7 @@ async function loadBrowserCap(force) {
   try {
     // force=true 时带 ?probe=1：让后端丢弃缓存重新真起一次浏览器
     // （装完 chromium 不用重启进程；15 秒轮询路径绝不带这个参数）
-    const r = await fetch('/api/overview' + (force ? '?probe=1' : '')).then(x => x.json())
+    const r = await fetch('./api/overview' + (force ? '?probe=1' : '')).then(x => x.json())
     browserCap.value = r.browser || null
   } catch (e) {
     browserCap.value = null
@@ -111,7 +111,7 @@ async function testProxy() {
   testing.value = true
   proxyTest.value = null
   try {
-    const res = await fetch('/api/proxy/test', {
+    const res = await fetch('./api/proxy/test', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ proxy: s.value.proxy })
@@ -148,7 +148,7 @@ const adding = ref(false)     // 弹窗内「添加」提交中
 
 async function loadNotify() {
   try {
-    notifyData.value = await fetch('/api/notify').then(r => r.json())
+    notifyData.value = await fetch('./api/notify').then(r => r.json())
   } catch (e) { /* 通知接口异常不该把整个设置页打挂 */ }
 }
 onMounted(loadNotify)
@@ -160,7 +160,7 @@ function metaOf(type) {
 // 一次 PUT 落库。channels 由调用方给：新增渠道时先把新数组拼好再存，
 // 不能"先往列表里 push 一个空壳再保存"，那样点错一下就多一个空渠道。
 async function saveNotifyWith(channels) {
-  const r = await fetch('/api/notify', {
+  const r = await fetch('./api/notify', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ channels, settings: notifyData.value.settings })
@@ -256,7 +256,7 @@ async function testChannel(ch) {
   ch._testing = true
   ch._testMsg = ''
   try {
-    const r = await fetch('/api/notify/test', {
+    const r = await fetch('./api/notify/test', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ channel: ch })

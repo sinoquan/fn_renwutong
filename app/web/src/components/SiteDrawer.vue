@@ -327,7 +327,7 @@ async function doSubmit() {
     const res = await api.createTask(payload)
     // 代理是站点级设置：默认直连，需要的站点才打开
     try {
-      await fetch(`/api/sites/${site.value.id}`, {
+      await fetch(`./api/sites/${site.value.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ proxy: useProxy.value ? '' : '@direct' })

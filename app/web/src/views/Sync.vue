@@ -61,7 +61,7 @@ async function syncNow() {
   syncing.value = true
   lastResult.value = ''
   try {
-    const r = await fetch('/api/cc/sync', { method: 'POST' }).then(async x => {
+    const r = await fetch('./api/cc/sync', { method: 'POST' }).then(async x => {
       const j = await x.json()
       if (!x.ok) throw new Error(j.error || '同步失败')
       return j

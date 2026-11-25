@@ -975,7 +975,7 @@ async function cleanupMissing(g) {
 
 async function retryFailed() {
   try {
-    const res = await fetch('/api/tasks/retry-failed', { method: 'POST' }).then(r => r.json())
+    const res = await fetch('./api/tasks/retry-failed', { method: 'POST' }).then(r => r.json())
     if (res.error) { toast(res.error); return }
     toast(`已提交 ${res.count} 个任务重试`)
     setTimeout(load, 2000)

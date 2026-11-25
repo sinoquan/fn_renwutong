@@ -116,7 +116,7 @@ async function doUpgrade() {
         upPct.value = 100
         // 服务马上会退出，等它回来再刷新
         setTimeout(function waitBack() {
-          fetch('/api/overview', { cache: 'no-store' })
+          fetch('./api/overview', { cache: 'no-store' })
             .then(() => location.reload())
             .catch(() => setTimeout(waitBack, 2000))
         }, 3000)

@@ -6,7 +6,11 @@ async function req(method, path, body) {
     opt.headers['Content-Type'] = 'application/json'
     opt.body = JSON.stringify(body)
   }
-  const res = await fetch(base + path, opt)
+  // 路径一律按"相对当前页面"发：直连时页面在 /，解析成 /api/xxx；
+  // 走飞牛网关时页面在 /app/renwutong/，自动解析成 /app/renwutong/api/xxx。
+  // 用绝对路径 /api/xxx 的话，网关下会打到 fnOS 根，接口全 404、页面空白。
+  const rel = String(path).replace(/^\/+/, '')
+  const res = await fetch(base + rel, opt)
   const text = await res.text()
   let data = null
   try { data = text ? JSON.parse(text) : null } catch { data = { raw: text } }
