@@ -1202,7 +1202,12 @@ function onEmptyGo() { emit('go', 'sites') }
                 <SiteAvatar :id="g.siteId" :name="g.siteName" :category="g.category" :size="28" />
                 <div class="site-txt">
                   <div class="name">
-                    <span class="nm" :title="g.title">{{ g.siteName }}</span>
+                    <!-- 站点名可点：新窗口打开站点首页。颜色不动、只在下划线出现时提示可点，
+                         @click.stop 是必须的：否则点名字会连带展开/收起这一行。 -->
+                    <a v-if="siteUrlOf(g)" class="nm nm-link" :href="siteUrlOf(g)"
+                       :title="`打开 ${g.siteName}`" target="_blank" rel="noopener noreferrer"
+                       @click.stop>{{ g.siteName }}</a>
+                    <span v-else class="nm" :title="g.title">{{ g.siteName }}</span>
                     <span v-if="g.label && g.label !== g.siteName" class="acct">{{ g.label }}</span>
                   </div>
                   <div class="meta">
