@@ -117,8 +117,20 @@ function onDocPointerDown(e) {
   if (drawerOpen.value) drawerOpen.value = false
 }
 
+// 页面别处滚轮也带动列表：只有 .rows 自己能滚，鼠标停在标题栏/工具栏/右侧空白上
+// 滚动时浏览器什么都不做，用户就以为"滚不动/滚不完"。
+function onPageWheel(e) {
+  const rows = document.querySelector('.tasks-page .rows')
+  if (!rows) return
+  if (e.target && e.target.closest && e.target.closest('.rows')) return // 列表内交给原生
+  if (rows.scrollHeight <= rows.clientHeight + 2) return
+  rows.scrollTop += e.deltaY
+  e.preventDefault()
+}
+
 onMounted(async () => {
   document.addEventListener('pointerdown', onDocPointerDown)
+  window.addEventListener('wheel', onPageWheel, { passive: false })
   load()
   loadSites()
   poll = setInterval(load, 15000)
@@ -129,6 +141,7 @@ onMounted(async () => {
 })
 onUnmounted(() => {
   document.removeEventListener('pointerdown', onDocPointerDown)
+  window.removeEventListener('wheel', onPageWheel)
   clearInterval(poll)
   window.removeEventListener('click', closeMenu)
   window.removeEventListener('keydown', onKeydown)
