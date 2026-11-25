@@ -2042,3 +2042,11 @@ body {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(300%); }
 }
+
+
+/* 首页总结里的关键数字：按语义上色，一眼扫出好坏 */
+.hero-sub .hl { font-weight: 600; }
+.hero-sub .hl.ok { color: var(--ok); }
+.hero-sub .hl.bad { color: var(--bad); }
+.hero-sub .hl.warn { color: #B87400; }
+.hero-sub .hl.brand { color: var(--brand); }

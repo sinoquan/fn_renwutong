@@ -59,9 +59,13 @@ const ruleVersion = computed(() => (data.value && data.value.ruleVersion) || '')
 // 规则库条数来自规则快照（overview 里没有这个字段），拿不到就整段不显示
 const ruleCount = computed(() => (rulesState.snapshot && rulesState.snapshot.ruleCount) || 0)
 
-const successCount = computed(() => stats.value.success || 0)
-const taskTotal = computed(() => stats.value.total || 0)
-const failCount = computed(() => Math.max(stats.value.failed || 0, 0))
+// 口径统一到「任务状态」，不再用 stats 里那套"今日执行次数"：
+// stats.total/success/failed 是今天跑了几次（80/71/9），而用户看到的是 72 条任务，
+// 两套数字混在一起会出现「9 条失败但只列出 4 条」「合计 80 任务但其实只有 72 条」。
+const BAD_STATES = ['failed', 'not_login', 'manual', 'cred_unreadable']
+const taskTotal = computed(() => tasks.value.length)
+const successCount = computed(() => tasks.value.filter(t => t.lastStatus === 'success' || t.lastStatus === 'already').length)
+const failCount = computed(() => tasks.value.filter(t => t.enabled && BAD_STATES.includes(t.lastStatus)).length)
 const idleCount = computed(() => Math.max(taskTotal.value - successCount.value - failCount.value, 0))
 const rate = computed(() => (taskTotal.value ? (successCount.value / taskTotal.value) * 100 : 0))
 const rateText = computed(() => rate.value.toFixed(1) + '%')
@@ -85,7 +89,10 @@ const browserChip = computed(() => {
   const b = data.value && data.value.browser
   if (!b) return ''
   if (b.capable === false) return 'Chromium 不可用'
-  return b.version ? `Chromium ${b.version}` : 'Chromium'
+  // 完整串是「155.0.8059.79 built on Debian GNU/Linux 12 (bookworm)」，
+  // 页头 chip 放不下也没必要，只留主版本号。
+  const major = String(b.version || '').match(/(\d+)\.\d+/)
+  return major ? `Chromium ${major[1]}` : (b.version ? 'Chromium' : 'Chromium')
 })
 const sidecarChip = computed(() => {
   const s = data.value && data.value.sidecar
@@ -302,9 +309,9 @@ function siteNamesOf(list) {
             <span class="d pct">{{ rateText }}</span>
           </div>
           <div class="hero-sub">
-            {{ ownSiteCount }} 个站点里 <b>{{ healthSites }} 个正常</b>；
-            <b>{{ failCount }} 条任务失败</b>，其中 <b>{{ badSites }} 个站需要处理</b>，其余会在下一轮自动重试。
-            今天到账 <b>{{ rewardKinds }} 类收益</b><template v-if="rewardRows.length">：{{ rewardRows.slice(0, 2).map(r => `${r.unit} +${fmtNum(r.earn)}`).join('、') }}</template>。
+            {{ ownSiteCount }} 个站点里 <b class="hl ok">{{ healthSites }} 个正常</b>；
+            <b class="hl bad">{{ failTotal }} 条任务需要处理</b><template v-if="badSites && badSites !== failTotal">（涉及 <b class="hl warn">{{ badSites }} 个站</b>）</template>，其余会在下一轮自动重试。
+            今天到账 <b class="hl brand">{{ rewardKinds }} 类收益</b><template v-if="rewardRows.length">：<b v-for="(r, i) in rewardRows.slice(0, 2)" :key="r.unit" class="hl ok">{{ i ? '、' : '' }}{{ r.unit }} +{{ fmtNum(r.earn) }}</b></template>。
           </div>
           <!-- 补 ①：下次执行（B 稿没有，用户每天关心） -->
           <div class="hero-next">
