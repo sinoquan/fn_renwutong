@@ -193,7 +193,10 @@ function parseReward(s, siteId) {
   const amount = Number(m[2].replace(/,/g, ''))
   if (!Number.isFinite(amount)) return null
   // 裸数字（PT 站最常见）：按站点补单位，补不到就当「魔力」
-  if (!unit) unit = MAGIC_NAME[siteId] || '魔力'
+  // 裸数字（PT 站最常见）：按站点补单位。论坛（qd-*）返回的是积分/经验，不是魔力——
+  // 这条规则后端也有，两边必须一致，否则前端算「魔力」、后端算「积分」，
+  // 余额会挂错行（表现为「积分 +5,146 余额 3,287」这种今天赚的比余额还多的怪现象）。
+  if (!unit) unit = MAGIC_NAME[siteId] || (String(siteId || '').startsWith('qd-') ? '积分' : '魔力')
   unit = unit.replace(/值$/, '')       // 魔力值 → 魔力
   return { unit, amount }
 }
@@ -216,7 +219,14 @@ const rewardAll = computed(() => {
 // 各币种的"账号余额"：仍然来自 tasks[].lastReward 里 login 任务，是另一个语义，不走后端过滤
 const balanceByUnit = computed(() => {
   const m = {}
-  for (const r of rewardAll.value) if (r.balance > 0) m[r.unit] = (m[r.unit] || 0) + r.balance
+  for (const r of rewardAll.value) {
+    if (r.balance <= 0) continue
+    // 余额和"今天有收益的站"完全没交集时，这个余额来自今天没跑的站，
+    // 挂在这一行会显示成「积分 +5,146（1 个站）余额合计 3,287」——
+    // 今天赚的比账号里还多，看着像 bug。这种情况不显示余额。
+    const hasOverlap = r.sites.size === 0 || [...r.balSites].some(s => r.sites.has(s))
+    if (hasOverlap) m[r.unit] = (m[r.unit] || 0) + r.balance
+  }
   return m
 })
 
