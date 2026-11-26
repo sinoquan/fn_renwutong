@@ -50,8 +50,8 @@ func TestRulesLint(t *testing.T) {
 			byKind[v.Kind]++
 		}
 	}
-	t.Logf("扫描 %d 个规则文件，共 %d 条违规（missing_var=%d, unsupported_expr=%d）",
-		files, total, byKind["missing_var"], byKind["unsupported_expr"])
+	t.Logf("扫描 %d 个规则文件，共 %d 条违规（missing_var=%d, unsupported_expr=%d, needs_loop=%d）",
+		files, total, byKind["missing_var"], byKind["unsupported_expr"], byKind["needs_loop"])
 
 	if strict && total > 0 {
 		t.Fatalf("规则里有 %d 处引用了未声明的模板变量（RULES_LINT_STRICT=1）", total)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"math/rand"
 	"net/http"
 	"net/http/cookiejar"
@@ -335,17 +336,25 @@ func expand(s string, p map[string]string) string {
 	return placeholderRe.ReplaceAllStringFunc(s, func(m string) string {
 		expr := placeholderRe.FindStringSubmatch(m)[1]
 		parts := strings.Split(expr, "|")
-		val := p[strings.TrimSpace(parts[0])]
-		// {{random(9000,15000,0)}}：录制生成的规则里常用来做缓存击穿参数。
-		// 之前不支持，整段会被当成变量名 → 静默变成空串，19 条规则受影响。
-		if strings.HasPrefix(strings.TrimSpace(parts[0]), "random(") {
-			val = expandRandom(parts[0])
+		head := strings.TrimSpace(parts[0])
+		// 先当表达式求值（变量名 / random(...) / timestamp(...) / multiply(...) /
+		// md5(...) / 切片）。**不认识就退回"当变量名查表"** —— 这是老行为，
+		// 绝不能因为新增了表达式支持，就让原本能跑的规则变成报错。
+		val, ok := evalExpr(head, p)
+		if !ok {
+			val = p[head]
 		}
 		for _, f := range parts[1:] {
 			f = strings.TrimSpace(f)
 			switch {
 			case f == "urlencode":
 				val = url.QueryEscape(val)
+			case f == "int":
+				// 录制规则里常见 {{ multiply(timestamp('float'), 1000)|int }}：
+				// 转成整数形态（截断小数），保证签名参数不带小数点。
+				if n, err := strconv.ParseFloat(strings.TrimSpace(val), 64); err == nil {
+					val = formatNumber(math.Trunc(n))
+				}
 			case strings.HasPrefix(f, "default("):
 				if val == "" {
 					dv := strings.TrimSuffix(f[len("default("):], ")")

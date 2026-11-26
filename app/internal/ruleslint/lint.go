@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -139,9 +140,17 @@ func lintSteps(file, taskKey string, steps []sites.StepSpec, baseKnown map[strin
 				if hasDefault || known[name] {
 					continue
 				}
-				kind := "missing_var"
-				if strings.ContainsAny(name, "([:") {
-					kind = "unsupported_expr"
+				// 引擎已支持的表达式（internal/sites/expr.go）不算违规。
+				if isEngineExpr(name) {
+					continue
+				}
+				kind := "unsupported_expr"
+				if isArrayIndexExpr(name) {
+					// 数组索引 + 循环变量（author_uids[int(loop_index0)]）：
+					// 需要引擎支持数组变量与循环，本期不做 → 单独分类，别混进普通错误里。
+					kind = "needs_loop"
+				} else if !strings.ContainsAny(name, "([:") {
+					kind = "missing_var"
 				}
 				out = append(out, Violation{
 					File: file, Task: taskKey, Step: s.Name,
@@ -162,4 +171,44 @@ func lintSteps(file, taskKey string, steps []sites.StepSpec, baseKnown map[strin
 		}
 	}
 	return out
+}
+
+// engineFuncs 是 internal/sites/expr.go 已实现的表达式函数。
+// lint 必须认识它们，否则"引擎已经支持了"的规则会一直留在违规清单里。
+var engineFuncs = []string{"timestamp(", "multiply(", "md5(", "random("}
+
+// isEngineExpr 判断这个占位符是引擎已经能算的表达式（不算违规）。
+func isEngineExpr(expr string) bool {
+	low := strings.ToLower(strings.TrimSpace(expr))
+	for _, fn := range engineFuncs {
+		if strings.HasPrefix(low, fn) {
+			return true
+		}
+	}
+	// x[a:b] / x[:b] / x[a:] —— 数字切片，expr.go 的 applySlice 支持
+	if m := sliceExprRe.FindStringSubmatch(strings.TrimSpace(expr)); m != nil {
+		return true
+	}
+	// 纯数字字面量
+	if _, err := strconv.ParseFloat(strings.TrimSpace(expr), 64); err == nil {
+		return true
+	}
+	return false
+}
+
+// sliceExprRe 匹配「变量 + 数字切片」，如 ts_us[:13]、token[0:35]。
+var sliceExprRe = regexp.MustCompile(`^[A-Za-z_$][\w$.]*\s*\[\s*\d*\s*:\s*\d*\s*\]$`)
+
+// isArrayIndexExpr 判断是否是「数组下标」写法（下标不是数字切片），
+// 例如 author_uids[int(loop_index0)]。这类需要数组变量 + 循环，引擎本期不支持。
+func isArrayIndexExpr(expr string) bool {
+	s := strings.TrimSpace(expr)
+	if !strings.Contains(s, "[") || !strings.Contains(s, "]") {
+		return false
+	}
+	// 数字切片不算数组索引（那种是引擎支持的）
+	if sliceExprRe.MatchString(s) {
+		return false
+	}
+	return true
 }
