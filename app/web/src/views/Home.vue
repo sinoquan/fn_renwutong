@@ -7,6 +7,7 @@
 //   /api/alerts    → 需要人处理的清单
 import { computed, inject, onMounted, onUnmounted, ref } from 'vue'
 import { api, fmtRelative, statusOf } from '../api'
+import RewardTrend from '../components/RewardTrend.vue'
 import { rulesState } from '../rulesAuto'
 
 const emit = defineEmits(['go'])
@@ -14,6 +15,7 @@ const toast = inject('toast')
 
 const data = ref(null)
 const tasks = ref([])
+const trend = ref(null)   // 收益趋势：接口没就绪时为 null，整块不渲染
 const alerts = ref([])
 const loading = ref(true)
 const runAllBusy = ref(false)
@@ -34,6 +36,10 @@ async function loadTasks() {
     tasks.value = d.tasks || []
   } catch (e) { /* 首页不因任务接口抖动而白屏 */ }
 }
+async function loadTrend() {
+  try { trend.value = await api.rewardStats(30) } catch (e) { trend.value = null }
+}
+
 async function loadAlerts() {
   try {
     const a = await api.alerts()
@@ -42,7 +48,7 @@ async function loadAlerts() {
 }
 
 onMounted(() => {
-  load(); loadTasks(); loadAlerts()
+  load(); loadTasks(); loadAlerts(); loadTrend()
   timer = setInterval(() => { load(); loadTasks(); loadAlerts() }, 15000)
 })
 onUnmounted(() => clearInterval(timer))
@@ -223,6 +229,16 @@ function sitesHint(row) {
     .map(t => t.siteName)
   return Array.from(new Set(names)).join('、')
 }
+
+// 趋势块只在"至少两天有收益"时出现：一天的数据画出来是根孤零零的柱子，没有意义
+const trendDays = computed(() => {
+  const set = new Set()
+  for (const r of (trend.value && trend.value.series) || []) {
+    if ((Number(r.earn) || 0) > 0) set.add(r.day)
+  }
+  return set.size
+})
+const showTrend = computed(() => !!trend.value && trendDays.value >= 2)
 
 // ---------------- 最近执行 ----------------
 const recentRows = computed(() => recent.value.slice(0, 10))
@@ -423,10 +439,19 @@ function siteNamesOf(list) {
         </div>
       </section>
 
-      <!-- 03 需要你看一下的站 -->
+      <!-- 03 收益趋势（后端接口没就绪时整块不出现） -->
+      <section v-if="showTrend" class="sec">
+        <div class="sec-head">
+          <span class="sec-no">03</span><span class="sec-title">收益趋势</span>
+          <span class="sec-sub">按币种切换 · 不跨币种合计</span>
+        </div>
+        <RewardTrend :days="trend.days || 30" :series="trend.series || []" :by-site="trend.bySite || []" />
+      </section>
+
+      <!-- 04 需要你看一下的站 -->
       <section class="sec">
         <div class="sec-head">
-          <span class="sec-no">03</span><span class="sec-title">需要你看一下的 {{ badSites }} 个站</span>
+          <span class="sec-no">04</span><span class="sec-title">需要你看一下的 {{ badSites }} 个站</span>
           <span class="sec-sub">其余失败会自动重试</span>
           <span class="sec-right"><a @click="goTasks(null, 'bad')">全部异常 →</a></span>
         </div>
@@ -445,7 +470,7 @@ function siteNamesOf(list) {
       <!-- 04 最近执行 -->
       <section class="sec">
         <div class="sec-head">
-          <span class="sec-no">04</span><span class="sec-title">最近执行</span>
+          <span class="sec-no">05</span><span class="sec-title">最近执行</span>
           <span class="sec-sub">{{ recentRange }}</span>
           <span class="sec-right"><a @click="goTasks(null, null)">查看全部 {{ recentRows.length }} 条 →</a></span>
         </div>

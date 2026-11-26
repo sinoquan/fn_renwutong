@@ -55,6 +55,8 @@ const keyword = ref('')
 const selectedId = ref(null)      // 当前任务（行内 TAB 与抽屉共用）
 const expandedKey = ref(null)     // 行内展开的账号分组 key
 // 分页：一行一个账号，54 个站滚 7 屏谁也记不住看到第几个，所以按页切
+// 卡片右下角的迷你趋势（近 14 天该站收益）；后端没给 per-site 日数据时整片不显示
+const siteSpark = ref({})
 const pageSize = ref(20)          // 0 = 全部（不分页）
 const page = ref(1)
 const drawerOpen = ref(false)     // 右侧详情抽屉（由「编辑/双击行」触发，不再由点行触发）
@@ -137,6 +139,7 @@ onMounted(async () => {
   load()
   loadSites()
   poll = setInterval(load, 15000)
+  loadSpark()
   window.addEventListener('click', closeMenu)
   window.addEventListener('keydown', onKeydown)
   await api.taskTypes()
@@ -741,6 +744,26 @@ function runOne(t) {
   runTask(t)
 }
 
+async function loadSpark() {
+  try {
+    const d = await api.rewardStats(14)
+    const map = {}
+    for (const s of (d && d.bySite) || []) {
+      if (Array.isArray(s.daily) && s.daily.length >= 2) map[s.siteId] = s.daily.map(x => Number(x.earn) || 0)
+    }
+    siteSpark.value = map
+  } catch (e) { siteSpark.value = {} }
+}
+
+// 28×12 的小折线：把数值归一化到画布内
+function sparkPath(siteId) {
+  const arr = siteSpark.value[siteId]
+  if (!arr || arr.length < 2) return ''
+  const max = Math.max(1, ...arr)
+  const n = arr.length
+  return arr.map((v, i) => `${(i / (n - 1)) * 28},${11 - (v / max) * 9}`).join(' ')
+}
+
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)) }
 
 function hhmmss(sec) {
@@ -1336,6 +1359,10 @@ function onEmptyGo() { emit('go', 'sites') }
               <div class="next">
                 {{ nextRel(g.nextAt) }}
                 <span>{{ nextAbs(g.nextAt) || '未安排' }}</span>
+                <svg v-if="sparkPath(g.siteId)" class="spark" viewBox="0 0 28 12" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline :points="sparkPath(g.siteId)" fill="none" stroke="currentColor"
+                            stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+                </svg>
               </div>
 
               <div class="ops" @click.stop>

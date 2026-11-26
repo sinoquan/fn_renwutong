@@ -99,6 +99,11 @@ func (s *Server) intSetting(key string) int64 {
 // 首装静默落库与用户点「立即更新」两条路径都会经过它，漏不掉。
 func (s *Server) reloadRules() {
 	for _, site := range sites.LoadRuleDir(s.rules.LocalRulesDir(), s.client) {
+		// 重新注册出来的是**新实例**：必须重新贴上执行器与开关，
+		// 否则热更新后 transport: browser / sidecar 的规则会退化报"本机不支持"。
+		if rs, ok := site.(*sites.RuleSite); ok && s.ruleSetup != nil {
+			s.ruleSetup(rs)
+		}
 		s.reg.Register(site)
 	}
 	if rebound, refreshed := s.SyncTaskBindings(); rebound > 0 || refreshed > 0 {

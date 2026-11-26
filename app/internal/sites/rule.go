@@ -133,10 +133,20 @@ type RuleSite struct {
 	// sc 是 sidecar 执行器；nil = 本机不支持 sidecar（或 sidecarEnabled=false）。
 	// 与 br 并存不合并：两条执行器各自独立，互不影响（见 s2-tasks.md 的边界）。
 	sc SidecarRunner
+	// autoFallback 读取「失败后自动降级到浏览器」开关（settings.autoFallbackBrowser）。
+	// nil = 未注入 → 按开启处理（设置项默认就是 true）；显式注入时以返回值决定。
+	// 用函数而不是 bool：设置页改完要立刻生效，不能等重启或重新加载规则。
+	autoFallback func() bool
 }
 
 // SetBrowserRunner 注入浏览器执行器。传 nil 表示"本机不支持浏览器步骤"。
 func (r *RuleSite) SetBrowserRunner(b BrowserRunner) { r.br = b }
+
+// SetAutoFallbackBrowser 注入「失败后自动降级到浏览器」的开关读取函数。
+//
+// 传 nil = 按开启处理（设置项默认 true）。传函数则每次执行时现读，
+// 这样用户在设置页关掉开关后，下一条任务立刻按新值走，不用重启。
+func (r *RuleSite) SetAutoFallbackBrowser(fn func() bool) { r.autoFallback = fn }
 
 // SetSidecarRunner 注入 sidecar 执行器。传 nil 表示"本机不支持 sidecar 步骤"。
 // 形状与 SetBrowserRunner 完全一致 —— 注入方式不要为第二个执行器发明第二种。
@@ -154,8 +164,8 @@ func NewRuleSite(p RulePack, c *netx.Client) *RuleSite {
 // siteURL 返回站点根地址，供 manual 文案里给用户点进去。
 //
 // 两条来源，都不写死：
-//   1. 任一 step 的 URL 派生出 scheme://host/（与 Info() 的算法一致）
-//   2. 没有 step 时（manualOnly 的包通常一条 step 都没有）退回 allowedHosts[0]
+//  1. 任一 step 的 URL 派生出 scheme://host/（与 Info() 的算法一致）
+//  2. 没有 step 时（manualOnly 的包通常一条 step 都没有）退回 allowedHosts[0]
 //
 // 刻意不让 Info() 也改用它：Info() 对没有 steps 的老规则一直返回空 URL，
 // 改成会回落 allowedHosts 属于**无需求的行为变更**（551 条规则的站点卡片会跟着变），
@@ -544,6 +554,22 @@ func (r *RuleSite) RunTask(ctx context.Context, taskKey string, p map[string]str
 	res, resps, err := r.runSteps(ctx, rt.Steps, rt.Check, p, literal)
 	if err != nil {
 		return res, err
+	}
+	// 失败自愈：纯 GET 的 http 规则失败后，自动用浏览器重跑一次（只一次）。
+	// 目的：把「站点改版 / 需要 JS 渲染」这类本来浏览器能跑的任务救回来，
+	// 而不是每天让它变成一条「需要人工处理」。
+	if r.canFallbackToBrowser(rt.Steps, res) {
+		fbRes, fbResps, _ := r.runSteps(ctx, fallbackSteps(rt.Steps), rt.Check, p, literal)
+		if fbRes.Status == model.StatusSuccess || fbRes.Status == model.StatusAlready {
+			fbRes.Message = "已自动降级到浏览器 · " + fbRes.Message
+			fbRes.Detail = appendDetail(fbRes.Detail, "原 http 请求失败："+res.Message)
+			res, resps = fbRes, fbResps
+		} else {
+			// 浏览器也没成：保留**原始**失败（站点自身报错对排查更有用），
+			// 但注明"降级已试过"，避免用户以为程序没试就放弃了。
+			res.Detail = appendDetail(res.Detail,
+				"已尝试自动降级到浏览器，仍未成功："+fbRes.Message)
+		}
 	}
 	// 只在成功/已完成时抽取结果：失败页里的"0 积分"会污染趋势。
 	if res.Status == model.StatusSuccess || res.Status == model.StatusAlready {

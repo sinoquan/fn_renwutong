@@ -974,3 +974,36 @@ func (s *Store) VacuumInto(path string) error {
 	_, err := s.db.Exec(`VACUUM INTO ?`, path)
 	return err
 }
+
+// RewardRun 是收益趋势的原始行：只挑真正抽到奖励的成功执行。
+type RewardRun struct {
+	TaskID    int64
+	SiteID    string
+	Reward    string
+	StartedAt int64
+}
+
+// RewardRunsSince 返回 since 之后所有「成功且有奖励」的执行。
+// 只取这几列（不查 detail），30 天也就几千行，聚合放上层做（那里能拿到站点名）。
+func (s *Store) RewardRunsSince(since int64) ([]RewardRun, error) {
+	// 排除登录类任务：它们的 reward 是「账号余额」（cyanbug 四千多万），
+	// 不是当日收益。tasks.task_kind 是落地在库里的任务类型，可以精确区分。
+	rows, err := s.db.Query(`SELECT r.task_id, r.site_id, r.reward, r.started_at FROM runs r
+		JOIN tasks t ON t.id = r.task_id
+		WHERE r.status IN ('success','already') AND r.reward <> ''
+		  AND r.started_at >= ? AND COALESCE(t.task_kind, '') <> 'login'
+		ORDER BY r.started_at`, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]RewardRun, 0, 1024)
+	for rows.Next() {
+		var r RewardRun
+		if err := rows.Scan(&r.TaskID, &r.SiteID, &r.Reward, &r.StartedAt); err != nil {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

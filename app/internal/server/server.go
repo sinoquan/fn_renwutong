@@ -63,7 +63,17 @@ type Server struct {
 	rulesMu sync.Mutex
 	// 程序自升级是一个长任务（下载可能几分钟），状态放这里供前端轮询。
 	updState updateState
+	// ruleSetup 由 cmd 层注入：给每个（重新）注册的规则站点贴上浏览器/sidecar
+	// 执行器与失败自愈开关。
+	//
+	// 为什么需要它：reloadRules 会**重建** RuleSite 实例，若不重新注入，
+	// 热更新之后 browser/sidecar 步骤会退化成"本机不支持"（历史缺陷），
+	// 失败自愈的开关也会失效。放在这里让"注册"和"配好"始终成对发生。
+	ruleSetup func(*sites.RuleSite)
 }
+
+// SetRuleSetup 注入规则站点配置函数（执行器 + 开关）。cmd 层在启动时调用一次。
+func (s *Server) SetRuleSetup(fn func(*sites.RuleSite)) { s.ruleSetup = fn }
 
 func New(st *store.Store, reg *sites.Registry, sch *scheduler.Scheduler, key *crypto.Keyring,
 	upd *updater.Updater, client *netx.Client, dataDir, distDir, version string,
@@ -162,6 +172,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/cc/", ccGate)
 	mux.Handle("/cc", ccGate)
 
+	mux.HandleFunc("/api/stats/rewards", s.handleStatsRewards)
 	mux.HandleFunc("/", s.handleStatic)
 	return mux
 }
@@ -1280,9 +1291,12 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		"cookiecloudHeader":    s.st.GetSetting("cookiecloudHeader", ""),
 		"logRetention":         s.st.GetSetting("logRetention", "30"),
 		"browserEnabled":       s.st.GetSetting("browserEnabled", "false") == "true",
-		"sidecarEnabled":       s.st.GetSetting("sidecarEnabled", "false") == "true",
-		"version":              s.version,
-		"updateSource":         s.st.GetSetting("updateSource", ""),
+		// 失败后自动降级到浏览器重试一次（默认开）。纯 GET 的 http 规则失败后
+		// 用浏览器再跑一遍，把"站点改版/需要 JS 渲染"这类任务救回来。
+		"autoFallbackBrowser": s.st.GetSetting("autoFallbackBrowser", "true") != "false",
+		"sidecarEnabled":      s.st.GetSetting("sidecarEnabled", "false") == "true",
+		"version":             s.version,
+		"updateSource":        s.st.GetSetting("updateSource", ""),
 	})
 }
 

@@ -2368,3 +2368,10 @@ body {
   text-decoration-thickness: 1px; text-underline-offset: 2px;
   text-decoration-color: rgba(28, 28, 31, .35);
 }
+
+/* 卡片「下次执行」旁边的迷你收益趋势（28×12，只有该站有数据时才渲染） */
+.tasks-page .spark {
+  width: 28px; height: 12px;
+  display: inline-block; vertical-align: -1px; margin-left: 6px;
+  color: var(--brand); opacity: .7; flex: 0 0 auto;
+}

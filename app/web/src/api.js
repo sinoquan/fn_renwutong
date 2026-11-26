@@ -25,6 +25,8 @@ async function req(method, path, body) {
 
 export const api = {
   overview: () => req('GET', '/api/overview'),
+  // 收益趋势（近 N 天，按天 × 币种 + 按站累计）
+  rewardStats: (days = 30) => req('GET', `/api/stats/rewards?days=${days}`),
   sites: () => req('GET', '/api/sites'),
   site: (id) => req('GET', `/api/sites/${id}`),
   tasks: () => req('GET', '/api/tasks'),

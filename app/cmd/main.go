@@ -33,7 +33,7 @@ import (
 
 // version 是运行时版本号的唯一真源：接口、日志、前端侧栏/设置/关于全部读它。
 // build/fpk/manifest 是 fnOS 打包元数据，进程读不到，只能人工同步（全仓只有这两处）。
-const version = "2.0.160"
+const version = "2.0.168"
 
 // updateMetaURL 是程序自更新的元数据地址（与规则库同一个仓库，各自一份）。
 // 二进制本身放 GitHub Release，仓库里只放这个几十字节的 json，避免每次发版把 git 撑大。
@@ -333,10 +333,20 @@ func main() {
 		Root:     sidecarRoot,
 		Logf:     func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	})}
+	// 规则站点的公共配置：执行器 + 失败自愈开关。
+	// 抽成一个函数是为了让"注册"和"配好"始终成对发生 ——
+	// 热更新（reloadRules）会重建 RuleSite 实例，必须用同一个函数重新贴一遍。
+	setupRuleSite := func(rs *sites.RuleSite) {
+		rs.SetBrowserRunner(browserRunner)
+		rs.SetSidecarRunner(sidecarRunner)
+		// 失败自愈开关：每次执行现读设置，设置页改完立刻生效。
+		rs.SetAutoFallbackBrowser(func() bool {
+			return st.GetSetting("autoFallbackBrowser", "true") != "false"
+		})
+	}
 	for _, s := range reg.All() {
 		if rs, ok := s.(*sites.RuleSite); ok {
-			rs.SetBrowserRunner(browserRunner)
-			rs.SetSidecarRunner(sidecarRunner)
+			setupRuleSite(rs)
 		}
 	}
 
@@ -397,6 +407,9 @@ func main() {
 		}
 	}
 	srv := server.New(st, reg, sch, key, upd, client, *dataDir, *dist, version, rulesSvc)
+	// 热更新会重建 RuleSite：把同一个配置函数交给 server，
+	// 让 reloadRules 注册新实例时也贴上执行器与失败自愈开关。
+	srv.SetRuleSetup(setupRuleSite)
 	// sidecar 能力块：只做便宜检查（设置开关 + node/清单存在），不真起进程
 	srv.SetSidecarCaps(func(ctx context.Context) (bool, string) {
 		return sidecarRunner.Available(ctx)
