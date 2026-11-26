@@ -13,8 +13,6 @@ function pad(n) { return String(n).padStart(2, '0') }
 function ymd(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
 
 const activeUnit = ref('')
-// 币种列表变化时（首次加载 / 数据刷新）保证选中的仍然有效
-const unitsReady = watch(units, (u) => { if (!u.includes(activeUnit.value)) activeUnit.value = u[0] || '' }, { immediate: true })
 
 // 横轴只画"真的有数据的这段区间"：应用是新装的，前面 27 天全是 0，
 // 按固定 30 天画会变成一条 0 值横线，看着像图坏了。
@@ -39,6 +37,10 @@ const rangeText = computed(() => {
 })
 
 // 币种及其总量（多的排前面）
+// 默认选中优先级：PT 用户最关心魔力，不该因为论坛积分总量大就先显示积分
+const UNIT_PRIORITY = ['魔力', '憨豆', '积分', '论坛币', '九零币', '金币', '鸿鹄币', '经验']
+function prio(u) { const i = UNIT_PRIORITY.indexOf(u); return i < 0 ? 99 : i }
+
 const units = computed(() => {
   const total = new Map()
   const days = new Map()
@@ -52,9 +54,12 @@ const units = computed(() => {
   // 只有 1 天数据的币种不放进 tab：点过去只有一根柱子，跟"图坏了"没区别
   return Array.from(total.entries())
     .filter(([u]) => (days.get(u) || new Set()).size >= 2)
-    .sort((a, b) => b[1] - a[1])
+    .sort((a, b) => (prio(a[0]) - prio(b[0])) || (b[1] - a[1]))
     .map(([u]) => u)
 })
+
+// 币种列表变化时（首次加载 / 数据刷新）保证选中的仍然有效
+watch(units, (u) => { if (!u.includes(activeUnit.value)) activeUnit.value = u[0] || '' }, { immediate: true })
 
 // 当天该币种的收益
 const dayMap = computed(() => {
@@ -121,11 +126,11 @@ const bars = computed(() => {
 <template>
   <div v-if="hasData" class="trend">
     <div class="tr-head">
-      <div class="tr-range" v-if="rangeText">{{ rangeText }}</div>
       <div class="tr-units">
         <button v-for="u in units" :key="u" class="tr-unit" :class="{ on: u === activeUnit }"
                 :style="{ '--c': colorOf(u) }" @click="activeUnit = u">{{ u }}</button>
       </div>
+      <div class="tr-range" v-if="rangeText">{{ rangeText }}</div>
     </div>
 
     <div class="tr-chart" @mouseleave="hover = -1">
@@ -154,7 +159,7 @@ const bars = computed(() => {
       <span v-if="best.val">最高 {{ best.day.slice(5) }}（{{ fmtNum(best.val) }}）</span>
     </div>
     <div v-if="topSites.length" class="tr-sites">
-      贡献最多：<template v-for="(s, i) in topSites" :key="s.siteId"><span v-if="i"> · </span>{{ s.name }} <b>{{ fmtNum(s.total) }}</b></template>
+      贡献最多（{{ activeUnit }}）：<template v-for="(s, i) in topSites" :key="s.siteId"><span v-if="i"> · </span>{{ s.name }} <b>{{ fmtNum(s.total) }}</b></template>
     </div>
   </div>
 </template>

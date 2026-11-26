@@ -213,8 +213,43 @@ const rewardAll = computed(() => {
 })
 // 只有余额、今天没进账的类目（DICMusic 只有 3,287 积分余额）不该混在「今天赚了什么」里——
 // 它会显示成「积分 — 0 个站」，读起来像出错。这类单独收到底部一行灰字。
-const rewardRows = computed(() => rewardAll.value.filter(r => r.earn > 0))
-const balanceOnlyRows = computed(() => rewardAll.value.filter(r => r.earn <= 0 && r.balance > 0))
+// 各币种的"账号余额"：仍然来自 tasks[].lastReward 里 login 任务，是另一个语义，不走后端过滤
+const balanceByUnit = computed(() => {
+  const m = {}
+  for (const r of rewardAll.value) if (r.balance > 0) m[r.unit] = (m[r.unit] || 0) + r.balance
+  return m
+})
+
+// 02「今天赚了什么」改成和 03 同源：/api/stats/rewards 里 day 最大的那天。
+// 两边原来各算各的（前端聚合 tasks vs 后端统计），同一个"魔力"能差 5 倍。
+const todayRows = computed(() => {
+  const series = (trend.value && trend.value.series) || []
+  if (!series.length) return []
+  const today = series.reduce((m, p) => (p.day > m ? p.day : m), '')
+  const map = new Map()
+  for (const p of series) {
+    if (p.day !== today) continue
+    const earn = Number(p.earn) || 0
+    if (earn <= 0) continue
+    const row = map.get(p.unit) || { unit: p.unit, earn: 0, sites: 0 }
+    row.earn += earn
+    row.sites = Math.max(row.sites, Number(p.sites) || 0)
+    map.set(p.unit, row)
+  }
+  return Array.from(map.values())
+    .sort((a, b) => b.earn - a.earn)
+    .map(r => ({ ...r, balance: balanceByUnit.value[r.unit] || 0 }))
+})
+
+const rewardRows = computed(() => todayRows.value)
+// 「今日无新增」只能列今天真没进账的币种。
+// rewardAll 是前端按 lastReward 聚合的旧口径，它的 earn 和 todayRows（后端口径）不一定一致，
+// 所以在这里显式排除「今天已经有收益」的币种，避免同时出现
+// 「积分 +5,146」和「今日无新增：积分余额 3,287」这种自相矛盾。
+const balanceOnlyRows = computed(() => {
+  const earnedToday = new Set(rewardRows.value.map(r => r.unit))
+  return rewardAll.value.filter(r => r.balance > 0 && !earnedToday.has(r.unit) && r.earn <= 0)
+})
 const rewardKinds = computed(() => rewardRows.value.length)
 
 function fmtNum(n) {
@@ -430,7 +465,7 @@ function siteNamesOf(list) {
             <span class="val" :class="r.unit === '魔力' ? 'green' : (r.unit === '憨豆' ? 'amber' : '')">
               {{ r.earn ? '+' + fmtNum(r.earn) : '—' }}
             </span>
-            <span class="note" :title="sitesHint(r)">{{ r.sites.size }} 个站</span>
+            <span class="note" :title="sitesHint(r)">{{ r.sites }} 个站</span>
             <div v-if="r.balance" class="bal">余额合计 {{ fmtNum(r.balance) }}</div>
           </div>
         </div>
