@@ -10,11 +10,17 @@ import (
 )
 
 // 各站对「魔力」的叫法不同；裸数字按站点补单位，和前端 Tasks.vue 的映射保持一致。
+// 每一条都核对过站点页面原文（2026-11-30 全量审计）：agsvpt 页面写「冰晶 [ 使用 ]:」、
+// ptlgs 写「工分 [ 使用 ]:」、springsunday 写「[ 茉莉: 815.7K ]」；其余裸数字站点
+// 的页面都是「魔力值 …[签到已得N]」，落到默认的魔力。
 var rewardMagicNames = map[string]string{
-	"audiences": "爆米花",
-	"dicmusic":  "积分",
-	"hhanclub":  "憨豆",
-	"qd-90wd":   "九零币",
+	"audiences":    "爆米花",
+	"dicmusic":     "积分",
+	"hhanclub":     "憨豆",
+	"qd-90wd":      "九零币",
+	"agsvpt":       "冰晶",
+	"ptlgs":        "工分",
+	"springsunday": "茉莉",
 }
 
 // 文案末尾的数字（允许千分位和小数）："九零币 21" / "魔力值 1,090,966.2" / "70"
@@ -26,6 +32,7 @@ const balanceLikeThreshold = 100_000
 var knownRewardUnits = map[string]bool{
 	"魔力": true, "憨豆": true, "积分": true, "爆米花": true,
 	"金币": true, "论坛币": true, "九零币": true, "鸿鹄币": true, "经验": true,
+	"冰晶": true, "工分": true, "茉莉": true,
 }
 
 var rewardAmountRe = regexp.MustCompile(`([0-9][0-9,]*(?:\.[0-9]+)?)\s*$`)

@@ -272,7 +272,9 @@ const latestIsOk = computed(() => {
 // 各站对「魔力」的叫法不一样：观众是爆米花、DICMusic 是积分，其余大多就叫魔力。
 // 后端返回的奖励有的自带单位（"700 个魔力" "金币 20"），有的只有数字（"3,294,073.6"），
 // 纯数字的在这里补上该站点的叫法，避免列表里全是没头没尾的数字。
-const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币', hhanclub: '憨豆' }
+// 2026-11-30 全量审计过每个站点的页面原文：agsvpt 叫冰晶、ptlgs 叫工分、
+// springsunday 叫茉莉；其余裸数字站点的页面都是「魔力值」——默认魔力是对的。
+const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币', hhanclub: '憨豆', agsvpt: '冰晶', ptlgs: '工分', springsunday: '茉莉' }
 function rewardText(t) {
   const raw = String((t && t.lastReward) || '').trim()
   if (!raw) return ''

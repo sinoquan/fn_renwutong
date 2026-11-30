@@ -9,8 +9,8 @@ description: '任务地址：https://www.haidan.cc/signin.php
 
   '
 risk: high
-version: 1.2.2
-updatedAt: '2026-11-25'
+version: 1.2.3
+updatedAt: '2026-11-30'
 allowedHosts:
 - www.haidan.cc
 fields:
@@ -83,4 +83,4 @@ tasks:
     - 我的账户
     - 我的资料
     reward:
-    - (?:魔力值|魔力)[^0-9]{0,12}([0-9,]+(?:\.[0-9]+)?)
+    - (?:魔力值|魔力)\s*(?:\[[^\]]*\]\s*)?使用?\s*[:：]\s*([0-9,]+(?:\.[0-9]+)?)
