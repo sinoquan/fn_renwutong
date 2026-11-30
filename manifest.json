@@ -1,6 +1,6 @@
 {
- "version": "2026-11-30",
- "updatedAt": "2026-11-30T11:54:46Z",
+ "version": "2026-12-01",
+ "updatedAt": "2026-11-30T16:50:16Z",
  "rules": [
   {
    "id": "0dayfiles",
@@ -2048,10 +2048,10 @@
   },
   {
    "id": "qd-invites-fun",
-   "name": "invites.fun_每日任务",
-   "version": "1.0.0",
+   "name": "invites.fun",
+   "version": "1.1.0",
    "file": "rules/qd-invites-fun.yaml",
-   "sha256": "47d91cb2bba7d1f57af1541ff5cac8e1cde75a85e0bcc2be175fb58955682006"
+   "sha256": "b2d2ba40eb14e4781f23af09dcde0b59ac39d9fec6f0be4fc342e44b390039da"
   },
   {
    "id": "qd-ios",
