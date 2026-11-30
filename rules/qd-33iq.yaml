@@ -2,51 +2,64 @@ id: qd-33iq
 name: 33iQ
 category: tool
 icon: community
-summary: 每日任务
+summary: 每日签到
 description: |
-  任务地址：https://www.33iq.com/index/login
-  作用：调用该站点自己的任务接口完成每日任务。
+  站点：33IQ（www.33iq.com）。签到接口 POST /index/signin，返回 ASCII JSON，
+  判据按响应原文写，不用中文关键词。
+
+  接口（2026-12-01 用真实登录态 + 失效 Cookie 逐一实测）：
+  1) POST /index/signin  带整串 Cookie + XHR 头执行签到，无 body。
+     首次成功  {"signDays":"1","status":"success","weekNum":"1","score":"30"}
+     今日已签  {"signDays":"1","status":"signed"}
+     未登录    {"status":"guest"}
+     未登录态实测：把 PHPSESSID 换成随机失效值、以及不带 Cookie，
+     两次都返回 HTTP 200 + {"status":"guest"}，可与 success/signed 明确区分。
+     三态都是含冒号的 JSON 字面量，必须加 contains: 前缀
+     （引擎 matchAny 按第一个冒号切 kind:val，裸写会被当未知 kind 静默丢弃）。
+  2) GET /myprofile.html 实测被 WAF 返回 503，不能拿它当登录态检查；
+     首页 / 与 /member/task 是 200，但本规则判定只依赖签到接口的 status 字段。
+
+  Cookie：浏览器登录 www.33iq.com 后复制整串（含 PHPSESSID 等）。
+
+  奖励：页面有明确的「本次获得」原文——index.js 签到成功回调
+  commonAlert("9902", data.weekNum, data.score)，common.js 的 case "9902"
+  模板「签到成功！…获得 <span class='score'>+N</span> 学识奖励！」，
+  N 取自 data.score。故 POST /index/signin 成功响应里的 score
+  就是「本次获得」数值，单位是「学识」。
+  用 reward 正则 '"score":"([0-9]+)"' 精确抠出 group1（数字），交给前后端的
+  qd-33iq→学识 单位映射补单位。
+  注意 /member/task 任务页的「+666 学识」是「本月累计签到奖励」，
+  是累计值、非本日收益；本规则不访问该页、绝不去提它。
+  已签响应 {"signDays":"1","status":"signed"} 里没有 score 字段，
+  上述正则不命中，already 状态不会误提取出收益（已用真实响应复测确认）。
 risk: none
-version: 1.0.0
-updatedAt: 2026-11-20
-allowedHosts: [www.33iq.com]
+version: 1.1.0
+updatedAt: '2026-12-01'
+allowedHosts:
+- www.33iq.com
 fields:
-  - key: cookie
-    label: Cookie
-    type: password
-    required: true
+- key: cookie
+  label: Cookie
+  type: password
+  required: true
+  help: 浏览器登录 www.33iq.com 后复制整串 Cookie（含 PHPSESSID）
 steps:
-  - name: 任务
-    method: POST
-    url: "https://www.33iq.com/index/login"
-    headers:
-      Accept: "application/json, text/javascript, */*; q=0.01"
-      DNT: "1"
-      X-Requested-With: "XMLHttpRequest"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/86.0.4240.198 Safari/537.36"
-      Content-Type: "application/x-www-form-urlencoded; charset=UTF-8"
-      Origin: "https://www.33iq.com"
-      Sec-Fetch-Site: "same-origin"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Dest: "empty"
-      Referer: "https://www.33iq.com/myprofile.html"
-      Accept-Language: "zh-CN,zh;q=0.9"
-  - name: 任务
-    method: POST
-    url: "https://www.33iq.com/index/signin"
-    headers:
-      Accept: "application/json, text/javascript, */*; q=0.01"
-      DNT: "1"
-      X-Requested-With: "XMLHttpRequest"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/86.0.4240.198 Safari/537.36"
-      Content-Type: "application/x-www-form-urlencoded; charset=UTF-8"
-      Origin: "https://www.33iq.com"
-      Sec-Fetch-Site: "same-origin"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Dest: "empty"
-      Referer: "https://www.33iq.com/"
-      Accept-Language: "zh-CN,zh;q=0.9"
+- name: 签到
+  method: POST
+  url: https://www.33iq.com/index/signin
+  headers:
+    accept: application/json, text/javascript, */*; q=0.01
+    content-type: application/x-www-form-urlencoded; charset=UTF-8
+    cookie: '{{cookie}}'
+    origin: https://www.33iq.com
+    referer: https://www.33iq.com/
+    x-requested-with: XMLHttpRequest
 check:
-  notLogin: [请登录, 登录后方可]
-  already: [已签到, 已经签到, 今日已签到]
-  success: [签到成功, 签到获得, 获得魔力, 获得积分]
+  notLogin:
+  - 'contains:"status":"guest"'
+  already:
+  - 'contains:"status":"signed"'
+  success:
+  - 'contains:"status":"success"'
+  reward:
+  - '"score":"([0-9]+)"'

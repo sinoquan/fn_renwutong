@@ -1,6 +1,6 @@
 {
  "version": "2026-12-01",
- "updatedAt": "2026-11-30T18:53:48Z",
+ "updatedAt": "2026-11-30T20:10:17Z",
  "rules": [
   {
    "id": "0dayfiles",
@@ -1678,9 +1678,9 @@
   {
    "id": "qd-33iq",
    "name": "33iQ",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "file": "rules/qd-33iq.yaml",
-   "sha256": "334a8afb9e0f957547af5e3bbef0ed11e40af62f352b4ea6348fe522100db8b5"
+   "sha256": "e608a329732b166a08eb6b8105a43c7bb4331e28b92bebdf259176967c4d6f85"
   },
   {
    "id": "qd-360",
@@ -1797,9 +1797,9 @@
   {
    "id": "qd-ai",
    "name": "边界AI",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "file": "rules/qd-ai.yaml",
-   "sha256": "da7370bc37ef9fc557692284928f4f6997f72d868e6624b02c0f9ffe98d982ef"
+   "sha256": "94e3d401e9a80690d5132ef31508324e9158f0a720c97e8369e7aaf8a6c95525"
   },
   {
    "id": "qd-ai-8-0-pro",
@@ -2098,9 +2098,9 @@
   {
    "id": "qd-link-ai",
    "name": "Link.AI_智能对话",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "file": "rules/qd-link-ai.yaml",
-   "sha256": "01dca66886d9f4f850f7927d389eaa34f66936910e3840239995adb7c6cba6eb"
+   "sha256": "3356d77548b8d70773b966a2dd514c68ffa59569445da5f1e827efd6303d89ec"
   },
   {
    "id": "qd-littleskin",
@@ -2126,9 +2126,9 @@
   {
    "id": "qd-mc",
    "name": "MC百科账号版",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "file": "rules/qd-mc.yaml",
-   "sha256": "fdc1dcbadbe5eb9ae3677774ccec95983737d5eed823703da1f72e1b5ce1593a"
+   "sha256": "e3e082550720a6a9a8e8dd0624f0c2d01e95c28cdcbc8ae96720e127629b40bc"
   },
   {
    "id": "qd-me-frp",
@@ -2700,9 +2700,9 @@
   {
    "id": "qd-tpl-56295",
    "name": "酷家乐",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "file": "rules/qd-tpl-56295.yaml",
-   "sha256": "0c4d3b63870990520235b502eaebc76a61d0c839005a2621a0f39fb5f3265dc5"
+   "sha256": "78c6390d93bc58b7d848e2f99791d91742a61a2b69e54c75667fb172af337b5e"
   },
   {
    "id": "qd-tpl-57133",
@@ -3015,9 +3015,9 @@
   {
    "id": "qd-tpl-89910",
    "name": "冲上云霄",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "file": "rules/qd-tpl-89910.yaml",
-   "sha256": "efd44e49fb01ca6069d725529aea1bb372169ecafc033be96973daeed433104a"
+   "sha256": "a649878ec0b811023a43c7e601e6eb16398cd3d89eebfcc9383cc96b5c504128"
   },
   {
    "id": "qd-tpl-90149",
