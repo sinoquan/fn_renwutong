@@ -12,7 +12,13 @@ tmp-*/
 *.bak-*
 # renwutong.db 里是加密后的 Cookie，keyring 是解密密钥；
 # 一旦提交并推到任何远端，等于把用户凭据公开。
-app/data/
+# app/data/ 整体排除；但 site-meta.json 是内置站点画像 seed（构建时由
+# scripts/deploy_nas.py:65 / scripts/build_fpk.py:74 拷进包内 seed/），
+# 只有 base/category/desc/host/icon/title 六个公开字段、不含任何凭据，
+# 需随源码入库，否则干净 clone 构建出的包会缺「机场」分类。
+# 注意：父目录整体排除时无法用 ! 重新放行子文件，故改为排除目录下内容。
+app/data/*
+!app/data/site-meta.json
 tmp-g8/
 *.db
 *.db-wal
