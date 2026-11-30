@@ -2,15 +2,30 @@ id: qd-tpl-51066
 name: 不移之火
 category: game
 icon: community
-summary: 每日任务
-description: '任务地址：https://www.byzhihuo.com/
+summary: 每日签到（需人机验证）
+description: |
+  任务地址：https://www.byzhihuo.com/plugin.php?id=k_misign:sign
+  站点：Discuz! X + k_misign 每日签到插件。奖励规则页原文
+  「基础奖励: 1~2 枚金币」——本站给的是「金币」，不是积分。
 
-  作用：调用该站点自己的任务接口完成每日任务。
+  流程 2026-11-30 实测：
+  1) GET plugin.php?id=k_misign:sign 打开签到页，capture formhash（8位hex）
+  2) GET plugin.php?id=k_misign:sign&operation=qiandao&formhash=<...>
+     &format=empty&inajax=1 提交签到
 
-  '
+  ⚠ 该站 2026-11 起在签到页引入腾讯防水墙 TCaptcha（appid 2082678103）：
+  页面 JS 要求先拿 ticket + randstr 才提交；服务端是真校验，实测
+  无 ticket → 「请完成验证码验证」，假 ticket → 「decrypt fail」。
+  纯 HTTP 请求无法完成签到，因此本规则把该响应判为「需要人工处理」，
+  不再误报「站点可能已改版」让用户反复换 Cookie。
+  若将来站点取消验证码或应用接入浏览器自动化，success / already /
+  reward 判据已备好，无需改结构即可生效。
+
+  未登录特征：签到页出现 title="登录"（有效登录态无此串）。
+  单位：金币（枚）；前端与后端单位映射均按站点原文对齐。
 risk: none
-version: 1.1.1
-updatedAt: '2026-11-26'
+version: 1.2.0
+updatedAt: '2026-11-30'
 allowedHosts:
 - www.byzhihuo.com
 fields:
@@ -18,40 +33,40 @@ fields:
   label: Cookie
   type: password
   required: true
-steps:
-- name: 任务
-  method: GET
-  url: https://www.byzhihuo.com/
-  headers:
-    Content-Type: application/x-www-form-urlencoded
-    Referer: https://www.byzhihuo.com/plugin.php?id=dsu_paulsign:sign
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
-    Cookie: '{{cookie}}'
-  capture:
-    formhash: (?:name="formhash"\s+value="|formhash=)([0-9a-f]{8,10})
-- name: 任务
-  method: GET
-  url: https://www.byzhihuo.com/plugin.php?id=k_misign%3Asign&operation=qiandao&formhash={{formhash|urlencode}}&format=empty&inajax=1&ajaxtarget=
-  headers:
-    Content-Type: application/x-www-form-urlencoded
-    Referer: https://www.byzhihuo.com/plugin.php?id=dsu_paulsign:sign
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
-    Cookie: '{{cookie}}'
-- name: 任务
-  method: GET
-  url: https://www.byzhihuo.com/home.php?mod=spacecp&ac=credit&showcredit=1
-  headers:
-    Content-Type: application/x-www-form-urlencoded
-    Referer: https://www.byzhihuo.com/plugin.php?id=dsu_paulsign:sign
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
-    Cookie: '{{cookie}}'
-check:
-  notLogin:
-  - 请登录
-  - 登录后方可
-  already:
-  - 已签到
-  - 已经签到
-  - 今日已签到
-  success:
-  - regex:恭喜你签到成功|您今日已经签到
+defaultTask: checkin
+tasks:
+- key: checkin
+  name: 每日签到
+  type: checkin
+  description: 打开签到页取 formhash 后提交签到；本站需腾讯防水墙人机验证
+  steps:
+  - name: 签到页
+    method: GET
+    url: https://www.byzhihuo.com/plugin.php?id=k_misign:sign
+    headers:
+      cookie: '{{cookie}}'
+      referer: https://www.byzhihuo.com/
+    capture:
+      formhash: '(?:name="formhash"\s+value="|formhash=)([0-9a-f]{8,10})'
+  - name: 提交签到
+    method: GET
+    url: "https://www.byzhihuo.com/plugin.php?id=k_misign%3Asign&operation=qiandao&formhash={{formhash|urlencode}}&format=empty&inajax=1"
+    headers:
+      cookie: '{{cookie}}'
+      referer: https://www.byzhihuo.com/plugin.php?id=k_misign:sign
+      x-requested-with: XMLHttpRequest
+  check:
+    notLogin:
+    - 'title="登录"'
+    manual:
+    - 请完成验证码验证
+    - decrypt fail
+    already:
+    - 今日已签到
+    - 今天已经签到
+    - 您今日已经签到
+    success:
+    - 签到成功
+    - 恭喜你签到成功
+    reward:
+    - ([0-9,]+)\s*枚金币

@@ -1,6 +1,6 @@
 {
  "version": "2026-11-30",
- "updatedAt": "2026-11-30T08:42:49Z",
+ "updatedAt": "2026-11-30T11:54:46Z",
  "rules": [
   {
    "id": "0dayfiles",
@@ -2651,9 +2651,9 @@
   {
    "id": "qd-tpl-51066",
    "name": "不移之火",
-   "version": "1.1.1",
+   "version": "1.2.0",
    "file": "rules/qd-tpl-51066.yaml",
-   "sha256": "bdcdf00693e833b2807a3ee46d8d648d5dfc2ca132515511c1a4cb79467e5ffd"
+   "sha256": "49e5edf73693cd696b309180740ae65956116b5d9a8637b29237bc2a545cf8f3"
   },
   {
    "id": "qd-tpl-51450",
