@@ -271,7 +271,9 @@ def push(out_dir, version):
     push_url = os.environ.get("RENWUTONG_RULES_PUSH_URL", "").strip()
     cmds = [
         ["git", "add", "-A"],
-        ["git", "commit", "-m", f"rules: {version}"],
+        # 规则库是独立仓库，可能没有全局 user 配置，就地兜底
+        ["git", "-c", "user.name=renwutong-dev", "-c", "user.email=dev@renwutong.local",
+         "commit", "-m", f"rules: {version}"],
         ["git", "push"] + ([push_url] if push_url else []),
     ]
     print("")
