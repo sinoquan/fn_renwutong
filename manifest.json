@@ -1,6 +1,6 @@
 {
  "version": "2026-12-01",
- "updatedAt": "2026-11-30T16:50:16Z",
+ "updatedAt": "2026-11-30T18:53:48Z",
  "rules": [
   {
    "id": "0dayfiles",
@@ -1887,10 +1887,10 @@
   },
   {
    "id": "qd-cookie",
-   "name": "贴吧一键任务cookie",
-   "version": "1.1.0",
+   "name": "百度贴吧",
+   "version": "1.2.0",
    "file": "rules/qd-cookie.yaml",
-   "sha256": "099a96bb54e9bb7067b719af4581acd00fffd1f029dc9b037bb640c21d93c095"
+   "sha256": "0988d5cf85d86ff83f0a2334dc248ba1ceba33123e4a549f4685c02c4b8673f2"
   },
   {
    "id": "qd-de",
