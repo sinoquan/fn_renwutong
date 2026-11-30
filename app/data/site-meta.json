@@ -1,0 +1,2937 @@
+{
+ "audiences": {
+  "host": "audiences.me",
+  "title": "",
+  "desc": "",
+  "category": "pt",
+  "icon": ""
+ },
+ "freefarm": {
+  "host": "pt.0ff.cc",
+  "title": "Farmm :: 登录 农场|Farmm-我们不是资源的创造者，只是优质资源的桥梁与守护者。 - Powered by NexusPHP",
+  "desc": "",
+  "category": "pt",
+  "icon": "favicon.ico",
+  "base": "https://pt.0ff.cc/"
+ },
+ "haidan": {
+  "host": "www.haidan.cc",
+  "title": "HAIDAN :: 登录 海胆之家 - Powered by NexusPHP",
+  "desc": "haidan",
+  "category": "pt",
+  "icon": "public/pic/favicon.ico",
+  "base": "https://www.haidan.cc/"
+ },
+ "hdhome": {
+  "host": "hdhome.org",
+  "title": "HDHome :: 登录 高清家园 - Powered by NexusPHP",
+  "desc": "",
+  "category": "pt",
+  "icon": "favicon.ico",
+  "base": "https://hdhome.org/"
+ },
+ "hdtime": {
+  "host": "hdtime.org",
+  "title": "HDTIME :: 登录 高清时间 | pt｜下载｜10bit |HDTimePT - Powered by NexusPHP",
+  "desc": "",
+  "category": "pt",
+  "icon": "favicon.ico",
+  "base": "https://hdtime.org/"
+ },
+ "ourbits": {
+  "host": "ourbits.club",
+  "title": "",
+  "desc": "",
+  "category": "pt",
+  "icon": ""
+ },
+ "pthome": {
+  "host": "pthome.net",
+  "title": "",
+  "desc": "",
+  "category": "pt",
+  "icon": ""
+ },
+ "pttime": {
+  "host": "www.pttime.org",
+  "title": "PTT :: 登录 - 分享你所爱，他所求，得我所愿！",
+  "desc": "分享你所爱，他所求，得我所愿！",
+  "category": "pt",
+  "icon": "https://www.pttime.org/favicon.ico",
+  "base": "https://www.pttime.org/"
+ },
+ "qd-hdatmos-club": {
+  "host": "hdatmos.club",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-kamept-com": {
+  "host": "kamept.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-nicept-net": {
+  "host": "nicept.net",
+  "title": "NicePT :: 登錄 - Powered by NexusPHP",
+  "desc": "",
+  "category": "pt",
+  "icon": "favicon.ico",
+  "base": "https://nicept.net/"
+ },
+ "soulvoice": {
+  "host": "pt.soulvoice.club",
+  "title": "聆音Club :: 登录 - Powered by NexusPHP",
+  "desc": "",
+  "category": "forum",
+  "icon": "favicon.ico",
+  "base": "https://pt.soulvoice.club/"
+ },
+ "qd-www-52pojie-cn": {
+  "host": "www.52pojie.cn",
+  "title": "吾爱破解 - 52pojie.cn",
+  "desc": "吾爱破解论坛深耕软件逆向工程与反病毒技术领域，汇聚众多技术爱好者的智慧与经验，共同探索与分享前沿安全技术和防护策略，构建业内最具影响力的技术交流平台。",
+  "category": "forum",
+  "icon": "https://www.52pojie.cn/favicon.svg",
+  "base": "https://www.52pojie.cn/"
+ },
+ "totheglory": {
+  "host": "totheglory.im",
+  "title": "TTG :: 用户登录",
+  "desc": "totheglory,套套哥,听听歌",
+  "category": "pt",
+  "icon": "https://totheglory.im/favicon.ico",
+  "base": "https://totheglory.im/"
+ },
+ "qd-123": {
+  "host": "pan1.me",
+  "title": "123分享社区",
+  "desc": "123分享是一个非官方的站点，主要分享123云盘的资源下载。本站不储存、复制、传播、控制编辑任何网盘文件，也不提供下载服务，其链接跳转至各大网盘，文件的有效性和安全性需要您自行判断，如有侵权内容请联系我们。",
+  "category": "cloud",
+  "icon": "https://pan1.me/view/img/logo.png",
+  "base": "https://pan1.me/"
+ },
+ "qd-168": {
+  "host": "hkdy168.com",
+  "title": "影视168论坛｜怀旧电影论坛｜港台DVD原盘｜港台绝版VCD｜港台老片 - Powered by Discuz!",
+  "desc": "影视168论坛打造,最全,最好,最优秀,绝版电影论坛,【影视168论坛】(hkdy168.COM)",
+  "category": "forum",
+  "icon": "",
+  "base": "http://hkdy168.com/"
+ },
+ "qd-189": {
+  "host": "cloud.189.cn",
+  "title": "天翼云盘 珍藏美好生活 家庭云|网盘|文件备份|资源分享",
+  "desc": "天翼云盘是中国电信推出的云存储服务，为用户提供跨平台的文件存储、备份、同步及分享服务，是国内领先的免费网盘，安全、可靠、稳定、快速。天翼云盘为用户守护数据资产。",
+  "category": "cloud",
+  "icon": "https://cloud.dlife.cn/web/main/logo.ico",
+  "base": "https://cloud.189.cn/"
+ },
+ "qd-2dfan": {
+  "host": "{{domain|default(\"2dfan.org\")}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-2libra": {
+  "host": "2libra.com",
+  "title": "2Libra",
+  "desc": "「 2Libra 」，To Balance，走向平衡，一个以工作与生活平衡为核心的社区。",
+  "category": "forum",
+  "icon": "https://2libra.com/icon-192x192.png",
+  "base": "https://2libra.com/"
+ },
+ "qd-2xfree": {
+  "host": "pt.2xfree.org",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "https://pt.2xfree.org/favicon.ico?v=1",
+  "base": "https://pt.2xfree.org/"
+ },
+ "qd-33": {
+  "host": "ssv-api.agilestudio.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://ssv-api.agilestudio.cn/"
+ },
+ "qd-33iq": {
+  "host": "www.33iq.com",
+  "title": "33IQ-在线思维训练平台-人在思考的时候，大脑释放的能量可以点燃一盏灯！",
+  "desc": "33IQ在线思维训练平台，拥有海量中文智力题库，你可以在这里发布、回答、收藏各类有趣的智力题目，和其他小伙伴共同锻炼提高思维能力以及学习新的知识。 33IQ让你越玩越聪明！",
+  "category": "other",
+  "icon": "https://a.33iq.com/images/favicon.ico",
+  "base": "https://www.33iq.com/"
+ },
+ "qd-360": {
+  "host": "app.jf.360.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://app.jf.360.cn/"
+ },
+ "qd-3d": {
+  "host": "user.3d66.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://user.3d66.com/"
+ },
+ "qd-3dmgame": {
+  "host": "bbs.3dmgame.com",
+  "title": "",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.3dmgame.com/"
+ },
+ "qd-3g": {
+  "host": "www.3gbizhi.com",
+  "title": "手机壁纸大全_高清4K手机壁纸、桌面壁纸、壁纸专题精选-3G壁纸",
+  "desc": "3G壁纸提供高清手机壁纸、桌面壁纸、专题合集与热门精选内容，覆盖4K、2K、无水印等常用需求，持续更新动漫、风景、创意等多类壁纸资源。",
+  "category": "pt",
+  "icon": "https://www.3gbizhi.com/assets/mobile/images/favicon.ico",
+  "base": "https://www.3gbizhi.com/"
+ },
+ "qd-4399": {
+  "host": "my.4399.com",
+  "title": "4399游戏吧_休闲网页游戏--专业的中文休闲游戏平台",
+  "desc": "4399游戏吧是专业的中文休闲游戏平台!免费为你提供4399生死狙击,4399三国杀,美食大战老鼠,火线精英,皮卡堂等热门休闲网页游戏。",
+  "category": "game",
+  "icon": "https://s1.img4399.com/base/favicon.ico?78b4d7e2350",
+  "base": "https://my.4399.com/"
+ },
+ "qd-4k": {
+  "host": "www.4ksg.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-4khdr": {
+  "host": "www.4khdr.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-520cc-cc": {
+  "host": "www.520cc.cc",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-52asus": {
+  "host": "www.52asus.com",
+  "title": "首页 - 52asus - 华硕网络设备技术交流平台 - Powered by Discuz!",
+  "desc": "华硕网络产品技术交流平台，积累了海量发烧友经验，为广大用户提供专业的华硕路由器使用教程、固件更新、技术交流，帮助您解决华硕网络产品的各类问题。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.52asus.com/"
+ },
+ "qd-52frp": {
+  "host": "www.52frp.com",
+  "title": "52frp - 高性能内网穿透与 FRP 端口映射服务",
+  "desc": "52frp 提供稳定高速的 FRP 内网穿透、端口映射与远程访问服务，支持多节点免费切换，不限制速率，支持原版frp全协议，适合 NAS、远程桌面、本地网站与开发联调。",
+  "category": "other",
+  "icon": "https://www.52frp.com/home1/img/52frp_logo.png",
+  "base": "https://www.52frp.com/"
+ },
+ "qd-56brand": {
+  "host": "www.56brand.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-5sing": {
+  "host": "service.5sing.kugou.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-7": {
+  "host": "api.smzdm.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-90wd": {
+  "host": "www.90wd.net",
+  "title": "九零网单-网游单机版-稀有网单-一键端下载 - Powered by Discuz!",
+  "desc": "九零网单,网单的分享与安全测试,让大家享受学习安全知识的同时提高安全素养,大家的认可,将使九零网单越来越好",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.90wd.net/"
+ },
+ "qd-91acg": {
+  "host": "51acg.buzz",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-91tvg": {
+  "host": "www.91tvg.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-91xshuba": {
+  "host": "sxsy.org",
+  "title": "小说论坛 - 最新地址",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "http://sxsy.org/"
+ },
+ "qd-98": {
+  "host": "wetytrytuyu.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-9dm": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-acg": {
+  "host": "lspgal.top",
+  "title": "域名已过期 - DNSPod-免费智能DNS解析服务商-电信_网通_教育网,智能DNS",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://lspgal.top/"
+ },
+ "qd-acgcbk-top": {
+  "host": "www.acgcbk11.vip",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-acgfun": {
+  "host": "erciyuan.org",
+  "title": "AcgFun发布页 (=￣ω￣=)喵了个咪~",
+  "desc": "AcgFun的发布页。一个二次元爱好者交换资源的平台，提供最及时，最全面的动漫、漫画、单机游戏、同人游戏下载。",
+  "category": "media",
+  "icon": "",
+  "base": "https://erciyuan.org/"
+ },
+ "qd-aclink": {
+  "host": "api.aclink.top",
+  "title": "404 Not Found",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://api.aclink.top/"
+ },
+ "qd-ai-8-0-pro": {
+  "host": "ai8.rcouyi.com",
+  "title": "欧亿AI-8.0 Pro",
+  "desc": "欧亿AI：All In One AI工具平台，集成问答+绘画+导图+PDF对话等功能!（ai8.rcouyi.com）注册邀请即送额度免费使用，欢迎体验。支持联网功能、 支持上下文对话、支持模糊匹配自定义回复消息、 支持注册配置自定义赠送额度、支持生成专属邀请码邀请用户双方共同获得额度。",
+  "category": "tool",
+  "icon": "https://mj.rcouyi.com/upload/2025/06/21/logo.png",
+  "base": "https://ai8.rcouyi.com/"
+ },
+ "qd-ai": {
+  "host": "ai1foo.com",
+  "title": "边界AI - 智能AI对话、写作与画图生成工具的领先方案",
+  "desc": "边界AI是一个全能型AI生成平台，提供前沿的智能AI对话、AI写作、AI画图、AI生成及AI改写技术。我们的工具聚合了多种AI生成模型，旨在优化和创新您的内容创作流程，无论是精准的文本生成、创意绘画、高效改写或先进的生成技术，边界AI都能满足您的需求。",
+  "category": "ai",
+  "icon": "https://img.alicdn.com/imgextra/i2/1818153824/O1CN01thpPgF1e7RfDsfJpf_!!1818153824.png",
+  "base": "https://ai1foo.com/"
+ },
+ "qd-anime": {
+  "host": "bbs.acgrip.com",
+  "title": "Anime字幕论坛 - Powered by Discuz!",
+  "desc": "动画字幕共享站",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.acgrip.com/"
+ },
+ "qd-anycubic": {
+  "host": "www.makeronline.com",
+  "title": "Makeronline: Download Free 3D Printing Models and Print Now",
+  "desc": "Evoke Inspiration, Enhance Life. Discover and download free 3D printing models and files, start printing amazing designs today. Click to get started!",
+  "category": "other",
+  "icon": "https://www.makeronline.com/favicon.ico",
+  "base": "https://www.makeronline.com/"
+ },
+ "qd-api": {
+  "host": "api.gemai.cc",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-apktw": {
+  "host": "apk.tw",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-app": {
+  "host": "uss.lenovomm.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-arctime": {
+  "host": "m.arctime.cn",
+  "title": "登录",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://m.arctime.cn/"
+ },
+ "qd-av": {
+  "host": "www.anquyewww.avlang.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-b": {
+  "host": "api.bilibili.com",
+  "title": "哔哩哔哩 (゜-゜)つロ 干杯~-bilibili",
+  "desc": "哔哩哔哩（bilibili.com)是国内知名的视频弹幕网站，这里有及时的动漫新番，活跃的ACG氛围，有创意的Up主。大家可以在这里找到许多欢乐。",
+  "category": "media",
+  "icon": "https://i0.hdslb.com/bfs/static/jinkela/long/images/favicon.ico",
+  "base": "https://api.bilibili.com/"
+ },
+ "qd-bandbbs": {
+  "host": "www.bandbbs.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-bbs9090118": {
+  "host": "bbs9090.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-bigfun": {
+  "host": "www.bigfun.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-blue": {
+  "host": "www.bluegq.com",
+  "title": "成人导航",
+  "desc": "成人导航：禁止未成年访问！仅供手机版或移动设备游览精彩免费内容。",
+  "category": "tool",
+  "icon": "",
+  "base": "https://www.bluegq.com/"
+ },
+ "qd-c4d": {
+  "host": "c4dco.com",
+  "title": "一酷C4D - 一酷让设计更酷一下，免费C4D资源网站下载！",
+  "desc": "为您提供全面的C4D教程、C4D插件免费下载、C4D工程、C4D模型免费下载、C4D脚本、C4D渲染、C4D灯光预设。C4D动画模型、C4D海报、C4D作品欣赏、C4D图片、C4D贴图、C4D基础教程、C4D特效、C4D效果、C4D软件免费下载、C4D材质球免费下载、",
+  "category": "other",
+  "icon": "https://c4dco.com/wp-content/uploads/2021/07/32x32.png",
+  "base": "https://c4dco.com/"
+ },
+ "qd-cangku": {
+  "host": "cangku.moe",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://cangku.moe/"
+ },
+ "qd-carpt": {
+  "host": "carpt.net",
+  "title": "CarPT :: 登录 - Powered by NexusPHP",
+  "desc": "",
+  "category": "pt",
+  "icon": "favicon.ico",
+  "base": "https://carpt.net/"
+ },
+ "qd-ccna": {
+  "host": "bbs.vlan5.com",
+  "title": "攻城狮论坛-CCNA论坛,思科华为,思科论坛,CCNA题库,CCNA考试,CCNP题库,CCIE培训,思科认证,华为认证,工程师论坛 - Powered by ",
+  "desc": "攻城狮论坛,国内专业的思科华为微软Linux技术社区,内容覆盖CCNA视频,CCNA题库,CCNP,CCIE,思科认证,思科培训,H3C认证,Juniper认证,红帽认证,VCP认证等IT领域,中国IT认证论坛第一站。",
+  "category": "forum",
+  "icon": "",
+  "base": "http://bbs.vlan5.com/"
+ },
+ "qd-chiphell": {
+  "host": "www.chiphell.com",
+  "title": "首页 - Chiphell - 分享与交流用户体验",
+  "desc": "Chiphell - 分享与交流用户体验 ,Chiphell - 分享与交流用户体验",
+  "category": "forum",
+  "icon": "https://www.chiphell.com/favicon-32x32.png",
+  "base": "https://www.chiphell.com/"
+ },
+ "qd-cngame": {
+  "host": "www.cngame.wiki",
+  "title": "CnGame &#8211; 精品资源站",
+  "desc": "cngame.wiki 提供海量 PC 游戏学习版、全 DLC 补丁及不限速游戏资源下载服务，涵盖《都市天际线 2》《战锤 3》《欧陆风云 5》《钢铁雄心 4》等热门游戏，支持移动云盘免费转存，无付费门槛，持续更新最新游戏资源，满足各类玩家的游戏资源获取需求。",
+  "category": "cloud",
+  "icon": "https://www.cngame.wiki/wp-content/uploads/2024/11/cropped-CnGame维基-e1732918315207-1-32x32.png",
+  "base": "https://www.cngame.wiki/"
+ },
+ "qd-cnlang": {
+  "host": "cnlang.org",
+  "title": "国语视界︱字幕︱音轨︱特效字幕︱国语音轨︱音频软件︱影视教程 - 国语视界",
+  "desc": "国语视界论坛(cnlang.org)是国语视界音轨组,特效字幕组官方首发论坛,国语音轨和特效字幕原创者的乐园,蓝光DIY爱好者的乐园.",
+  "category": "forum",
+  "icon": "",
+  "base": "https://cnlang.org/"
+ },
+ "qd-cookie": {
+  "host": "tieba.baidu.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-de": {
+  "host": "www.imarine.cn",
+  "title": "龙de船人-船舶、海工、航运信息服务平台",
+  "desc": "龙de船人是全球知名的船舶、海工及航运信息门户网站，提供新闻资讯、造船订单、船厂动态、航运指数、船舶设计、船舶配套物资交易、会议展会等信息服务。",
+  "category": "other",
+  "icon": "https://www.imarine.cn/wp-content/uploads/2023/04/imarine标志.png",
+  "base": "https://www.imarine.cn/"
+ },
+ "qd-deepfacelab": {
+  "host": "dfldata.cc",
+  "title": "deepfacelab|faceswap|deepfake|肌肉金轮|AI换脸|deepfacelab中文论坛 - Powered by Discuz!",
+  "desc": "免费提供deepfacelab、faceswap、deepfake中文教程、软件、模型、AI换脸、肌肉金轮资源",
+  "category": "forum",
+  "icon": "",
+  "base": "https://dfldata.cc/"
+ },
+ "qd-deepflood-cookie": {
+  "host": "www.deepflood.com",
+  "title": "DeepFlood - AI和生活社区",
+  "desc": "DeepFlood is a community focusing on AI and life-related topics, where you can relax and unwind.",
+  "category": "forum",
+  "icon": "https://www.deepflood.com/static/image/favicon/favicon-32x32.png",
+  "base": "https://www.deepflood.com/"
+ },
+ "qd-dji": {
+  "host": "bbs.dji.com",
+  "title": "",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.dji.com/"
+ },
+ "qd-dukou": {
+  "host": "flzt.top",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-e-hentai": {
+  "host": "e-hentai.org",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-e": {
+  "host": "www.evacg.cc",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-eatasmr": {
+  "host": "eatasmr.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-element3ds": {
+  "host": "www.element3ds.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-everyday-rewards": {
+  "host": "activate.woolworthsrewards.com.au",
+  "title": "Everyday Rewards",
+  "desc": "Everyday Rewards offer activation page",
+  "category": "other",
+  "icon": "./assets/icons/favicon.ico",
+  "base": "https://activate.woolworthsrewards.com.au/"
+ },
+ "qd-excelhome": {
+  "host": "club.excelhome.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-fa": {
+  "host": "fmapp.chinafamilymart.com.cn",
+  "title": "Welcome to OpenResty!",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://fmapp.chinafamilymart.com.cn/"
+ },
+ "qd-flybuys": {
+  "host": "auth.flybuys.com.au",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-fm": {
+  "host": "www.missevan.com",
+  "title": "猫耳FM_来自二次元的声音_( :3」∠)_M站",
+  "desc": "M站(猫耳FM)是第一家弹幕音图站,同时也是中国声优基地,在这里可以听电台,音乐,翻唱,小说和广播剧,用二次元声音连接三次元.",
+  "category": "media",
+  "icon": "https://s1.maoercdn.com/assets/images/index/favicon.ico",
+  "base": "https://www.missevan.com/"
+ },
+ "qd-foxgame": {
+  "host": "www.foxsgame.com",
+  "title": "Loading...",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.foxsgame.com/"
+ },
+ "qd-game": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-gamegamept": {
+  "host": "www.gamegamept.com",
+  "title": "GGPT :: 登录 - Powered by NexusPHP",
+  "desc": "",
+  "category": "pt",
+  "icon": "favicon.ico",
+  "base": "https://www.gamegamept.com/"
+ },
+ "qd-gebi1": {
+  "host": "www.gebi1.com",
+  "title": "请先完成一次人机验证",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.gebi1.com/"
+ },
+ "qd-geekhub": {
+  "host": "www.geekhub.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-glados": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-gm": {
+  "host": "www.ruciwan.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-gmgard-com": {
+  "host": "gmgard.com",
+  "title": "GMgard - 紳士の庭 ♢绅士们的二次元资源分享交流平台♢",
+  "desc": "gmgard.com♢紳士の庭♢ 绅士们的二次元资源分享交流平台",
+  "category": "forum",
+  "icon": "https://gmgard.com/favicon.ico",
+  "base": "https://gmgard.com/"
+ },
+ "qd-gmgard": {
+  "host": "gmgard.moe",
+  "title": "GMgard - 紳士の庭 ♢绅士们的二次元资源分享交流平台♢",
+  "desc": "gmgard.moe♢紳士の庭♢ 绅士们的二次元资源分享交流平台",
+  "category": "forum",
+  "icon": "https://gmgard.moe/favicon.ico",
+  "base": "https://gmgard.moe/"
+ },
+ "qd-gogo": {
+  "host": "gogoacg.ws",
+  "title": "WEBSITE.WS - Your Internet Address For Life&trade;",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://gogoacg.ws/"
+ },
+ "qd-goldroom": {
+  "host": "goldroom.top",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-haidan-video": {
+  "host": "www.haidan.video",
+  "title": "",
+  "desc": "",
+  "category": "pt",
+  "icon": ""
+ },
+ "qd-hao4k": {
+  "host": "www.hao4k.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-har": {
+  "host": "www.juyovo.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-hdarea": {
+  "host": "www.hdarea.co",
+  "title": "hdarea.co",
+  "desc": "Find the best information and most relevant links on all topics related to hdarea.co.",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.hdarea.co/"
+ },
+ "qd-hdatmos": {
+  "host": "hdatmos.club",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-hddolby": {
+  "host": "www.hddolby.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-hdsay": {
+  "host": "www.xiukee.net",
+  "title": "App",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.xiukee.net/"
+ },
+ "qd-hdu": {
+  "host": "pt.upxin.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://pt.upxin.net/"
+ },
+ "qd-hifilib": {
+  "host": "www.hifilib.com",
+  "title": "首页 - HIFILIB - HIFI音乐库 - 精选只为你",
+  "desc": "HIFILIB - HIFI音乐库是提供高码率无损音乐交流的论坛，交流内容包含但不限于Hi-res,DSD,游戏原声,动漫原声,影视原声,史诗配乐,多声道音乐,古典音乐,流行音乐,爵士音乐,蓝调音乐,轻音乐,摇滚音乐等均是高码无损格式,供广大音乐发烧友交流",
+  "category": "media",
+  "icon": "",
+  "base": "https://www.hifilib.com/"
+ },
+ "qd-hifini": {
+  "host": "www.hifini.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-hifiti": {
+  "host": "www.hifiti.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-hostloc": {
+  "host": "hostloc.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-i": {
+  "host": "www.acgiszg.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-icc2022": {
+  "host": "www.icc2022.com",
+  "title": "Redirecting...",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.icc2022.com/"
+ },
+ "qd-invites-fun": {
+  "host": "invites.fun",
+  "title": "invites.fun",
+  "desc": "兴趣使然，分享快乐",
+  "category": "other",
+  "icon": "https://invites.fun/assets/favicon-tvy6pjm8.png",
+  "base": "https://invites.fun/"
+ },
+ "qd-ios": {
+  "host": "note.youdao.com",
+  "title": "有道云笔记｜亿万用户的选择",
+  "desc": "有道云笔记是一款多平台记录工具，支持扫描、语音、Markdown、收藏等多种记录方式，内容多端实时同步。强大的AI工具带来全方位赋能，帮你提效减负；微信、微博等优质内容一键收藏到笔记，全面助力高效学习和工作。",
+  "category": "tool",
+  "icon": "https://note.youdao.com/favicon.ico",
+  "base": "https://note.youdao.com/"
+ },
+ "qd-iptv": {
+  "host": "iptv.cc",
+  "title": "域名出售",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://iptv.cc/"
+ },
+ "qd-it": {
+  "host": "bbs.itzmx.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-javbus": {
+  "host": "www.javbus.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-kamept": {
+  "host": "kamept.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-kdays": {
+  "host": "uc.kdays.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "https://uc.kdays.net/img/logo.png",
+  "base": "https://uc.kdays.net/"
+ },
+ "qd-keylol-steamcn": {
+  "host": "keylol.com",
+  "title": "其乐 Keylol - 驱动正版游戏的引擎！",
+  "desc": "其乐Keylol 游戏社区，游戏资讯、促销折扣、福利放送、免费游戏、汉化补丁、吹水剁手、攻略评测等应有尽有，Steam/Origin/Epic/Uplay/XGP for PC 等正版玩家的大本营!",
+  "category": "game",
+  "icon": "https://keylol.com/favicon-32x32.png?v=algn46e3Xp",
+  "base": "https://keylol.com/"
+ },
+ "qd-leaguehd": {
+  "host": "lemonhd.org",
+  "title": "Redirecting...",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://lemonhd.org/"
+ },
+ "qd-lemonhdlottery": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-lightnovel": {
+  "host": "www.lightnovel.us",
+  "title": "Redirecting...",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.lightnovel.us/"
+ },
+ "qd-link-ai": {
+  "host": "link-ai.tech",
+  "title": "LinkAI - 一站式AI智能体平台 - 极简未来",
+  "desc": "LinkAI 是企业级一站式 AI 智能体平台，提供超级AI助理、智能体搭建、内容创作与模型服务：支持多智能体协作、长期记忆与技能扩展，聚合 100+ 主流大模型，集成知识库、工作流与插件，可零代码接入企业微信、公众号、飞书、钉钉与网页等渠道。",
+  "category": "ai",
+  "icon": "",
+  "base": "https://link-ai.tech/"
+ },
+ "qd-linux-sb": {
+  "host": "linux.sb",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-littleskin": {
+  "host": "littleskin.cn",
+  "title": "LittleSkin - 快速、可靠的 Minecraft 皮肤站",
+  "desc": "快速、可靠的 Minecraft 皮肤站",
+  "category": "other",
+  "icon": "https://littleskin.cn/favicon.png",
+  "base": "https://littleskin.cn/"
+ },
+ "qd-locyanfrp": {
+  "host": "api.locyanfrp.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-lsp": {
+  "host": "lsp.ptlsp.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-lunovafrp": {
+  "host": "console.frp.api.xhuzim.top",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-mac": {
+  "host": "www.playmac.cc",
+  "title": "PlayMac - macOS最新最全游戏软件资源",
+  "desc": "PlayMac - macOS游戏移植与精品软件分享平台，独家原创移植3A大作",
+  "category": "game",
+  "icon": "https://www.playmac.cc/wp-content/uploads/2025/03/3089c144ddc9799-32x32.png",
+  "base": "https://www.playmac.cc/"
+ },
+ "qd-mb": {
+  "host": "www.wenpblog.com",
+  "title": "MB博客 - 网络配置与连接调试工具｜配置校验 · 网络检测 · 技术教程",
+  "desc": "MB博客 -网络配置教程",
+  "category": "tool",
+  "icon": "https://www.wenpblog.com/cdn/static/img/favicon.ico",
+  "base": "https://www.wenpblog.com/"
+ },
+ "qd-mc": {
+  "host": "www.mcmod.cn",
+  "title": "MC百科|最大的Minecraft中文MOD百科",
+  "desc": "MC百科首页|我的世界MOD百科，提供Minecraft(我的世界)MOD(模组)物品资料介绍教程攻略和MOD下载。",
+  "category": "other",
+  "icon": "https://www.mcmod.cn/images/favicon.ico",
+  "base": "https://www.mcmod.cn/"
+ },
+ "qd-me-frp": {
+  "host": "api.mefrp.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-minebbs": {
+  "host": "www.minebbs.com",
+  "title": "MineBBS 我的世界中文论坛",
+  "desc": "以Minecraft我的世界内容为主的中文论坛。面向我的世界玩家、服主、创作者，提供简约好用的交流讨论和资源分享平台。你可以在这里找到单机模组、服务器插件乃至各种各样的MC开发资源。我们外观精致，UI简洁易用，拥有良好的社区氛围，为你带来非同一般的社区体验~",
+  "category": "forum",
+  "icon": "https://www.minebbs.com/data/assets/logo/favicon.webp",
+  "base": "https://www.minebbs.com/"
+ },
+ "qd-miui": {
+  "host": "miuiver.com",
+  "title": "澎湃OS/MIUI历史版本 &#8211; 小米刷机包旧版本下载索引",
+  "desc": "追踪更新MIUI与澎湃OS历来发布版本信息，涵括各型号手机、平板、路由器等设备澎湃OS和MULI历史版本刷机包，并以线刷版、卡刷版、开发版、国际版、欧洲版整理分类，方便查找澎湃OS或iMIUI旧版本下载之用",
+  "category": "other",
+  "icon": "https://miuiver.com/favicon.png",
+  "base": "https://miuiver.com/"
+ },
+ "qd-mossfrp": {
+  "host": "https.ghs.wiki",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-moto17": {
+  "host": "bbs.moto17.com",
+  "title": "摩托维修手册_机车维护手册_车主手册下载 - Moto17技术站",
+  "desc": "Moto17技术站（moto17）是摩托维修手册与机车技术资料社区：提供川崎、本田、雅马哈、宝马、铃木、杜卡迪、KTM、凯旋等品牌的车主手册、维修手册、电路图与零件图，还有摩托车维修教程、故障排查、保养经验和车友实测分享，手机端与电脑端都能看。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.moto17.com/"
+ },
+ "qd-mp4": {
+  "host": "mp4fan.org",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-mt": {
+  "host": "bbs.binmt.cc",
+  "title": "MT论坛 - MT官网_MT管理器论坛_MT管理器_MT管理器教程_MT最新版本",
+  "desc": "MT管理器2.0官方论坛,MT官网,MT管理器论坛,MT管理器,MT管理器教程,MT最新版本",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.binmt.cc/"
+ },
+ "qd-muhou": {
+  "host": "muhou.net",
+  "title": "幕后Muhou - AE视频模版_设计素材_视频素材_后期软件免费下载",
+  "desc": "幕后(Muhou.net) - 5000万CG后期从业者资源下载平台，汇集了大量的视频素材，AE模版视频、设计素材、后期软件下载，以及动态场景素材资源，更有一批电影幕后制作人、摄影师、插画师、设计师，分享抖音短视频拍摄制作教程，AE模板视频素材制作软件",
+  "category": "media",
+  "icon": "",
+  "base": "https://muhou.net/"
+ },
+ "qd-muux": {
+  "host": "muux.ltd",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-myqq": {
+  "host": "bbs.myqqx.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-mzfastcloud": {
+  "host": "www.mzfast.xyz",
+  "title": "最新视频",
+  "desc": "",
+  "category": "media",
+  "icon": "",
+  "base": "https://www.mzfast.xyz/"
+ },
+ "qd-naiquan": {
+  "host": "naiq.cc",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-nas": {
+  "host": "club.ugnas.com",
+  "title": "绿联NAS私有云社区 - NAS 私有云社区 - 玩机教程·固件下载·问题求助 - 更懂你的数据中心",
+  "desc": "绿联NAS私有云社区 是绿联 NAS 用户社区，提供 UGOS 系统教程、固件下载、 玩法分享与问题求助，覆盖影视刮削、数据备份、Docker 等场景。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://club.ugnas.com/"
+ },
+ "qd-natsunokiseki": {
+  "host": "bbs.natsunokiseki.org",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-neoacg": {
+  "host": "neoacg.com",
+  "title": "芯幻の小站 & NeoSekai · 网址发布页",
+  "desc": "芯幻与 NeoSekai 的网址发布页，收录最新地址与主站入口。收藏这个小站，下次从这里出发。",
+  "category": "ai",
+  "icon": "data:image/svg+xml,%3Csvg xmlns=",
+  "base": "https://neoacg.com/"
+ },
+ "qd-new-gebi1": {
+  "host": "gebi1.com",
+  "title": "请先完成一次人机验证",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://gebi1.com/"
+ },
+ "qd-nicept": {
+  "host": "nicept.net",
+  "title": "NicePT :: 登錄 - Powered by NexusPHP",
+  "desc": "",
+  "category": "pt",
+  "icon": "favicon.ico",
+  "base": "https://nicept.net/"
+ },
+ "qd-nodeloc": {
+  "host": "www.nodeloc.com",
+  "title": "NodeLoc - 自由、平等、友好、开放、有趣的交流社区",
+  "desc": "自由、平等、友好、开放、有趣的互联网交流社区",
+  "category": "forum",
+  "icon": "https://www.nodeloc.com/uploads/default/optimized/3X/a/1/a1072270c47adec17275f67505140142bc58a067_2_32x32.png",
+  "base": "https://www.nodeloc.com/"
+ },
+ "qd-nodeseek-cookie": {
+  "host": "www.nodeseek.com",
+  "title": "NodeSeek",
+  "desc": "Nodeseek is a place for people who love web development, hosting, vps / server and other geek things",
+  "category": "other",
+  "icon": "https://www.nodeseek.com/static/image/favicon/favicon-32x32.png",
+  "base": "https://www.nodeseek.com/"
+ },
+ "qd-ns": {
+  "host": "blog.netsafety.club",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-op-gg-lol": {
+  "host": "www.op.gg",
+  "title": "LoL Stats Tracker, Rankings &amp; Match History | OP.GG",
+  "desc": "LoL stats, match history, live games, and rankings for every League of Legends player. Search Summoner&#x27;s Rift, ARAM, Arena, and every game mode on OP.GG.",
+  "category": "other",
+  "icon": "https://c-lol-web.op.gg/app-router/releases/production-716-1-094e246c/favicon.ico",
+  "base": "https://www.op.gg/"
+ },
+ "qd-openfrp": {
+  "host": "openid.17a.ink",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-pandafly": {
+  "host": "pandafly.site",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-pcbeta-cookie": {
+  "host": "i.pcbeta.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://i.pcbeta.com/"
+ },
+ "qd-pro": {
+  "host": "panso.pro",
+  "title": "网盘搜索-找网盘资源就上盘搜VIP-聚合网盘搜索引擎",
+  "desc": "盘搜VIP是一个专业的网盘资源搜索引擎，旨在为用户提供一个免费、高效的网盘资源搜索平台。用户可以通过盘搜快速找到存储在各大网盘上的资源，包括但不限于阿里云盘、百度网盘、夸克网盘、迅雷网盘、UC网盘、蓝奏云盘和115网盘等，盘搜VIP以其强大的搜索能力和简洁的用户界面，成为了寻找网盘资源的有力工具。",
+  "category": "cloud",
+  "icon": "https://panso.pro/favicon-96x96.png",
+  "base": "https://panso.pro/"
+ },
+ "qd-pt": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-pterclub": {
+  "host": "pterclub.com",
+  "title": "Redirecting...",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "https://pterclub.com/"
+ },
+ "qd-qooapp": {
+  "host": "api.qoo-app.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-qqntr": {
+  "host": "www.iya.app",
+  "title": "社区 - iYa.App 软件交流社区 - Powered by Discuz!",
+  "desc": "iYa.App 社区，专业的软件交流社区！ ,iYa.App 软件交流社区",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.iya.app/"
+ },
+ "qd-rainpat": {
+  "host": "www.rainpat.com",
+  "title": "润桐RainPat专利检索---查专利，用润桐",
+  "desc": "专业的知识产权大数据调查平台,提供专利检索,专利查询,专利搜索,专利引证,专利交易,商标查询,版权查询,知识产权裁判文书等全品类知识产权大数据,为客户提供专利预警,专利分析,专利导航,知识产权评议和专利数据库建设等特色服务,同时还具有专利代理,商标注册,专利转让,专利运营,专利托管,专利质押,专利保险,专利申请,专利复",
+  "category": "tool",
+  "icon": "https://www.rainpat.com/favicon.ico",
+  "base": "https://www.rainpat.com/"
+ },
+ "qd-renpy": {
+  "host": "www.renpy.cn",
+  "title": "RenPy中文空间 - Ren'Py视觉小说引擎技术研究与分享! - Powered by Discuz!",
+  "desc": "Ren",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.renpy.cn/"
+ },
+ "qd-ritdon": {
+  "host": "ritdon.com",
+  "title": "深夜读书会 - Powered by Discuz!",
+  "desc": "提供最新电子版轻小说下载",
+  "category": "forum",
+  "icon": "",
+  "base": "https://ritdon.com/"
+ },
+ "qd-scarletmoon": {
+  "host": "bbs.kfpromax.com",
+  "title": "绯月ScarletMoon",
+  "desc": "绯月是一个以动漫、游戏、音乐、绘画等为主题的论坛",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.kfpromax.com/"
+ },
+ "qd-sci-great": {
+  "host": "www.scigreat.com",
+  "title": "SCI Great - 优质学术插件分享平台",
+  "desc": "SCI Great 是一个极具特色的资源网站，专注于推荐各类优秀的学术插件！",
+  "category": "other",
+  "icon": "https://pic.rmb.bdstatic.com/bjh/3dbf79cd8cf7d8b5def5cca3ba9fe764.png",
+  "base": "https://www.scigreat.com/"
+ },
+ "qd-seikuu": {
+  "host": "bbs2.seikuu.com",
+  "title": "星空论坛 星空网|星の翼|命の旅团工作室|苍穹漫画社|星空网创造日式ACGMN网站新纪元！ - SEIKUU.COM",
+  "desc": "星空网以日式动画、漫画、游戏、音乐、小说为核心，我们的使命是创造日式ACGMN网站新纪元！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs2.seikuu.com/"
+ },
+ "qd-sex8-cc": {
+  "host": "www.sex8.cc",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-sf": {
+  "host": "api.sfacg.com",
+  "title": "通行证登录-SF互动传媒",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://api.sfacg.com/"
+ },
+ "qd-shadowsky": {
+  "host": "www.shadowsky.xyz",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-sharkpt": {
+  "host": "sharkpt.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-smzdm-fixed": {
+  "host": "user-api.smzdm.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://user-api.smzdm.com/"
+ },
+ "qd-solidworks": {
+  "host": "www.swbbsc.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-ssdforum": {
+  "host": "ssdforum.org",
+  "title": "SSDForum - Powered by Discuz!",
+  "desc": "触摸春天论坛",
+  "category": "forum",
+  "icon": "",
+  "base": "https://ssdforum.org/"
+ },
+ "qd-stage1st-1h": {
+  "host": "stage1st.com",
+  "title": "Stage1st",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://stage1st.com/"
+ },
+ "qd-stage1st": {
+  "host": "stage1st.com",
+  "title": "Stage1st",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://stage1st.com/"
+ },
+ "qd-steam": {
+  "host": "lixianla.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-steamtools": {
+  "host": "bbs.steamtools.net",
+  "title": "抱歉，站点已暂停",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.steamtools.net/"
+ },
+ "qd-summer-plus-south-plus": {
+  "host": "south-plus.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-switch520": {
+  "host": "switch520.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-sxsy-org": {
+  "host": "sxsy.org",
+  "title": "小说论坛 - 最新地址",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "http://sxsy.org/"
+ },
+ "qd-t00ls": {
+  "host": "www.t00ls.com",
+  "title": "T00ls | 低调求发展 - 潜心习安全 - T00ls.Com",
+  "desc": "T00ls，中国民间网络安全老牌社区，聚合安全领域最优秀的人群，讨论各类网络安全知识，低调研究潜心学习，为推动网络安全进步与技术革新贡献力量！T00ls持续推动合规监管，遵守中国以及国际网络安全相关法律。Awesome T00ls, Safer Cyberspace.",
+  "category": "forum",
+  "icon": "favicon.ico",
+  "base": "https://www.t00ls.com/"
+ },
+ "qd-tencent-cloudstudio": {
+  "host": "cloudstudio.net",
+  "title": "Cloud Studio - 新一代AI应用学习社区",
+  "desc": "人工智能实训与学习平台，边学边练的系统化AI课程, 即开即用的丰富模板，提供免费GPU。是为教师, 学生, 开发者打造的新一代AI应用学习社区。",
+  "category": "cloud",
+  "icon": "https://cs-res-1258344699.file.myqcloud.com/cloudstudio/club/f35e3eee4f46cb0955b7d5331f07d5d8f5a18ddb/dist/favicon.svg",
+  "base": "https://cloudstudio.net/"
+ },
+ "qd-tiaokan": {
+  "host": "tiaokan.world",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tidb": {
+  "host": "pingkai.cn",
+  "title": "平凯数据库—新一代企业级分布式数据库专家",
+  "desc": "平凯数据库(TiDB 企业版) 是全球领先的分布式数据库，首批通过分布式数据库安全可靠评测，具备 HTAP 能力、高可用性和 MySQL 兼容性,融合 Data+AI，是您实现数字化转型与国产化替代的首选。",
+  "category": "other",
+  "icon": "https://pingkai.cn/favicon.ico?favicon.8a5b9a29.ico",
+  "base": "https://pingkai.cn/"
+ },
+ "qd-tool-lu": {
+  "host": "id.tool.lu",
+  "title": "在线工具 - 你的工具箱",
+  "desc": "在线工具,开发人员工具,代码格式化、压缩、加密、解密,下载链接转换,json格式化,正则测试工具,favicon在线制作,字帖工具,中文简繁体转换,迅雷下载链接转换,进制转换,二维码,照片压缩,pdf合并",
+  "category": "tool",
+  "icon": "https://tool.lu/favicon.ico",
+  "base": "https://id.tool.lu/"
+ },
+ "qd-totoro": {
+  "host": "totoro.im",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-11089": {
+  "host": "www.oneplusbbs.com",
+  "title": "一加社区",
+  "desc": "一加手机官方论坛。一加手机开箱体验、测评报告、玩机技巧、手游攻略。与你分享美图及摄影技巧,众多大神教你轻松刷机,并由丰富手机资源任由下载。百万加油大家庭,交流更随心,一加社区官方论坛",
+  "category": "forum",
+  "icon": "https://www.oneplusbbs.com/oneplus.ico",
+  "base": "https://www.oneplusbbs.com/"
+ },
+ "qd-tpl-11799": {
+  "host": "www.shufajianghu.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-11828": {
+  "host": "easinote.seewo.com",
+  "title": "希沃白板5 为互动教学而生 | 课件制作神器",
+  "desc": "希沃白板5，是一款专门针对教学场景设计的互动课件工具，提供课件云同步、学科工具、思维导图、课堂活动、超级分类等多种备授课常用功能，只需简单的操作就能让您的知识点跃然呈现。",
+  "category": "tool",
+  "icon": "",
+  "base": "https://easinote.seewo.com/"
+ },
+ "qd-tpl-12073": {
+  "host": "www.bookschina.com",
+  "title": "中图网：网上书店，尾货特色书店，5万种特价书低至2折！",
+  "desc": "中图网：网上书店，创办于1998年，通过好书推荐、畅销书、淘书团、特色专题等栏目及各种促销活动，致力于为读者提供价廉物美的正版优质书籍，是爱书人的淘书圣地。",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.bookschina.com/"
+ },
+ "qd-tpl-12570": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-13147": {
+  "host": "www.1000qm.vip",
+  "title": "登录 - 阡陌居 - Powered by Discuz!",
+  "desc": ",阡陌居",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.1000qm.vip/"
+ },
+ "qd-tpl-13336": {
+  "host": "bbs.rhino3d.us",
+  "title": "摩登犀牛网",
+  "desc": "来自台湾的Rhino(犀牛)网站,中国顶尖Rhino(犀牛)培训机构",
+  "category": "forum",
+  "icon": "",
+  "base": "http://bbs.rhino3d.us/"
+ },
+ "qd-tpl-13463": {
+  "host": "www.mnpc.net",
+  "title": "梦楠分享-专注Windows精简系统分享平台",
+  "desc": "梦楠分享是专注 Windows 精简系统的专业分享平台，提供纯净无捆绑、流畅高效的 Windows 精简版系统镜像。覆盖多版本适配，满足轻量化办公、老旧设备升级等需求，分享优质系统资源与安装教程。",
+  "category": "other",
+  "icon": "https://www.mnpc.net/favicon.ico",
+  "base": "https://www.mnpc.net/"
+ },
+ "qd-tpl-14196": {
+  "host": "skyeysnow.com",
+  "title": "Skyey Snow - Top Page",
+  "desc": "",
+  "category": "other",
+  "icon": "skyey/login/images/favicon4.ico",
+  "base": "https://skyeysnow.com/"
+ },
+ "qd-tpl-14435": {
+  "host": "v1.xianbao.net",
+  "title": "新赚吧|赚客吧|唯一线报|活动线报|实时线报|聚合线报|论坛社区 - 新赚吧",
+  "desc": "新赚吧，有你更精彩！赚客吧友的新家园，全网实时线报爆料火热的论坛社区，订阅关注每日优惠线报，实时推送给你，让你不会错过每一条优惠！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://v1.xianbao.net/"
+ },
+ "qd-tpl-14559": {
+  "host": "www.shoudian.org",
+  "title": "手电大家谈-手电筒爱好者之家|LED|强光 - Powered by Discuz!",
+  "desc": "手电,led,激光,白炽灯,车灯,头灯,文玩,电池,电源",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.shoudian.org/"
+ },
+ "qd-tpl-14813": {
+  "host": "www.baogaoting.com",
+  "title": "报告厅-报告_研报_行业报告_文档资料_会议资料，有用的资料都在这",
+  "desc": "有用的资料都在这，专业研报、文库、会议资料分享社区，与用户共建有价值资料分享平台，收录各家机构、个人研报，免费、付费阅读，并提供下载和分销等服务",
+  "category": "forum",
+  "icon": "https://www.baogaoting.com/favicon.ico",
+  "base": "https://www.baogaoting.com/"
+ },
+ "qd-tpl-15618": {
+  "host": "www.gjtt.net",
+  "title": "港剧天堂 | 专注经典怀旧港剧资源",
+  "desc": "港剧天堂网（www.gjtt.net）是一个专注香港电影、香港电视剧的影视论坛，为港剧爱好者提供下载经典怀旧高清港剧百度云资源",
+  "category": "media",
+  "icon": "https://www.gjtt.net/favicon.ico",
+  "base": "https://www.gjtt.net/"
+ },
+ "qd-tpl-16227": {
+  "host": "zhutix.com",
+  "title": "致美化 - 视觉美化研究平台",
+  "desc": "致美化是国内专注于视觉美化的研究及交流平台，聚集了超过50万的活跃用户，你可以在此个性化你的设备，探索及下载丰富多彩的电脑主题、壁纸、图标、皮肤等酷炫的美化素材及教程。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://zhutix.com/"
+ },
+ "qd-tpl-16599": {
+  "host": "api-user.huami.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-17505": {
+  "host": "miji8.com",
+  "title": "古今失传秘籍-秘籍-秘籍网",
+  "desc": "首页",
+  "category": "other",
+  "icon": "",
+  "base": "https://miji8.com/"
+ },
+ "qd-tpl-1880": {
+  "host": "appletuan.com",
+  "title": "苹果团 | 购买苹果产品的完美之地",
+  "desc": "苹果团,购买苹果,Apple,iPhone,港版港行原封,带票美版,澳门版原封带小票,日版,无锁,有锁,iPhone,iPhone 13,iPhone 13 Pro Max,S7,iPhone 13 Mini,14寸,16寸,M1,M1 Pro,M1 Max,Macbook,Macbook Pro,iMac Pro",
+  "category": "other",
+  "icon": "",
+  "base": "https://appletuan.com/"
+ },
+ "qd-tpl-18832": {
+  "host": "www.jpgoodbuy.com",
+  "title": "日本转运_日本代购_日本亚马逊_日淘_日本转运公司JPGOODBUY官网",
+  "desc": "JPGOODBUY日本好买转运是日本安全、放心的老牌日本转运公司。提供专业、优质的日本转运和日本代购服务。我们致力于提升顾客的日淘体验和日本海淘品质。",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.jpgoodbuy.com/"
+ },
+ "qd-tpl-19234": {
+  "host": "lsptu11.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://lsptu11.com/"
+ },
+ "qd-tpl-19515": {
+  "host": "www.bbshh.top",
+  "title": "最后之庭-萌出血论坛 -",
+  "desc": "最后之庭-萌出血论坛",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.bbshh.top/"
+ },
+ "qd-tpl-2063": {
+  "host": "i.pcbeta.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://i.pcbeta.com/"
+ },
+ "qd-tpl-21021": {
+  "host": "zimaoxy.com",
+  "title": "紫猫学园 - 脚本编程专业教学分享平台",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://zimaoxy.com/"
+ },
+ "qd-tpl-21143": {
+  "host": "dao.gyyx.cn",
+  "title": "道可道论坛-问道官方论坛-光宇游戏",
+  "desc": "精品免费回合网游，百万在线巅峰巨作，问道官方论坛，聚集海量道友资讯，展示玩家风采，切磋技术，分享攻略，抒发情感，交友互动。",
+  "category": "forum",
+  "icon": "https://dao.gyyx.cn/favicon.ico",
+  "base": "https://dao.gyyx.cn/"
+ },
+ "qd-tpl-22083": {
+  "host": "community.iqiyi.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-22239": {
+  "host": "club.hares.top",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-22541": {
+  "host": "www.55188.com",
+  "title": "Loading",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.55188.com/"
+ },
+ "qd-tpl-24228": {
+  "host": "www.yunzmb.net",
+  "title": "Welcome",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://www.yunzmb.net/"
+ },
+ "qd-tpl-24590": {
+  "host": "www.52ch.net",
+  "title": "成都吃喝玩乐网_80后社区_同城交易社群_吃喝玩乐网 - [www.52ch.net]",
+  "desc": "成都80后社区，涵盖同城交易、美食、旅游、房产、二手交易及电影资讯等，提供全面的生活、消费、宠物、装修设计、聚会、时尚、交友、情感、汽车、亲子、游戏、票务信息和交流平台。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.52ch.net/"
+ },
+ "qd-tpl-26400": {
+  "host": "tuniu2.ps6b.com",
+  "title": "My Yii Application",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://tuniu2.ps6b.com/"
+ },
+ "qd-tpl-26714": {
+  "host": "club.ccmnn.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-27818": {
+  "host": "api.passnat.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-28216": {
+  "host": "i.zaimanhua.com",
+  "title": "manhua-i",
+  "desc": "",
+  "category": "other",
+  "icon": "https://i.zaimanhua.com/favicon.ico",
+  "base": "https://i.zaimanhua.com/"
+ },
+ "qd-tpl-28412": {
+  "host": "bbs.dgxy.cc",
+  "title": "动感炫音-bbs.dgxy.cc-HiFi发烧无损音乐免费下载,APE,FLAC,WAV,CD,MP3专辑 -",
+  "desc": "动感炫音-bbs.dgxy.cc,专业的HiFi发烧无损音乐分享论坛，分享高音质无损音乐免费下载。提供ape、flac、wav、mp3、aac等格式专辑",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.dgxy.cc/"
+ },
+ "qd-tpl-28958": {
+  "host": "bbs.oldmanemu.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-3012": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-30655": {
+  "host": "www.fzbw.cn",
+  "title": "父子被窝 &#8211; 与孩子一起快乐学习",
+  "desc": "提供早教方面的资源分享，跟大家一起交流育儿中的心得和感悟！",
+  "category": "forum",
+  "icon": "https://www.fzbw.cn/wp-content/uploads/2022/01/favicon.ico",
+  "base": "https://www.fzbw.cn/"
+ },
+ "qd-tpl-31907": {
+  "host": "www.horou.com",
+  "title": "河洛网(horou.com)-网络文学爱好者聚集地",
+  "desc": "网文动态,网文资讯,好书推荐",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.horou.com/"
+ },
+ "qd-tpl-32646": {
+  "host": "app.hbooker.com",
+  "title": "欢乐书客APP下载-非常有趣的宅文小说阅读基地",
+  "desc": "欢乐书客官网,欢乐书客官方下载地址,欢乐书客创作平台",
+  "category": "other",
+  "icon": "https://app.hbooker.com/resources/images/favicon.ico",
+  "base": "https://app.hbooker.com/"
+ },
+ "qd-tpl-33076": {
+  "host": "www.tsliuyu.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-33670": {
+  "host": "api-cloudgame.mihoyo.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-33947": {
+  "host": "n.cg.163.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-33989": {
+  "host": "club.fnnas.com",
+  "title": "门户",
+  "desc": "首页",
+  "category": "forum",
+  "icon": "",
+  "base": "https://club.fnnas.com/"
+ },
+ "qd-tpl-35176": {
+  "host": "api.juejin.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://api.juejin.cn/"
+ },
+ "qd-tpl-35678": {
+  "host": "bbs.huorong.cn",
+  "title": "火绒安全官方论坛",
+  "desc": "火绒安全论坛",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.huorong.cn/"
+ },
+ "qd-tpl-35861": {
+  "host": "yige.baidu.com",
+  "title": "百度文心助手 - 办公学习一站解决",
+  "desc": "百度文心助手，一站式解决复杂问题，激发PC端超级生产力！独有「灵感探索」功能深入剖析问题核心，智能文字创作、图片创作、AI阅读、智能体海量应用启迪无限创意，开启高效智能学习办公新篇章！",
+  "category": "other",
+  "icon": "https://www.baidu.com/favicon.ico",
+  "base": "https://yige.baidu.com/"
+ },
+ "qd-tpl-35948": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-36790": {
+  "host": "gztown.org",
+  "title": "港知堂社区 - Powered by Discuz!",
+  "desc": "港知堂社区",
+  "category": "forum",
+  "icon": "",
+  "base": "https://gztown.org/"
+ },
+ "qd-tpl-37391": {
+  "host": "www.kejiwanjia.net",
+  "title": "科技玩家 &#8211; 发现科技的更多面",
+  "desc": "专注科技领域，探索软硬件新玩法。关注群晖NAS、路由器、电视/游戏盒子、手机，墨水屏设备等硬件的玩法，分享青龙面板、elecv2p、telegram、圈x、tiktok等软件使用教程，收集软件、主题、系统资源。发现科技更多玩法与可能性。",
+  "category": "game",
+  "icon": "https://www.kejiwanjia.net/wp-content/uploads/2021/10/cropped-科技玩家_logo-32x32.png",
+  "base": "https://www.kejiwanjia.net/"
+ },
+ "qd-tpl-3766": {
+  "host": "www.dawandao.com",
+  "title": "大碗岛漫画 漫画教程 sai教程 手绘教程 ComicStudio 绘图软件下载 - Powered-官网首页",
+  "desc": "大碗岛漫画网站(www.dawandao.com)提供漫画教程,Sai教程,动漫绘画,手绘教程,ps手绘教程,ComicStudio教程,绘图软 件免费下载,学画漫画,cg插画教程，漫画学习论坛",
+  "category": "forum",
+  "icon": "data:;base64,iVBORw0KGgo=",
+  "base": "http://www.dawandao.com/"
+ },
+ "qd-tpl-38021": {
+  "host": "www.lyocy.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-38409": {
+  "host": "www.hmoe12.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-39186": {
+  "host": "ftzylt.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://ftzylt.cn/"
+ },
+ "qd-tpl-39250": {
+  "host": "gamekegs.com",
+  "title": "登录 - 游戏大桶 GKinto Gamekegs &#8211; PC/PS4/Switch/Xbox全平台游戏免费资源分享下载",
+  "desc": "",
+  "category": "game",
+  "icon": "https://gamekegs.com/wp-content/uploads/2023/01/09140534726.png",
+  "base": "https://gamekegs.com/"
+ },
+ "qd-tpl-39426": {
+  "host": "masiro.me",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-395": {
+  "host": "bbs.houdao.com",
+  "title": "猴岛论坛",
+  "desc": "猴岛社区",
+  "category": "forum",
+  "icon": "https://img.houdao.com/optimized/1X/09ff7d8994ef8937b578a5fca82d342fcc61c186_2_32x32.png",
+  "base": "https://bbs.houdao.com/"
+ },
+ "qd-tpl-403": {
+  "host": "www.u-share.cn",
+  "title": "万由电子的客户服务官网 - Powered by Discuz!",
+  "desc": "万由电子的客户服务官网",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.u-share.cn/"
+ },
+ "qd-tpl-40496": {
+  "host": "www.linovel.net",
+  "title": "轻之文库轻小说-懂阅读更懂创作的轻小说平台丨发现和创造有趣的故事",
+  "desc": "轻之文库，中国的轻小说文库。让我们在二次元的世界里一同创作有趣的故事！定期举办轻小说新人赏，提供APP下载。",
+  "category": "other",
+  "icon": "https://www.linovel.net/favicon.ico",
+  "base": "https://www.linovel.net/"
+ },
+ "qd-tpl-40544": {
+  "host": "www.oahelp.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-41424": {
+  "host": "www.jiaobenwang.com",
+  "title": "网游单机网-脚本王-网游单机-游戏藏宝湾-网单一键端-手游服务端-页游服务端-VM一键端-GM工具-游戏源代码",
+  "desc": "www.cangbaowan.top(藏宝湾)-jiaobenwang.com脚本王（脚本网）是一个收集分享网单、网游单机、手游、页游、端游源码,网游服务端,游戏一键端,VM一键端,游戏架设教学等各类资源的网站,全站资源亲测可用。原神,TERA,神鬼传奇,神鬼世界,神魔大陆,诛仙3,帝国,幻想神域,路尼亚战记,梦幻西游",
+  "category": "game",
+  "icon": "https://pic1.imgdb.cn/i/0343kOttvNdrNmY95YIjhP.png",
+  "base": "https://www.jiaobenwang.com/"
+ },
+ "qd-tpl-415": {
+  "host": "www.sayhuahuo.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-41529": {
+  "host": "www.gopojie.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-44569": {
+  "host": "api.lkong.com",
+  "title": "Welcome to nginx!",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://api.lkong.com/"
+ },
+ "qd-tpl-45181": {
+  "host": "www.tiangal.com",
+  "title": "天遊二次元-非专业的PC及APP之Galgame情报，专攻汉化文字游戏，原天使二次元",
+  "desc": "最新最全二次元游戏galgame资讯介绍及下载资源。",
+  "category": "game",
+  "icon": "https://www.tiangal.com/wp-content/uploads/2022/04/cropped-2022042217411468-32x32.png",
+  "base": "https://www.tiangal.com/"
+ },
+ "qd-tpl-45950": {
+  "host": "auth.sonkwo.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-45976": {
+  "host": "www.55188.com",
+  "title": "Loading",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.55188.com/"
+ },
+ "qd-tpl-47957": {
+  "host": "www.uotan.cn",
+  "title": "柚坛社区",
+  "desc": "你的玩机资源库",
+  "category": "forum",
+  "icon": "https://www.uotan.cn/data/assets/logo/fa.jpg",
+  "base": "https://www.uotan.cn/"
+ },
+ "qd-tpl-48063": {
+  "host": "caigamer.cn",
+  "title": "菜玩 CAIGAMER · 分站入口",
+  "desc": "菜玩 CAIGAMER 旗下站点统一入口：社区、下载站、俱乐部等。心怀热爱，菜也要玩。",
+  "category": "forum",
+  "icon": "assets/icon1-pixel-384.png",
+  "base": "https://caigamer.cn/"
+ },
+ "qd-tpl-48330": {
+  "host": "www.tenlonstudio.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-48369": {
+  "host": "4k3dyptt.com",
+  "title": "原盘天堂-专业提供海量4k 3d 2d蓝光原盘资源bt下载，独家高速满带宽下载链接 - Powered by Discuz!",
+  "desc": "首页",
+  "category": "forum",
+  "icon": "",
+  "base": "https://4k3dyptt.com/"
+ },
+ "qd-tpl-48488": {
+  "host": "www.wnflb2023.com",
+  "title": "首页 - 福利吧论坛/万能的福利吧",
+  "desc": "首页 ,福利吧论坛/万能的福利吧",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.wnflb2023.com/"
+ },
+ "qd-tpl-49419": {
+  "host": "bbs.hh010.com",
+  "title": "鸿鹄论坛-CCNA,HCIA,思科华为,CCNA题库,CCNA考试,网络工程师论坛,CCIE,HCIP题库,思科认证,华为认证,软考论坛 - 鸿鹄论坛",
+  "desc": "鸿鹄论坛,专业的思科华为H3C锐捷网络工程师技术社区,内容覆盖思科认证,CCNA,HCIA,CCNA题库,vmware论坛,H3C认证,juniper认证,红帽认证,模拟器技术,软考,VCP认证,PMP认证,锐捷认证,IT认证论坛。",
+  "category": "forum",
+  "icon": "https://bbs.hh010.com/favicon.ico",
+  "base": "https://bbs.hh010.com/"
+ },
+ "qd-tpl-49890": {
+  "host": "www.tsdm39.com",
+  "title": "天使动漫论坛 - 梦开始的地方 一个能轻松聊天结识同好的温馨小论坛 Angel Beats|TSDM字幕组|天使动漫网 - Powered by Discuz!",
+  "desc": "天使动漫论坛 - 梦开始的地方 一个能轻松聊天结识同好的温馨小论坛 Angel Beats|TSDM字幕组|天使动漫网",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.tsdm39.com/"
+ },
+ "qd-tpl-50019": {
+  "host": "www.bandbbs.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-50755": {
+  "host": "uiwow.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://uiwow.com/"
+ },
+ "qd-tpl-51066": {
+  "host": "www.byzhihuo.com",
+  "title": "CG模型下载网_动画CG模型设计_游戏CG下载_CG动漫-不移之火资源网",
+  "desc": "不移之火美术资源网-专业的动漫游戏美术资源分享、学习平台，包含游戏、漫画、插画、动画、手绘、艺用素材，为广大的动漫游戏美术从业者以及爱好者提供相关的资讯、灵感与素材。",
+  "category": "media",
+  "icon": "",
+  "base": "https://www.byzhihuo.com/"
+ },
+ "qd-tpl-51450": {
+  "host": "www.52pojie.cn",
+  "title": "吾爱破解 - 52pojie.cn",
+  "desc": "吾爱破解论坛深耕软件逆向工程与反病毒技术领域，汇聚众多技术爱好者的智慧与经验，共同探索与分享前沿安全技术和防护策略，构建业内最具影响力的技术交流平台。",
+  "category": "forum",
+  "icon": "https://www.52pojie.cn/favicon.svg",
+  "base": "https://www.52pojie.cn/"
+ },
+ "qd-tpl-51690": {
+  "host": "www.tekqart.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-51793": {
+  "host": "www.zhuoyoux.com",
+  "title": "爱桌游-桌游玩家的大本营",
+  "desc": "爱桌游是专为桌面游戏爱好者打造的民间非营利交流社区。站内汇集了由社区网友自发分享的桌游研究心得、双语规则探讨及玩家自制（DIY）排版创意。这里还有众多硬核玩家自发翻译的模拟技术汉化交流，旨在帮助国内同好更快速、更准确地了解海外前沿游戏文化",
+  "category": "forum",
+  "icon": "https://www.zhuoyoux.com/favicon.ico",
+  "base": "https://www.zhuoyoux.com/"
+ },
+ "qd-tpl-53579": {
+  "host": "music.163.com",
+  "title": "网易云音乐",
+  "desc": "网易云音乐是一款专注于发现与分享的音乐产品，依托专业音乐人、DJ、好友推荐及社交功能，为用户打造全新的音乐生活。",
+  "category": "media",
+  "icon": "https://s1.music.126.net/style/favicon.ico?v20180823",
+  "base": "https://music.163.com/"
+ },
+ "qd-tpl-53901": {
+  "host": "pan.baidu.com",
+  "title": "百度网盘-免费云盘丨文件共享软件丨超大容量丨存储安全",
+  "desc": "",
+  "category": "cloud",
+  "icon": "",
+  "base": "https://pan.baidu.com/"
+ },
+ "qd-tpl-54960": {
+  "host": "m.jjwxc.net",
+  "title": "晋江文学城-手机版",
+  "desc": "手机版_晋江文学城",
+  "category": "other",
+  "icon": "",
+  "base": "https://m.jjwxc.net/"
+ },
+ "qd-tpl-55834": {
+  "host": "www.wlyxmusic.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-55880": {
+  "host": "duokan.club",
+  "title": "人机验证",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "https://duokan.club/"
+ },
+ "qd-tpl-56295": {
+  "host": "www.kujiale.com",
+  "title": "酷家乐 - 全场景在线3D云设计平台 - 群核科技旗下",
+  "desc": "酷家乐是一款在线高效云设计软件，3步上手，10秒做出超清3D效果图，平台有着6500多万的注册用户，合作企业达到了4万多家，同时还为广大业主朋友、房产从业者提供累计3.6亿免费设计素材及4亿+设计方案，覆盖全国90%户型的户型图以及海量装修效果图、3D模型素材。",
+  "category": "other",
+  "icon": "https://qhstaticssl.kujiale.com/static/images/favicon.ico",
+  "base": "https://www.kujiale.com/"
+ },
+ "qd-tpl-56345": {
+  "host": "www.gtloli.gay",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-57133": {
+  "host": "www.yiqibixin.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-57213": {
+  "host": "www.k7d.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-58541": {
+  "host": "bbs.tianshi.one",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-58887": {
+  "host": "minekuai.com",
+  "title": "麦块联机",
+  "desc": "麦块联机是中国领先的游戏联机平台，提供我的世界/七日杀/幻兽帕鲁等热门游戏免费联机服务。一键开服，无需复杂设置，稳定可靠，7x24小时在线支持。",
+  "category": "game",
+  "icon": "https://minekuai.com/favicons/android-icon-48x48.png?v=mk2",
+  "base": "https://minekuai.com/"
+ },
+ "qd-tpl-59413": {
+  "host": "legado.cn",
+  "title": "阅读论坛",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "http://legado.cn/"
+ },
+ "qd-tpl-60238": {
+  "host": "bbs.vc52.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-60333": {
+  "host": "feixueacg.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-62489": {
+  "host": "www.stcaimcu.com",
+  "title": "国芯论坛 - AI32位8051交流社区",
+  "desc": "国芯论坛",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.stcaimcu.com/"
+ },
+ "qd-tpl-63072": {
+  "host": "h.shanse8.com",
+  "title": "中文汉化|专业汉化网站 - www.shanse8.com",
+  "desc": "中文汉化（原中国汉化官网）是专业汉化[3D、影视后期、非编]常用软件及高级渲染器等外挂插件，专业制作晴窗汉化字典包，CG中文教程制作，CG资源共享",
+  "category": "media",
+  "icon": "favicon.ico?v=3",
+  "base": "https://h.shanse8.com/"
+ },
+ "qd-tpl-63093": {
+  "host": "www.lgych.com",
+  "title": "蓝光演唱会 - ISO_BDMV_DVD_BD原盘高清演唱会下载站_Blu-ray concert",
+  "desc": "蓝光演唱会-高清原盘演唱会下载网站，专注iso和bdmv格式的蓝光Blu-ray Disc音乐会下载，本站有香港、大陆、台湾、日本、欧美演唱会。",
+  "category": "pt",
+  "icon": "https://www.lgych.com/wp-content/uploads/2020/11/tubiao.png",
+  "base": "https://www.lgych.com/"
+ },
+ "qd-tpl-6328": {
+  "host": "www.doki8.com",
+  "title": "Loading..",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://www.doki8.com/"
+ },
+ "qd-tpl-63396": {
+  "host": "bbs.hassbian.com",
+  "title": "HomeAssistant论坛 | HomeKit论坛 | Node-Red论坛 | ESPHome论坛-『瀚思彼岸』» 智能家居技术论坛！ - Powered",
+  "desc": "『瀚思彼岸』Home Assistant智能家居技术论坛，分享Home Assistant技术，发布原创HomeAssistant教程，发布智能硬件DIY，让你尽情感受『智能家庭』的魅力！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.hassbian.com/"
+ },
+ "qd-tpl-64684": {
+  "host": "huli.moe",
+  "title": "Redirecting...",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://huli.moe/"
+ },
+ "qd-tpl-66103": {
+  "host": "hunacg.cc",
+  "title": "一番魂 - 应有尽有",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://hunacg.cc/"
+ },
+ "qd-tpl-67434": {
+  "host": "club.fnnas.com",
+  "title": "门户",
+  "desc": "首页",
+  "category": "forum",
+  "icon": "",
+  "base": "https://club.fnnas.com/"
+ },
+ "qd-tpl-68156": {
+  "host": "note.youdao.com",
+  "title": "有道云笔记｜亿万用户的选择",
+  "desc": "有道云笔记是一款多平台记录工具，支持扫描、语音、Markdown、收藏等多种记录方式，内容多端实时同步。强大的AI工具带来全方位赋能，帮你提效减负；微信、微博等优质内容一键收藏到笔记，全面助力高效学习和工作。",
+  "category": "tool",
+  "icon": "https://note.youdao.com/favicon.ico",
+  "base": "https://note.youdao.com/"
+ },
+ "qd-tpl-68410": {
+  "host": "www.tiangal.com",
+  "title": "天遊二次元-非专业的PC及APP之Galgame情报，专攻汉化文字游戏，原天使二次元",
+  "desc": "最新最全二次元游戏galgame资讯介绍及下载资源。",
+  "category": "game",
+  "icon": "https://www.tiangal.com/wp-content/uploads/2022/04/cropped-2022042217411468-32x32.png",
+  "base": "https://www.tiangal.com/"
+ },
+ "qd-tpl-69362": {
+  "host": "www.chinapyg.com",
+  "title": "飘云阁 - PYG|安卓软件|iOS越狱|苹果破解|移动安全|www.chinapyg.com - Powered by Discuz!",
+  "desc": "飘云阁致力于软件安全、游戏外挂及病毒分析的前沿，丰富的学习教程免费向广大用户提供，由国内外安全界知名人士共同维护",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.chinapyg.com/"
+ },
+ "qd-tpl-69885": {
+  "host": "www.iiishu.com",
+  "title": "登录 - 爱阅书吧",
+  "desc": ",爱阅书吧",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.iiishu.com/"
+ },
+ "qd-tpl-70420": {
+  "host": "www.chinadsl.net",
+  "title": "宽带技术网 - Powered by Discuz!",
+  "desc": "宽带技术网【ChinAdsl.Net】国内专业宽带技术交流社区",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.chinadsl.net/"
+ },
+ "qd-tpl-71223": {
+  "host": "mudaiba.com",
+  "title": "welcome",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://mudaiba.com/"
+ },
+ "qd-tpl-71535": {
+  "host": "api.v2.rainyun.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-71877": {
+  "host": "www.iopq.net",
+  "title": "藏宝湾网游单机站&nbsp|&nbsp最专业的网单论坛 - Powered by Discuz!",
+  "desc": "最专业的网单论坛,中国的网单发源地,拥有数百种种类繁多的网络游戏单机版资源,并提供游戏架设安装帮助以及讨论等!",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.iopq.net/"
+ },
+ "qd-tpl-72170": {
+  "host": "sns.oddba.cn",
+  "title": "逃离塔科夫中文社区",
+  "desc": "ODDBA社区-逃离塔科夫交流社区_逃离塔科夫中文离线版,逃离塔科夫离线版下载,逃离塔科夫MOD,逃离塔科夫修改器,逃离塔科夫皮肤,逃离塔科夫教程,其他游戏Death Matter、MC、Arma3",
+  "category": "forum",
+  "icon": "https://static.oddba.cn/favicon.ico",
+  "base": "https://sns.oddba.cn/"
+ },
+ "qd-tpl-72191": {
+  "host": "www.manhuabudangbbs.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-75044": {
+  "host": "www.7risha.com",
+  "title": "七日杀中文网 - 7 Days to Die MOD下载_攻略_联机服务器 | 七日杀玩家社区论坛",
+  "desc": "七日杀中文网是专业的7 Days to Die国内玩家社区论坛，提供最新七日杀MOD模组下载、生存攻略、联机教程、服务器推荐、新手指南等优质内容。汇聚国内玩家经验分享，助你在僵尸末日世界中生存更久！",
+  "category": "forum",
+  "icon": "https://img.7risha.com/2019/07/favicon.ico",
+  "base": "https://www.7risha.com/"
+ },
+ "qd-tpl-7522": {
+  "host": "www.58shuyou.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "data:,",
+  "base": "http://www.58shuyou.com/"
+ },
+ "qd-tpl-75808": {
+  "host": "teaeee.com",
+  "title": "二次元下午茶-里番|同人|画集|CG|萌图",
+  "desc": "二次元下午茶,里番,同人,画集,CG,萌图",
+  "category": "other",
+  "icon": "https://teaeee.com/wp-content/uploads/2018/07/cropped-@EBI16X2JGCNRC@ZTQLM-e1530781181463-32x32.png",
+  "base": "https://teaeee.com/"
+ },
+ "qd-tpl-75955": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-75968": {
+  "host": "bj.wowdata.top",
+  "title": "魔兽大数据-让一部分人先看到商机-老胡",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://bj.wowdata.top/"
+ },
+ "qd-tpl-76009": {
+  "host": "iosyc.com",
+  "title": "程序未授权",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://iosyc.com/"
+ },
+ "qd-tpl-76115": {
+  "host": "bbs.zdfx.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-76225": {
+  "host": "5ixmt.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://5ixmt.com/"
+ },
+ "qd-tpl-76546": {
+  "host": "18moe.net",
+  "title": "萌次元发布页公告",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://18moe.net/"
+ },
+ "qd-tpl-7656": {
+  "host": "bbs.91bdqu.com",
+  "title": "文献互助-谷粉互助｜10秒响应文献互助平台",
+  "desc": "谷粉互助：10秒极速响应的学术文献求助平台！AI应助+全学科覆盖，免费获取期刊/论文/图书资源。全球学者共建共享，从此告别‘下载无门’！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.91bdqu.com/"
+ },
+ "qd-tpl-77152": {
+  "host": "www.kxdao.net",
+  "title": "科学刀 - 开放交流，共享精神，走进科学刀论坛 - Powered by Discuz!",
+  "desc": "让我们一起走进科学,加入科学刀,论坛有娱乐区探讨交流,求助悬赏,科学区精品软件,游戏工具,更有一批热爱网络的小伙伴们！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.kxdao.net/"
+ },
+ "qd-tpl-77245": {
+  "host": "www.rclou.cn",
+  "title": "二层楼源码网-站长精选网站源码资源分享平台",
+  "desc": "二层楼源码网(rclou.cn)专注于网络源码资源分享,提供网站源码,网站模板,主题模板,手机源码程序,模板设计素材,开发教程以及站长资源下载,为建站开发人员提供优质的服务。",
+  "category": "other",
+  "icon": "https://www.rclou.cn/wp-content/uploads/2020/07/1595188139-339832539ac6b3f-e1595188181395.png",
+  "base": "https://www.rclou.cn/"
+ },
+ "qd-tpl-77385": {
+  "host": "www.youjiaoku.com",
+  "title": "动画片下载-儿歌下载-少儿英语动画片-幼儿英语下载-幼教库",
+  "desc": "幼儿网站幼教库是专业的幼儿早教资料下载网站，主要提供儿童动画片下载、儿歌下载、少儿科普动画片、少儿英语动画片、幼儿英语下载、巧虎下载、超级飞侠下载、小猪佩奇下载等大量动画片下载，如需下载早教视频资料，欢迎访问幼教库。",
+  "category": "media",
+  "icon": "https://img.alicdn.com/imgextra/i1/2201225105817/O1CN01WIQ5An1sqEq3UZ6dm_!!2201225105817.jpg",
+  "base": "https://www.youjiaoku.com/"
+ },
+ "qd-tpl-77412": {
+  "host": "api.feeprint.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-77726": {
+  "host": "bbs.kanxue.com",
+  "title": "看雪安全社区｜专业技术交流与安全研究论坛",
+  "desc": "看雪安全社区｜一个非营利性质的技术交流平台，专注于软件与系统安全、逆向工程、漏洞研究等领域的专业讨论",
+  "category": "forum",
+  "icon": "https://bbs.kanxue.com/view/img/favicon.ico",
+  "base": "https://bbs.kanxue.com/"
+ },
+ "qd-tpl-7868": {
+  "host": "{{domian}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-7878": {
+  "host": "www.ssdvd.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-78800": {
+  "host": "bbs.ikuai8.com",
+  "title": "iKuai爱快路由官方论坛 - Powered by Discuz!",
+  "desc": "iKuai爱快流控路由官方网站-免费流控路由",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.ikuai8.com/"
+ },
+ "qd-tpl-78916": {
+  "host": "bbs.meizu.cn",
+  "title": "魅族社区-魅族官网论坛-魅族智能手机官方交流平台",
+  "desc": "魅族社区是魅族科技官方论坛，您可以在这里浏览最新的魅族资讯、获取 Flyme 更新、交流玩机技巧心得、参与活动互动、分享参与各地魅族魅友家活动、与千万魅友畅谈。魅族社区欢迎您的到来！",
+  "category": "forum",
+  "icon": "https://myplus.res.meizu.com/favicon.ico",
+  "base": "https://bbs.meizu.cn/"
+ },
+ "qd-tpl-79287": {
+  "host": "www.dotmu.net",
+  "title": "论坛-飘雪粤语社区《飘粤社》专注传承粤语文化的社区",
+  "desc": "论坛-飘雪粤语社区《飘粤社》专注传承粤语文化的社区",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.dotmu.net/"
+ },
+ "qd-tpl-7936": {
+  "host": "www.tuxren.com",
+  "title": "土星人论坛-专业的化工机械人交流平台",
+  "desc": "土星人论坛是一群想逃离地球到土星发展的化机人交流网站，誓必要将土星改造成化工机械星球，成为化机人的一个乐园",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.tuxren.com/"
+ },
+ "qd-tpl-79773": {
+  "host": "m.xiang5.com",
+  "title": "免费小说下载-无弹窗全本阅读-香网言情小说手机版",
+  "desc": "香网-免费言情小说大全,好看的言情小说免费阅读网,提供都市言情小说、古代言情小说、校园言情小说、 穿越言情小说、港台言情小说、现代言情小说。",
+  "category": "other",
+  "icon": "",
+  "base": "https://m.xiang5.com/"
+ },
+ "qd-tpl-82019": {
+  "host": "www.houqijun.vip",
+  "title": "后期菌资源村",
+  "desc": "汇聚全网优质素材、软件、插件、教程、预设、模板等资源的学习社群，致力于打造超优质的传媒类资源共享&学习平台。",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.houqijun.vip/"
+ },
+ "qd-tpl-82268": {
+  "host": "91ssly.xyz",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-82650": {
+  "host": "ld246.com",
+  "title": "链滴 - 记录生活，连接点滴",
+  "desc": "记录生活，连接点滴。",
+  "category": "other",
+  "icon": "https://ld246.com/images/favicon.png",
+  "base": "https://ld246.com/"
+ },
+ "qd-tpl-82923": {
+  "host": "bbs.ijingyi.com",
+  "title": "精易论坛——程序设计学习交流技术论坛",
+  "desc": "富有学习气氛的编程技术论坛。易语言答疑互助模式，让新手的疑问得到解决，让高手接到软件定制业务。-精易e语言论坛！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.ijingyi.com/"
+ },
+ "qd-tpl-82930": {
+  "host": "forum.naixi.net",
+  "title": "奶昔论坛",
+  "desc": "",
+  "category": "forum",
+  "icon": "",
+  "base": "https://forum.naixi.net/"
+ },
+ "qd-tpl-82957": {
+  "host": "kohcamp.qq.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-83153": {
+  "host": "wngamebox.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "http://wngamebox.cn/"
+ },
+ "qd-tpl-83822": {
+  "host": "www.txtnovel.top",
+  "title": "书香门第",
+  "desc": "提供全本完结的TXT格式电子书免费下载,TXT小说下载,手机电子书下载,纯文字版小说下载,在这里,活跃的会员分享,负责的版主整理,带给您一个整洁舒适的小说下载环境",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.txtnovel.top/"
+ },
+ "qd-tpl-84520": {
+  "host": "{{domian}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-85845": {
+  "host": "www.biaozhun.org",
+  "title": "标准网 - 免费国家标准查询、下载网站 - 标准网_www.biaozhun.org",
+  "desc": "标准网是免费的标准分享、下载网站,分享国家、行业、地方、团体、标准下载查询、规范资料免费下载交流与分享平台。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.biaozhun.org/"
+ },
+ "qd-tpl-86177": {
+  "host": "www.lxmusic.cc",
+  "title": "洛雪音乐助手-软件分享",
+  "desc": "我们的宗旨：独乐乐不如众乐乐！ Android软件、破解软件、安卓、苹果、IOS！",
+  "category": "media",
+  "icon": "https://www.lxmusic.cc/wp-content/uploads/2025/11/68dfdbcdcb3b76717893d8b7_副本.png",
+  "base": "https://www.lxmusic.cc/"
+ },
+ "qd-tpl-86521": {
+  "host": "www.chinafix.com",
+  "title": "电脑维修论坛|手机维修论坛_迅维网",
+  "desc": "迅维网（www.chinafix.com）是国内专业的手机维修、电脑维修技术分享和交流论坛，为用户提供免费维修咨询服务，维修资料查询，有大量的手机维修技术、电脑维修技术教程，所有电脑维修和手机维修问题迎刃而解！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.chinafix.com/"
+ },
+ "qd-tpl-88053": {
+  "host": "www.52hb.com",
+  "title": "吾爱汇编-防破解,反调试,反汇编,软件安全,逆向分析-52hb.com",
+  "desc": "吾爱汇编专注于软件安全领域。学习软件逆向分析技术，使软件开发者能够更好的弥补软件缺陷，修复软件漏洞，提升软件安全，将损失降为最低。大量的软件加密解密教程，使软件开发者与代码逆向分析爱好者受益颇多。保护开发者的利益与版权是我们持之以恒的动力！吾爱汇编论坛将竭尽全力为软件安全领域献出微薄之力！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.52hb.com/"
+ },
+ "qd-tpl-8815": {
+  "host": "www.acgndog.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-88573": {
+  "host": "bdarea.net",
+  "title": "登录 BDarea - 萌盘总动员",
+  "desc": ",BDarea - 萌盘总动员",
+  "category": "other",
+  "icon": "",
+  "base": "https://bdarea.net/"
+ },
+ "qd-tpl-88827": {
+  "host": "f.xiaolz.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-88910": {
+  "host": "www.zhejiangfc1998.com",
+  "title": "浙江职业足球俱乐部",
+  "desc": "",
+  "category": "other",
+  "icon": "https://zhejiangfc1998.com/web/static/favicon.ico",
+  "base": "https://www.zhejiangfc1998.com/"
+ },
+ "qd-tpl-89910": {
+  "host": "999865.xyz",
+  "title": "冲上云霄 - 高速稳定机场|Clash·sing-box·V2Ray 订阅",
+  "desc": "冲上云霄 提供高速稳定的全球网络加速订阅,支持 Clash/sing-box/Shadowrocket/v2rayN 全平台,多地区节点,流媒体与 ChatGPT 解锁,注册即刻开通。",
+  "category": "airport",
+  "icon": "https://999865.xyz/favicon-csyx.ico",
+  "base": "https://999865.xyz/"
+ },
+ "qd-tpl-90149": {
+  "host": "www.pdawiki.com",
+  "title": "PDAWIKI",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.pdawiki.com/"
+ },
+ "qd-tpl-90150": {
+  "host": "zxcsol.com",
+  "title": "Redirecting...",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://zxcsol.com/"
+ },
+ "qd-tpl-90193": {
+  "host": "yinglianwan.top",
+  "title": "welcome",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://yinglianwan.top/"
+ },
+ "qd-tpl-90761": {
+  "host": "mult.utour.top",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-90770": {
+  "host": "www.mydigit.cn",
+  "title": "数码之家－爱科技,爱创意,爱折腾,我们都是技术控",
+  "desc": "数码之家网-技术知识分享平台",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.mydigit.cn/"
+ },
+ "qd-tpl-91157": {
+  "host": "www.right.com.cn",
+  "title": "恩山无线论坛 - Powered by Discuz!",
+  "desc": "恩山无线论坛-无线路由器爱好者的乐园",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.right.com.cn/"
+ },
+ "qd-tpl-91321": {
+  "host": "www.mmybt.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-91510": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-92510": {
+  "host": "www.abooky.com",
+  "title": "Redirecting...",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.abooky.com/"
+ },
+ "qd-tpl-93245": {
+  "host": "web.everphoto.cn",
+  "title": "审核中 | Reviewing",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://web.everphoto.cn/"
+ },
+ "qd-tpl-93560": {
+  "host": "www.rrcg.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-93712": {
+  "host": "{{domain}}",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-9390": {
+  "host": "www.qishulou.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-95739": {
+  "host": "passport.jlc.com",
+  "title": "嘉立创集团用户登录中心",
+  "desc": "嘉立创集团统一认证中心，一站式管理您的账号全生命周期。轻松实现注册、登录、注销等操作，为您提供安全、便捷的账号管理体验。",
+  "category": "other",
+  "icon": "",
+  "base": "https://passport.jlc.com/"
+ },
+ "qd-tpl-96694": {
+  "host": "www.devglan.com",
+  "title": "DevGlan - Tutorials, Developer Tools, Articles &amp; Stories",
+  "desc": "Explore programming tutorials, developer tools, interview questions, curated tech articles, and anonymous workplace stories on DevGlan.",
+  "category": "other",
+  "icon": "https://destatic.blob.core.windows.net/logos/favicon.ico",
+  "base": "https://www.devglan.com/"
+ },
+ "qd-tpl-9756": {
+  "host": "hifi.juyincar.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-97733": {
+  "host": "www.52cnp.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.52cnp.com/"
+ },
+ "qd-tpl-97919": {
+  "host": "tspapph5.yadeaiot.com.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": "favicon.ico",
+  "base": "https://tspapph5.yadeaiot.com.cn/"
+ },
+ "qd-tpl-98072": {
+  "host": "www.flyert.com.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-98295": {
+  "host": "www.xuexiniu.com",
+  "title": "学犀牛(Xuexiniu)中文网 - 工业设计互动平台 - Rhino/Keyshot/Grasshopper",
+  "desc": "国内最大的工业设计交流平台，百万犀牛软件爱好者和你一起学习犀牛，犀牛广泛用于工业设计、建筑设计等行业，学犀牛网校提供Rhino在线培训教学，grasshopper、t-splines、keyshot等教程",
+  "category": "forum",
+  "icon": "https://www.xuexiniu.com/favicon.ico",
+  "base": "https://www.xuexiniu.com/"
+ },
+ "qd-tpl-98411": {
+  "host": "www.ablesci.com",
+  "title": "文献互助平台 - 科研通(AbleSci.com)",
+  "desc": "科研通(AbleSci.com)文献互助平台，提供免费智能化文献下载服务，一键式智能识别文献信息，10秒内AI极速下载，解决各位科研学者朋友的文献下载需求。",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.ablesci.com/"
+ },
+ "qd-tpl-98440": {
+  "host": "www.proewildfire.cn",
+  "title": "安全验证中",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.proewildfire.cn/"
+ },
+ "qd-tpl-98569": {
+  "host": "www.soushu2030.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tpl-98908": {
+  "host": "mxwljsq.top",
+  "title": "登录 &mdash; 猫熊网络加速器",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://mxwljsq.top/"
+ },
+ "qd-tpl-98951": {
+  "host": "bbs.pinggu.org",
+  "title": "经管之家(原经济论坛)-国内活跃的经济、管理、金融、统计在线教育和咨询网站",
+  "desc": "经管之家是国内活跃的经管人士的网络社区平台，每个学经济学和管理学的都应该有个论坛帐号。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.pinggu.org/"
+ },
+ "qd-tpl-99222": {
+  "host": "www.huaxiashuyu.com",
+  "title": "ios,ios游戏,ios账号,苹果游戏,苹果软件-花夏数娱-苹果ios游戏软件",
+  "desc": "花夏数娱致力于苹果ios游戏应用软件分享",
+  "category": "game",
+  "icon": "https://www.huaxiashuyu.com/wp-content/uploads/2026/02/1771176677-4e9ffe363e19587-32x32.jpg",
+  "base": "https://www.huaxiashuyu.com/"
+ },
+ "qd-truckgame": {
+  "host": "truckgame.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-tv": {
+  "host": "www.bugutv.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-u2": {
+  "host": "u2.dmhy.org",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-v2ex": {
+  "host": "www.v2ex.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-vcb-studio": {
+  "host": "bbs.acgrip.com",
+  "title": "Anime字幕论坛 - Powered by Discuz!",
+  "desc": "动画字幕共享站",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.acgrip.com/"
+ },
+ "qd-vikacg-com": {
+  "host": "www.141312.best",
+  "title": "维咔VikACG[V站] - 肥宅们的欢乐家园",
+  "desc": "维咔VikACG由VikACG Pte. Ltd.运营，致力于各类动漫资源分享以及漫友交流，我们的Slogan是：肥宅们的欢乐家园。",
+  "category": "forum",
+  "icon": "https://www.141312.best/assets/moonlight/favicon.Bw9OcNt3.ico",
+  "base": "https://www.141312.best/"
+ },
+ "qd-vip": {
+  "host": "pbaccess.video.qq.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-vps": {
+  "host": "www.qqvps.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-vr": {
+  "host": "www.tangguo2.com",
+  "title": "糖果VR资源网 - 糖果分享网",
+  "desc": "提供最好最安全的VR、软件资源下载-糖果VR分享网",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.tangguo2.com/"
+ },
+ "qd-waikeung-net": {
+  "host": "waikeung.net",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-wheremylife": {
+  "host": "wheremylife.cn",
+  "title": "WhereMyLife: Kindle RSS 订阅新闻推送",
+  "desc": "为 Kindle 订阅 RSS，定时把文章推送给你。六年稳定服务，完全免费。A free service lets you subscribe rss feeds and have them delivered to your Kindle periodically.",
+  "category": "other",
+  "icon": "fivacon.ico",
+  "base": "https://wheremylife.cn/"
+ },
+ "qd-www-anywlan-com": {
+  "host": "www.anywlan.com",
+  "title": "无线论坛!专业的无线网络社区门户! 随时随地 万物无线!",
+  "desc": "专业的无线网络社区！随时随地 万物无线！",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.anywlan.com/"
+ },
+ "qd-www-diygm-com": {
+  "host": "www.diygm.com",
+  "title": "传奇服务端版本库-传奇手游源码「免费下载」传奇GM论坛基地",
+  "desc": "传奇手游服务端版本库提供大量优质传奇服务端手机游戏源码下载。传奇单机,商业开区版本,技术脚本,补丁素材,引擎登录器,工具教程等技术分享,打造传奇GM最好的交流基地平台。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.diygm.com/"
+ },
+ "qd-www-gycq-net": {
+  "host": "www.gycq.net",
+  "title": "公益传奇网-纯真传奇公益服评测分享基地|淘淘网络",
+  "desc": "公益传奇网是一个纯真的新开传奇公益群服评测分享基地，在这里可以找到您想玩的独家特色版本！",
+  "category": "other",
+  "icon": "",
+  "base": "https://www.gycq.net/"
+ },
+ "qd-x": {
+  "host": "bbs.upkk.com",
+  "title": "提示信息 - 【X】社区 [UPKK] - Powered by Discuz!",
+  "desc": ",【X】社区 [UPKK]",
+  "category": "forum",
+  "icon": "",
+  "base": "https://bbs.upkk.com/"
+ },
+ "qd-xdouban": {
+  "host": "xdouban.com",
+  "title": "XDOUBAN - FLAC无损音乐下载|电子书下载|网盘资源下载社区",
+  "desc": "Flac无损高品质Mp3音乐和电子书网盘资源分享下载的互助论坛",
+  "category": "cloud",
+  "icon": "",
+  "base": "https://xdouban.com/"
+ },
+ "qd-xhifini": {
+  "host": "xdouban.com",
+  "title": "XDOUBAN - FLAC无损音乐下载|电子书下载|网盘资源下载社区",
+  "desc": "Flac无损高品质Mp3音乐和电子书网盘资源分享下载的互助论坛",
+  "category": "cloud",
+  "icon": "",
+  "base": "https://xdouban.com/"
+ },
+ "qd-xiaoyunbbs": {
+  "host": "www.xiaoyunbbs.cn",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-xsijishe": {
+  "host": "xsijishe.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-xuejieba-checkin-native": {
+  "host": "xuejieba18.com",
+  "title": "学姐吧 &#8211; 同学 来这里涨点姿势吧",
+  "desc": "学姐吧，一个小众福利资源博客，专注于分享全网最新福利资源，包括涨姿势/福利社/老司机/资源库/新技能等栏目。让各位同学摸鱼的同时掌握新技能，涨到新姿势。",
+  "category": "game",
+  "icon": "https://xuejieba18.com/favicon.ico",
+  "base": "https://xuejieba18.com/"
+ },
+ "qd-yhxs3344-checkin-native": {
+  "host": "www.yhxs3344.net",
+  "title": "永恒心锁-分享互联网-有态度的知名软件分享站",
+  "desc": "",
+  "category": "other",
+  "icon": "https://www.yhxs3344.net/wp-content/themes/zibll/img/favicon.png",
+  "base": "https://www.yhxs3344.net/"
+ },
+ "qd-ys168": {
+  "host": "ht.ys168.com",
+  "title": "ռ̨ ¼",
+  "desc": "",
+  "category": "other",
+  "icon": "",
+  "base": "https://ht.ys168.com/"
+ },
+ "qd-ysqqd": {
+  "host": "ycoo.net",
+  "title": "源论坛-门户",
+  "desc": "源论坛，您的一站式阅读和听书社区。汇集海量小说、漫画和听书资源，提供优质书源，满足您的阅读需求。加入我们，享受和谐的交流氛围，发现更多精彩内容。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://ycoo.net/"
+ },
+ "qd-yunyaokz": {
+  "host": "www.yunyaokz.com",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-znds": {
+  "host": "www.znds.com",
+  "title": "智能电视网_智能电视论坛_智能电视软件_智能电视游戏_安卓机顶盒论坛 - Powered by Discuz!",
+  "desc": "ZNDS智能电视网是中国知名的智能电视论坛,关注智能电视,智能电视盒,安卓电视,安卓TV,安卓机顶盒论坛,智能电视软件下载,Android智能电视机,智能电视游戏。安卓智能电视TV应用市场,TV OS Rom,刷机教程,安卓TV软件下载,Android电视软件商店,智能电视APP应用分享和交流。",
+  "category": "forum",
+  "icon": "",
+  "base": "https://www.znds.com/"
+ },
+ "qd-zodgame": {
+  "host": "zodgame.xyz",
+  "title": "",
+  "desc": "",
+  "category": "other",
+  "icon": ""
+ },
+ "qd-zxcstxt": {
+  "host": "zxcstxt.com",
+  "title": "知轩藏书-精校小说排行榜-全本校对小说",
+  "desc": "知轩藏书是一个给网友提供免费阅读的全集网络精校TXT全本小说的网站。本站的宗旨是为网友搜集网络上质量最高的全集精校版小说、全集校对版小说！",
+  "category": "other",
+  "icon": "https://www.zxcstxt.com/wp-content/uploads/2023/06/1.ico",
+  "base": "https://zxcstxt.com/"
+ }
+}
