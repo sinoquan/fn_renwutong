@@ -190,23 +190,23 @@ def main():
             }
 
     out_rules = os.path.join(OUT, "rules")
-    # 体检基线必须先读：下面 rmtree 会把上次写的 .published.json 一起删掉。
+    # 体检基线必须先读：下面的清理会把上次写的 .published.json 一起删掉。
     prev = load_previous(OUT)
+    # 内容级清理：只删 OUT 里面的条目，**不删 OUT 目录本身**，.git 原地不动。
+    # 为什么不整目录 rmtree：.git 是规则库的提交历史与 origin 所在，一旦离开
+    # OUT，push() 里的 git add/commit 就会落到上级源码仓（2026-11-30 三次误提交
+    # 的教训——rename 暂存的窗口期在 Windows 上不可靠，别再跟它猜谜）。
     if os.path.isdir(OUT):
-        # 重新生成产物，但保留 .git：规则库的提交历史与 origin 配置都在这里。
-        # 注意 .git 的暂存目录必须放在 OUT **外面** —— 放里面会被 rmtree 一起删掉
-        # （2026-11-30 就这么把 .git 弄丢，git add/commit 又落到了上级源码仓）。
-        git_dir = os.path.join(OUT, ".git")
-        git_keep = os.path.join(os.path.dirname(OUT.rstrip("\\/")), ".rules-repo.git.keep")
-        has_git = os.path.isdir(git_dir)
-        if has_git:
-            if os.path.isdir(git_keep):
-                shutil.rmtree(git_keep)
-            os.rename(git_dir, git_keep)
-        shutil.rmtree(OUT)
+        for name in os.listdir(OUT):
+            if name == ".git":
+                continue
+            p = os.path.join(OUT, name)
+            if os.path.isdir(p):
+                shutil.rmtree(p)
+            else:
+                os.remove(p)
+    else:
         os.makedirs(OUT, exist_ok=True)
-        if has_git:
-            os.rename(git_keep, git_dir)
     os.makedirs(out_rules, exist_ok=True)
 
     entries = []
