@@ -533,7 +533,7 @@ func (s *Server) handleSites(w http.ResponseWriter, r *http.Request) {
 		seen[string(it.Category)] = true
 	}
 	// 固定顺序，避免每次加载顺序变化导致标签乱跳
-	for _, c := range []model.Category{model.CatPT, model.CatCommunity, "forum", "media", "cloud", "game", model.CatAI, "tool", "other"} {
+	for _, c := range []model.Category{model.CatPT, model.CatCommunity, "forum", "media", "cloud", "game", model.CatAI, "tool", model.CatAirport, "other"} {
 		if seen[string(c)] {
 			cats = append(cats, map[string]string{"key": string(c), "label": sites.CategoryLabel(c)})
 		}

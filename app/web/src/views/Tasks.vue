@@ -41,9 +41,9 @@ const STATUS = {
 
 const CAT_LABEL = {
   pt: 'PT', community: '社区', forum: '论坛', media: '影视',
-  cloud: '云盘', game: '游戏', ai: 'AI', tool: '工具', other: '其他'
+  cloud: '云盘', game: '游戏', ai: 'AI', tool: '工具', airport: '机场', other: '其他'
 }
-const CAT_ORDER = ['pt', 'community', 'forum', 'media', 'cloud', 'game', 'ai', 'tool', 'other']
+const CAT_ORDER = ['pt', 'community', 'forum', 'media', 'cloud', 'game', 'ai', 'tool', 'airport', 'other']
 
 const tasks = ref([])
 const sites = ref([])

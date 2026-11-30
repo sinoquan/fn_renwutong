@@ -16,7 +16,7 @@ const busy = ref(false)
 const polling = ref(0)
 let timer = null
 
-const CAT_LABEL = { pt: 'PT', community: '社区', forum: '论坛', media: '影视', cloud: '云盘', game: '游戏', ai: 'AI', tool: '工具', other: '其他' }
+const CAT_LABEL = { pt: 'PT', community: '社区', forum: '论坛', media: '影视', cloud: '云盘', game: '游戏', ai: 'AI', tool: '工具', airport: '机场', other: '其他' }
 
 const STATUS_TEXT = { verified: '已验证', pending: '未接入', blocked: '需处理' }
 const CAP_TEXT = { checkin: '任务接口', keepalive: '仅保活' }

@@ -292,6 +292,7 @@ body {
 .avatar.c-community { background: var(--brand-soft); color: var(--brand); }
 .avatar.c-ai { background: #f0ecfe; color: #6b4de0; }
 .avatar.c-pt { background: #e8f6f1; color: #12866a; }
+.avatar.c-airport { background: #e7f1fd; color: #1a73c7; }
 .avatar.c-other { background: #f1f2f4; color: #6b7280; }
 
 /* 状态徽标 */

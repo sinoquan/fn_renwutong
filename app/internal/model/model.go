@@ -10,6 +10,7 @@ const (
 	CatAI        Category = "ai"
 	CatPT        Category = "pt"
 	CatOther     Category = "other"
+	CatAirport   Category = "airport"
 )
 
 // 任务类型枚举（7 类，封闭集合）。新增类型只能由程序版本带来，

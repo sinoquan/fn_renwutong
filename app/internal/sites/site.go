@@ -132,6 +132,8 @@ func CategoryLabel(c model.Category) string {
 		return "AI"
 	case "tool":
 		return "工具"
+	case model.CatAirport:
+		return "机场"
 	default:
 		return "其他"
 	}

@@ -126,7 +126,7 @@ const nextRun = computed(() => {
 })
 
 // ---------------- 失败原因分布 ----------------
-const CAT_LABEL = { pt: 'PT', community: '社区', forum: '论坛', media: '影视', cloud: '云盘', game: '游戏', ai: 'AI', tool: '工具', other: '其他' }
+const CAT_LABEL = { pt: 'PT', community: '社区', forum: '论坛', media: '影视', cloud: '云盘', game: '游戏', ai: 'AI', tool: '工具', airport: '机场', other: '其他' }
 function catKey(t) {
   if (t.category === 'pt') return 'pt'
   if (t.category === 'forum' || t.category === 'community') return 'forum'
