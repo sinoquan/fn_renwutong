@@ -1,6 +1,6 @@
 {
  "version": "2026-11-30",
- "updatedAt": "2026-11-30T08:39:02Z",
+ "updatedAt": "2026-11-30T08:42:49Z",
  "rules": [
   {
    "id": "0dayfiles",
@@ -1713,9 +1713,9 @@
   {
    "id": "qd-4399",
    "name": "4399小游戏",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "file": "rules/qd-4399.yaml",
-   "sha256": "afc3f6a4c25c70f724cdec3b12881610f1cf258e4e99a57fd9f7a70f8d208a71"
+   "sha256": "70100a9bde57808c6871f5872b888f9ce824feebc5b08ab2a4b1927f686656b7"
   },
   {
    "id": "qd-52frp",

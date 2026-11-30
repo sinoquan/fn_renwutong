@@ -14,11 +14,13 @@ description: |
   已签 {"code":101,"result":"您已经签到过了"}（unicode 转义，勿用中文匹配）
   未登录 {"code":99,"result":null,"msg":"Not logined."}
   时间戳为 13 位毫秒，规则内置 {{timestamp('ms')}} 生成，无需手填。
+  判据写法注意：引擎 matchAny 按第一个冒号切 kind:val（只认 regex:/contains:），
+  含冒号的字面量判据必须加 contains: 前缀，否则被当未知 kind 静默丢弃。
 
   Cookie：登录 my.4399.com 后从浏览器复制（Uauth / Pauth / Xauth 等 4399
   统一登录态）。Cookie 由站点签发，有效期以站点为准，过期后重新复制。
 risk: none
-version: 1.1.0
+version: 1.1.1
 updatedAt: '2026-11-30'
 allowedHosts:
 - my.4399.com
@@ -52,11 +54,11 @@ tasks:
       x-requested-with: XMLHttpRequest
   check:
     notLogin:
-    - '"code":99'
+    - contains:"code":99
     - Not logined
     already:
-    - '"code":101'
+    - contains:"code":101
     success:
-    - '"code":100'
+    - contains:"code":100
     reward:
     - '"credit":\s*([0-9]+)'
