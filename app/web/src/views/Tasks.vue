@@ -1122,7 +1122,9 @@ function rewardText(t) {
   const raw = String((t && t.lastReward) || '').trim()
   if (!raw) return ''
   if (/[\u4e00-\u9fa5]/.test(raw)) return raw
-  const unit = MAGIC_NAME[(t && t.siteId) || ''] || '魔力'
+  const siteId = String((t && t.siteId) || '')
+  // 论坛（qd-*）返回的是积分/经验，不是魔力——与 Home.vue、后端 stats 的规则保持一致
+  const unit = MAGIC_NAME[siteId] || (siteId.startsWith('qd-') ? '积分' : '魔力')
   return raw + ' ' + unit
 }
 

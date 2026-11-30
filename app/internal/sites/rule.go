@@ -112,7 +112,40 @@ type CheckSpec struct {
 	// 写成一个捕获组时取 group1，写成整体匹配时取整段。
 	// 逐个试，命中即返回；都不命中再退到内置的通用兜底（extractReward）。
 	// 声明它只为"文案特别、通用正则抽不准"的站点服务 —— 现有规则一条都不用改。
+	// 特殊写法 reward: []（空数组）= 显式声明"本站不提取奖励"：
+	// 页面上的数字（积分总数、累计打卡数）不是当日收益，见 reward.go 的 rewardFrom。
 	Reward []string `yaml:"reward"`
+	// RewardDeclared 记录 YAML 里是否写了 reward 键（哪怕写成 []）。只由
+	// UnmarshalYAML 设置，规则文件里不需要写它 —— 写了也会被当成未知字段忽略。
+	// 为什么需要它：yaml.v3 把空数组解析成 nil，和"没写 reward"无法从值上区分，
+	// 而这两种意图完全不同（未配置=走兜底；空数组=不许提取）。
+	RewardDeclared bool `yaml:"-"`
+}
+
+// UnmarshalYAML 在标准解码之外补一件事：检查 check 映射里有没有 reward 键，
+// 有的话置 RewardDeclared，让 rewardFrom 能区分「没写 reward」和「写了 reward: []」。
+func (c *CheckSpec) UnmarshalYAML(value *yaml.Node) error {
+	var raw struct {
+		Success  []string `yaml:"success"`
+		Already  []string `yaml:"already"`
+		NotLogin []string `yaml:"notLogin"`
+		Manual   []string `yaml:"manual"`
+		Reward   []string `yaml:"reward"`
+	}
+	if err := value.Decode(&raw); err != nil {
+		return err
+	}
+	c.Success, c.Already, c.NotLogin, c.Manual, c.Reward =
+		raw.Success, raw.Already, raw.NotLogin, raw.Manual, raw.Reward
+	if value.Kind == yaml.MappingNode {
+		for i := 0; i+1 < len(value.Content); i += 2 {
+			if value.Content[i].Value == "reward" {
+				c.RewardDeclared = true
+				break
+			}
+		}
+	}
+	return nil
 }
 
 // RuleSite 在注册表里永远是一个实例：多任务是"站点内部的能力"，

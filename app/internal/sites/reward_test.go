@@ -10,6 +10,8 @@ import (
 
 	"renwutong/internal/model"
 	"renwutong/internal/netx"
+
+	"gopkg.in/yaml.v3"
 )
 
 // 奖励抽取的文案（都取自线上执行记录里出现过的原文形状）。
@@ -193,5 +195,46 @@ func TestRewardFallbackWhenUnconfigured(t *testing.T) {
 	body := "签到成功，获得 21 个魔力"
 	if got := rewardFrom(c, []string{body}); got == "" {
 		t.Fatal("未配置 reward 时应走兜底提取，实际为空")
+	}
+}
+
+// reward: [] 是规则作者的显式表态：该站没有「本次获得」文案，页面上的数字
+// （积分总数、累计打卡数）不是当日收益，禁止提取。飞牛私有云论坛属此类。
+// yaml.v3 把空数组解析成 nil，与「没写 reward」值上无法区分 —— 靠 CheckSpec
+// 的 UnmarshalYAML 记录键是否出现过（RewardDeclared）来区分意图。
+func TestRewardEmptyArrayMeansNoExtraction(t *testing.T) {
+	var c CheckSpec
+	if err := yaml.Unmarshal([]byte("reward: []"), &c); err != nil {
+		t.Fatalf("解析失败: %v", err)
+	}
+	if !c.RewardDeclared {
+		t.Fatal("写了 reward: [] 时 RewardDeclared 应为 true，实际 false（无法与未配置区分）")
+	}
+	if got := rewardFrom(c, []string{"打卡成功，您的积分: 883，累计打卡 5156 次"}); got != "" {
+		t.Fatalf("reward: [] 时不应提取任何奖励，实际 %q", got)
+	}
+
+	// 嵌套路径（真实规则文件的形态）：check: { reward: [] } 经 RulePack 解析同样生效
+	var rp RulePack
+	if err := yaml.Unmarshal([]byte("id: demo\ncheck:\n  reward: []"), &rp); err != nil {
+		t.Fatalf("解析失败: %v", err)
+	}
+	if !rp.Check.RewardDeclared {
+		t.Fatal("经 RulePack 嵌套解析时 RewardDeclared 应为 true，实际 false")
+	}
+	if got := rewardFrom(rp.Check, []string{"打卡成功，您的积分: 883"}); got != "" {
+		t.Fatalf("嵌套解析后 reward: [] 不应提取奖励，实际 %q", got)
+	}
+
+	// 对照组：不写 reward 时，同样的页面文案仍走兜底（老规则不受影响）
+	var plain CheckSpec
+	if err := yaml.Unmarshal([]byte("success: [打卡成功]"), &plain); err != nil {
+		t.Fatalf("解析失败: %v", err)
+	}
+	if plain.RewardDeclared {
+		t.Fatal("未写 reward 时 RewardDeclared 应为 false，实际 true")
+	}
+	if got := rewardFrom(plain, []string{"签到成功，获得 21 个魔力"}); got == "" {
+		t.Fatal("未写 reward 时兜底应仍然生效")
 	}
 }

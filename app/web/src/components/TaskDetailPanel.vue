@@ -272,12 +272,14 @@ const latestIsOk = computed(() => {
 // 各站对「魔力」的叫法不一样：观众是爆米花、DICMusic 是积分，其余大多就叫魔力。
 // 后端返回的奖励有的自带单位（"700 个魔力" "金币 20"），有的只有数字（"3,294,073.6"），
 // 纯数字的在这里补上该站点的叫法，避免列表里全是没头没尾的数字。
-const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币' }
+const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币', hhanclub: '憨豆' }
 function rewardText(t) {
   const raw = String((t && t.lastReward) || '').trim()
   if (!raw) return ''
   if (/[\u4e00-\u9fa5]/.test(raw)) return raw
-  const unit = MAGIC_NAME[(t && t.siteId) || ''] || '魔力'
+  const siteId = String((t && t.siteId) || '')
+  // 论坛（qd-*）返回的是积分/经验，不是魔力——与 Home.vue、后端 stats 的规则保持一致
+  const unit = MAGIC_NAME[siteId] || (siteId.startsWith('qd-') ? '积分' : '魔力')
   return raw + ' ' + unit
 }
 

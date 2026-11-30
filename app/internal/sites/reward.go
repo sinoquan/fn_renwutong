@@ -49,12 +49,23 @@ func extractReward(bodies []string) string {
 
 // rewardFrom 先试规则自己声明的 check.reward 正则，再退到内置兜底。
 //
-// 规则写法有两种，都支持：
+// 规则写法有三种，都支持：
+//   - 不写 reward（nil）：走内置兜底，绝大多数站点靠它
 //   - 带捕获组：取 group1
 //   - 不带捕获组：取整段匹配
+//   - 空数组 reward: []：规则作者的显式表态——该站没有「本次获得」文案，
+//     页面上的数字（积分总数、累计打卡数）不是当日收益，直接不提取。
+//     飞牛私有云论坛属此类：打卡只累计「积分: 883」总数，通用正则会把
+//     页面里的数字误当收益，才有了这个约定。
 //
 // 正则写错只记一条 Warn 并跳过 —— 一条规则的正则笔误不该让整个站点跑不动。
 func rewardFrom(c CheckSpec, bodies []string) string {
+	// 「写了 reward: []」与「没写 reward」意图完全不同，必须区分：
+	// yaml.v3 把空数组解析成 nil，值上区分不了，所以靠 UnmarshalYAML
+	// 记录的 RewardDeclared 标记（见 rule.go）。
+	if c.RewardDeclared && len(c.Reward) == 0 {
+		return ""
+	}
 	if len(c.Reward) > 0 {
 		pats := make([]*regexp.Regexp, 0, len(c.Reward))
 		for _, raw := range c.Reward {
