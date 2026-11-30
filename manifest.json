@@ -1,6 +1,6 @@
 {
  "version": "2026-11-30",
- "updatedAt": "2026-11-30T03:02:53Z",
+ "updatedAt": "2026-11-30T03:23:13Z",
  "rules": [
   {
    "id": "0dayfiles",
@@ -54,9 +54,9 @@
   {
    "id": "agsvpt",
    "name": "AGSVPT",
-   "version": "1.1.5",
+   "version": "1.1.6",
    "file": "rules/agsvpt.yaml",
-   "sha256": "572aeecc8175971ffe631c3c7fc7354207caa02bf0e55c6cb13f4abef67bd74f"
+   "sha256": "53039e917125abcae93cfbbebe2e28671183ff22c488cbcceb551cc5a142a0a8"
   },
   {
    "id": "aidoruonline",
@@ -705,9 +705,9 @@
   {
    "id": "haidan",
    "name": "海胆",
-   "version": "1.2.3",
+   "version": "1.2.4",
    "file": "rules/haidan.yaml",
-   "sha256": "1f3717c816d412f5a2cbaf02f395320410a8bd26eede8e3c4bc79dabbfd8ed93"
+   "sha256": "390339f44373d98d12531518deab2145fad30fd21721a0f0a82be0ee62f890fb"
   },
   {
    "id": "happyfappy",
@@ -1055,9 +1055,9 @@
   {
    "id": "keepfrds",
    "name": "PT@KEEPFRDS",
-   "version": "1.1.5",
+   "version": "1.1.6",
    "file": "rules/keepfrds.yaml",
-   "sha256": "43c1cfdcbda4df8278b3e4aeb43eb1010c85b51c9ea822e3b703ad4c2aab7453"
+   "sha256": "3be469425d5641cc1e3437e295bdabc41aea497c19f792de62640c5b1d302f62"
   },
   {
    "id": "kelu",
@@ -1566,9 +1566,9 @@
   {
    "id": "ptlgs",
    "name": "PTLGS",
-   "version": "1.1.5",
+   "version": "1.1.6",
    "file": "rules/ptlgs.yaml",
-   "sha256": "0c23fa559b0192b9f0645a28ebe1d54beb848b0bcca20568ef9f539ef0739425"
+   "sha256": "2d2516e28d5b9f1d412b7a253cb4d351193d4a4d3c4bb238e2bb12ed5bd727dc"
   },
   {
    "id": "ptlsp",
