@@ -194,12 +194,14 @@ def main():
     prev = load_previous(OUT)
     if os.path.isdir(OUT):
         # 重新生成产物，但保留 .git：规则库的提交历史与 origin 配置都在这里。
-        # 若把 .git 一起删掉，push() 里的 git add/commit 会落到上级源码仓库
-        # （2026-11-30 就这么把 85 个无关文件误提交进了源码仓）。
+        # 注意 .git 的暂存目录必须放在 OUT **外面** —— 放里面会被 rmtree 一起删掉
+        # （2026-11-30 就这么把 .git 弄丢，git add/commit 又落到了上级源码仓）。
         git_dir = os.path.join(OUT, ".git")
-        git_keep = git_dir + ".keep"
+        git_keep = os.path.join(os.path.dirname(OUT.rstrip("\\/")), ".rules-repo.git.keep")
         has_git = os.path.isdir(git_dir)
         if has_git:
+            if os.path.isdir(git_keep):
+                shutil.rmtree(git_keep)
             os.rename(git_dir, git_keep)
         shutil.rmtree(OUT)
         os.makedirs(OUT, exist_ok=True)
@@ -261,11 +263,16 @@ def main():
 
 
 def push(out_dir, version):
-    """在输出目录执行 git add/commit/push。失败只提示，不中断。"""
+    """在输出目录执行 git add/commit/push。失败只提示，不中断。
+
+    推送目标：默认 git push（用 origin 配置）；设置了 RENWUTONG_RULES_PUSH_URL
+    环境变量时改推该地址 —— 用于把带凭据的 URL 只放进进程环境、不落盘。
+    """
+    push_url = os.environ.get("RENWUTONG_RULES_PUSH_URL", "").strip()
     cmds = [
         ["git", "add", "-A"],
         ["git", "commit", "-m", f"rules: {version}"],
-        ["git", "push"],
+        ["git", "push"] + ([push_url] if push_url else []),
     ]
     print("")
     for cmd in cmds:
