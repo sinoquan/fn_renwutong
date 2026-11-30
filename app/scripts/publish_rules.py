@@ -193,7 +193,18 @@ def main():
     # 体检基线必须先读：下面 rmtree 会把上次写的 .published.json 一起删掉。
     prev = load_previous(OUT)
     if os.path.isdir(OUT):
+        # 重新生成产物，但保留 .git：规则库的提交历史与 origin 配置都在这里。
+        # 若把 .git 一起删掉，push() 里的 git add/commit 会落到上级源码仓库
+        # （2026-11-30 就这么把 85 个无关文件误提交进了源码仓）。
+        git_dir = os.path.join(OUT, ".git")
+        git_keep = git_dir + ".keep"
+        has_git = os.path.isdir(git_dir)
+        if has_git:
+            os.rename(git_dir, git_keep)
         shutil.rmtree(OUT)
+        os.makedirs(OUT, exist_ok=True)
+        if has_git:
+            os.rename(git_keep, git_dir)
     os.makedirs(out_rules, exist_ok=True)
 
     entries = []
