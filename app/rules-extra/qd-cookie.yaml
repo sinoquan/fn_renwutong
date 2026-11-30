@@ -1,16 +1,55 @@
 id: qd-cookie
-name: 贴吧一键任务cookie
+name: 百度贴吧
+aliases:
+- 贴吧
+- tieba
 category: other
 icon: community
-summary: 每日任务
-description: '任务地址：http://tieba.baidu.com/f/user/json_userinfo?_=1407684256076
+summary: 每日签到（按吧逐个签）
+description: |
+  ⚠ 本规则需要应用 2.0.181 及以上（用到了规则步骤的 each 列表展开能力）。
+  低于该版本时请先在应用中心升级，否则签到请求会带空吧名而返回 no:1010。
 
-  作用：调用该站点自己的任务接口完成每日任务。
+  站点：百度贴吧。贴吧的签到单位是「吧」，不是全站一次性任务，
+  每个账号关注的吧也不同，所以本规则由使用者自己填写吧名，规则里不含任何私人列表。
 
-  '
+  接口（2026-12-01 用真实登录态逐个实测）：
+  1) GET  /dc/common/tbs  → {"tbs":"...","is_login":1}
+     tbs 每次会话都变，必须先取，签到请求少了它会返回 no:110001。
+     Cookie 失效时同一个接口返回 is_login:0，据此判「凭据失效」。
+  2) POST /sign/add       → ie=utf-8&kw=<吧名>&tbs=<tbs>
+     一个请求只能签一个吧。吧名必须是 UTF-8 百分号编码：
+     中文直接传、\uXXXX 转义、%uXXXX、以及 mylike 页面里的 GBK 编码都会
+     返回 no:1010 / no:1011「贴吧目录出问题啦 / 您还未加入此吧」。
+     本规则用 {{kw|urlencode}} 自动编码，你只要填中文吧名原文。
+     三态返回（中文 error 是 \uXXXX 转义，判据只能用 ASCII 字面量）：
+       成功   {"no":0,"error":"","data":{...}}
+       已签   {"no":1101,"error":"亲，你之前已经签过了"}
+       太快   {"no":1102,"error":"您签得太快了"}
+  3) /tbmall/onekeySignin1（网页端「一键签到」）实测返回
+     no:2500113 "there is no forum"，data 里 gradeNoVip:0、
+     vipExtraSignedForumAmount:1 —— 一键签到是超级会员权益，普通账号用不了；
+     旧规则把 "there is no forum" 当成 success，是错的。
+  4) /c/c/forum/msign（客户端批量签到）返回 errno:300000 未知错误，同样不可用。
+  5) GET /f/like/mylike 是 GBK 页面，能列出关注的吧名，但引擎只能抓单值、
+     不能把不定长列表展开成多步；GET /mo/q/newmoindex 同理。
+     所以吧名交给使用者填，由引擎的 each 能力按列表重复执行签到这一步。
+
+  怎么填「要签到的吧名」：一行一个，也可以用逗号/分号/中文逗号分隔，最多 50 个；
+  在 https://tieba.baidu.com/f/like/mylike （我喜欢的吧）能看到自己的完整列表。
+  新增/取消关注吧之后，回来改一下这个字段即可，不需要换规则。
+  填了没关注的吧会返回 no:1010/1011，那一条不会签成功，但其它吧照常签。
+
+  奖励：贴吧签到给的是吧内经验/等级，接口只返回 sign_count（累计签到次数）、
+  forum_id 等数字，并没有「本次获得 X」的文案。按全站审计
+  「网站显示什么就显示什么、不猜数值」原则，显式 reward: [] 禁止抽取，
+  否则引擎兜底会把累计次数当成本日收益显示成「+N 积分」。
+
+  Cookie：浏览器登录 tieba.baidu.com 后整串复制（含 BDUSS、STOKEN 等）。
+  判据里带冒号的 JSON 字面量必须加 contains: 前缀（引擎 matchAny 按第一个冒号切 kind:val）。
 risk: none
-version: 1.1.0
-updatedAt: '2026-11-23'
+version: 1.2.0
+updatedAt: '2026-12-01'
 allowedHosts:
 - tieba.baidu.com
 fields:
@@ -18,82 +57,54 @@ fields:
   label: Cookie
   type: password
   required: true
-steps:
-- name: 任务
-  method: GET
-  url: http://tieba.baidu.com/f/user/json_userinfo?_=1407684256076
-  headers:
-    Cookie: '{{ cookie }}'
-    DNT: '1'
-    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 Edg/114.0.1823.82
-    Accept: '*/*'
-    X-Requested-With: XMLHttpRequest
-- name: 任务
-  method: GET
-  url: https://tieba.baidu.com/f/like/mylike
-  headers:
-    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
-    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
-    Cache-Control: no-cache
-    Cookie: '{{cookie}}'
-    DNT: '1'
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 Edg/114.0.1823.82
-- name: 任务
-  method: GET
-  url: https://tieba.baidu.com/f/like/mylike?pn={{page|urlencode}}
-  headers:
-    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
-    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
-    Cache-Control: no-cache
-    Cookie: '{{cookie}}'
-    DNT: '1'
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 Edg/114.0.1823.82
-- name: 任务
-  method: POST
-  url: http://tieba.baidu.com/sign/add
-  headers:
-    Origin: http://tieba.baidu.com
-    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 Edg/114.0.1823.82
-    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
-    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
-    X-Requested-With: XMLHttpRequest
-    Referer: http://tieba.baidu.com/f?kw={{ bar |urlencode}}
-    DNT: '1'
-    Cookie: '{{cookie}}'
-- name: 任务
-  method: GET
-  url: http://tieba.baidu.com/dc/common/tbs
-  headers:
-    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
-    Upgrade-Insecure-Requests: '1'
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 Edg/114.0.1823.82
-    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
-    Cookie: '{{cookie}}'
-- name: 任务
-  method: POST
-  url: http://tieba.baidu.com/tbmall/onekeySignin1
-  headers:
-    Cookie: '{{cookie}}'
-    Origin: http://tieba.baidu.com
-    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
-    User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36 Edg/114.0.1823.82
-    Content-Type: application/x-www-form-urlencoded; charset=UTF-8
-    Accept: '*/*'
-    Referer: http://tieba.baidu.com/
-    X-Requested-With: XMLHttpRequest
-check:
-  notLogin:
-  - 请登录
-  - 登录后方可
-  already:
-  - 已签到
-  - 已经签到
-  - 今日已签到
-  success:
-  - regex:session_id
-  - regex:tbs
-  - regex:success
-  - regex:forums is signed
-  - regex:there is no forum
+  help: 浏览器登录 tieba.baidu.com 后整串复制（含 BDUSS、STOKEN）
+- key: bars
+  label: 要签到的吧名
+  type: textarea
+  required: true
+  placeholder: |-
+    一行一个，例如：
+    pt
+    alist
+    阿里云盘
+    极空间
+  help: 在「我喜欢的吧」页面查看自己的列表；一行一个，也可用逗号分隔，最多 50 个
+defaultTask: checkin
+tasks:
+- key: checkin
+  name: 每日签到
+  type: checkin
+  description: 取本次会话 tbs，然后按填写的吧名逐个签到
+  steps:
+  - name: 取 tbs
+    method: GET
+    url: https://tieba.baidu.com/dc/common/tbs
+    headers:
+      accept: application/json, text/javascript, */*; q=0.01
+      cookie: '{{cookie}}'
+      referer: https://tieba.baidu.com/
+      x-requested-with: XMLHttpRequest
+    capture:
+      tbs: '"tbs":"([^"]+)"'
+  - name: 逐个签到
+    method: POST
+    url: https://tieba.baidu.com/sign/add
+    each: bars
+    as: kw
+    eachDelayMs: 350
+    body: 'ie=utf-8&kw={{kw|urlencode}}&tbs={{tbs}}'
+    headers:
+      accept: application/json, text/javascript, */*; q=0.01
+      content-type: application/x-www-form-urlencoded; charset=UTF-8
+      cookie: '{{cookie}}'
+      origin: https://tieba.baidu.com
+      referer: https://tieba.baidu.com/f?kw={{kw|urlencode}}
+      x-requested-with: XMLHttpRequest
+  check:
+    notLogin:
+    - 'contains:"is_login":0'
+    already:
+    - 'contains:"no":1101'
+    success:
+    - 'contains:"no":0,"error":""'
+    reward: []

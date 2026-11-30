@@ -89,8 +89,11 @@ def load_previous(out_dir):
         if baseline:
             print(f"  体检基线：远端 manifest（{len(baseline)} 条）")
             return baseline
-    except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
-        print(f"  · 取不到远端 manifest：{e}")
+    # 体检基线只是「改了内容没提版本」的提醒，取不到不该阻断发布。
+    # raw.githubusercontent.com 偶发 IncompleteRead / 连接被截断，
+    # 这类 http.client 异常不在 URLError/OSError 里，以前会让整个发布直接崩掉。
+    except Exception as e:
+        print(f"  · 取不到远端 manifest（{type(e).__name__}: {e}），跳过本次体检")
 
     print("  · 跳过「改了内容没提版本」体检：既没有本地发布记录，也取不到远端 manifest")
     return {}

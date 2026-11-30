@@ -99,6 +99,22 @@ type StepSpec struct {
 	// Script 仅 Transport == "sidecar" 时有效：声明要跑哪个白名单脚本。
 	// 与 browser 的分工：browser 是"打开这一页"，sidecar 是"跑一段审过的脚本"。
 	Script *SidecarSpec `yaml:"script"`
+	// Each / As 是 v2.0.181 起可选的「按列表重复执行」能力，严格 opt-in。
+	//
+	// Each 是一个变量名：引擎从 p[Each] 读用户填的列表（fields 里的 textarea），
+	// 切分后把这一步按列表逐项重复执行。典型场景是百度贴吧按「吧」逐个签到 ——
+	// 每个账号关注的吧不同，不能把吧名硬编码进公共规则库。
+	// As 是每一项注入的占位符变量名，缺省 "item"：模板里写 {{As}} / {{As|urlencode}}，
+	// 展开时会被换成该项原文。
+	//
+	// 现有 550+ 条规则一条都没写这两个键 → 两个字段恒为零值 →
+	// expandEachSteps 只返回一个内容完全相同的新 slice，所有老路径逐字不变。
+	Each string `yaml:"each"`
+	As   string `yaml:"as"`
+	// EachDelayMs 是展开后每份副本发出前的等待毫秒数，缺省 0。
+	// 贴吧 /sign/add 对同一会话的连续请求有限频（no:1102 您签得太快了），
+	// 逐个签十几个吧需要轻微间隔；不带 each 的规则恒为 0，不会多睡一次。
+	EachDelayMs int `yaml:"eachDelayMs"`
 }
 
 type CheckSpec struct {
@@ -645,6 +661,14 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 	params["__base"] = baseURL
 	p = params
 
+	// each 展开：把声明了 each 的步骤按用户填的列表复制成 N 步。
+	// 必须在 for 之前、且必须在下面 len(steps)==0 早退之前：
+	//   - 老规则一条都没有 each，返回内容完全相同的新 slice，行为逐字不变；
+	//   - 列表为空时该步展开成 0 份，若整条任务只有它，展开后正好 0 步，
+	//     走下面"未定义请求步骤"，即"不执行"，语义正确。
+	// 展开只改局部 steps 变量，不写回 resolvedTask（加载期结构并发只读）。
+	steps = expandEachSteps(steps, p)
+
 	if len(steps) == 0 {
 		return model.RunResult{Status: model.StatusFailed, Message: "规则包未定义请求步骤"}, nil, nil
 	}
@@ -656,6 +680,12 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 	var bodies []string
 	resps := make([]stepResp, 0, len(steps))
 	for _, step := range steps {
+		// each 展开出来的副本按顺序连发，站点（贴吧 /sign/add）会判「签得太快了」。
+		// 放在三个传输分支之前，保证 browser / sidecar / http 一视同仁；
+		// 不带 each 的步骤该字段恒为 0，老规则一次都不会多睡。
+		if step.EachDelayMs > 0 {
+			time.Sleep(time.Duration(step.EachDelayMs) * time.Millisecond)
+		}
 		// ---------- 浏览器步骤：只换"发出去"这一层，判定完全复用 ----------
 		//
 		// 这里刻意不另写判定：拿到渲染后的 HTML 之后，capture / bodies / resps /
