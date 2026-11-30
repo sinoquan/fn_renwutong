@@ -1,0 +1,26 @@
+id: ubits
+name: "UBits"
+category: pt
+icon: pt
+summary: 需要手工签到
+description: |
+  站点地址：https://ubits.club/
+  状态：全站 Cloudflare 人机验证，程序无法自动访问（纯 HTTP 403、无头浏览器也被拦）。
+  因此本规则不执行任何自动动作，只在每天提醒你到浏览器手工签到。
+  签到页：https://ubits.club/attendance.php
+risk: high
+version: 1.2.0
+updatedAt: 2026-11-24
+allowedHosts: [ubits.club]
+manualOnly: true
+manualHint: "UBits 需要手工签到：该站有 Cloudflare 人机验证，程序进不去。点「站点地址」打开后自己点一下签到。"
+# 手工站不需要凭据：程序不发任何请求，cookie 填了也用不上，所以留空。
+# 服务端只校验每个字段自己的 required，不存在"至少要有一个字段"的限制，
+# 因此 fields: [] 可以正常建任务（已核 server.go:660 的必填校验逻辑）。
+fields: []
+defaultTask: login
+tasks:
+  - key: login
+    name: 提醒签到
+    type: login
+    description: 不发起网络请求，只提醒

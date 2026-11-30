@@ -1,0 +1,117 @@
+id: qd-tpl-51450
+name: 吾爱破解
+category: forum
+icon: community
+summary: 暂不支持（站点 WAF 拦截）
+description: "任务地址：https://www.52pojie.cn/\n作用：每日签到。\n\n现状：**暂不支持自动化**，原因有两个，均已实测：\n1) 签到入口在 Discuz 任务系统（home.php?mod=task），而该路径被「知道创宇 WAF」的 JS 挑战保护——\n   任何非浏览器请求都会拿到一段混淆 JS（wzws-waf-cgi），必须执行 JS 才算得出通行\
+  \ cookie，\n   纯 HTTP 请求无法通过（实测同一 Cookie 访问 forum.php 正常，访问 home.php?mod=task 一律被拦）。\n2) 首页另有「微信签到」，需要扫码，本身也不是接口能完成的。\n\n结论：这个站建议手动签到，或在浏览器里用脚本方案；不要放进本工具，否则每天都会失败一次。\n"
+risk: high
+version: 1.2.0
+updatedAt: '2026-11-23'
+allowedHosts:
+- www.52pojie.cn
+fields:
+- key: cookie
+  label: Cookie
+  type: password
+  required: true
+- key: location
+  label: location
+  type: text
+  required: false
+steps:
+- name: 任务
+  method: GET
+  url: https://www.52pojie.cn/forum.php
+  headers:
+    Pragma: no-cache
+    Cache-Control: no-cache
+    sec-ch-ua: '"Google Chrome";v="103", "Chromium";v="103", "Not=A?Brand";v="24"'
+    sec-ch-ua-mobile: ?0
+    sec-ch-ua-platform: '"Windows"'
+    Upgrade-Insecure-Requests: '1'
+    User-Agent: Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+    Sec-Fetch-Site: same-origin
+    Sec-Fetch-Mode: navigate
+    Sec-Fetch-User: ?1
+    Sec-Fetch-Dest: document
+    Referer: https://www.52pojie.cn/portal.php
+    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
+    Cookie: '{{cookie}}'
+- name: 任务
+  method: GET
+  url: https://www.52pojie.cn/home.php?mod=task&do=apply&id=2&referer=%2Fforum.php
+  headers:
+    sec-ch-ua: '"Google Chrome";v="103", "Chromium";v="103", "Not=A?Brand";v="24"'
+    sec-ch-ua-mobile: ?0
+    sec-ch-ua-platform: '"Windows"'
+    Upgrade-Insecure-Requests: '1'
+    User-Agent: Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+    Sec-Fetch-Site: same-origin
+    Sec-Fetch-Mode: navigate
+    Sec-Fetch-User: ?1
+    Sec-Fetch-Dest: document
+    Referer: https://www.52pojie.cn/forum.php
+    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
+    Cookie: '{{cookie}}'
+- name: 任务
+  method: GET
+  url: https://www.52pojie.cn/{{location}}
+  headers:
+    Upgrade-Insecure-Requests: '1'
+    User-Agent: Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+    Sec-Fetch-Site: same-origin
+    Sec-Fetch-Mode: navigate
+    Sec-Fetch-User: ?1
+    Sec-Fetch-Dest: document
+    sec-ch-ua: '"Google Chrome";v="103", "Chromium";v="103", "Not=A?Brand";v="24"'
+    sec-ch-ua-mobile: ?0
+    sec-ch-ua-platform: '"Windows"'
+    Referer: https://www.52pojie.cn/home.php?mod=task&do=apply&id=2&referer=%2Fforum.php
+    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
+    Cookie: '{{cookie}}'
+- name: 任务
+  method: GET
+  url: https://www.52pojie.cn//home.php?mod=task&do=draw&id=2&referer=https%3A%2F%2Fwww.52pojie.cn%2F.%2F%2Fforum.php
+  headers:
+    Upgrade-Insecure-Requests: '1'
+    User-Agent: Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
+    Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7
+    Sec-Fetch-Site: same-origin
+    Sec-Fetch-Mode: navigate
+    Sec-Fetch-User: ?1
+    Sec-Fetch-Dest: document
+    sec-ch-ua: '"Google Chrome";v="103", "Chromium";v="103", "Not=A?Brand";v="24"'
+    sec-ch-ua-mobile: ?0
+    sec-ch-ua-platform: '"Windows"'
+    Referer: https://www.52pojie.cn/home.php?mod=task&do=apply&id=2&referer=%2Fforum.php
+    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
+    Cookie: '{{cookie}}'
+- name: 任务
+  method: GET
+  url: https://www.52pojie.cn/home.php?mod=spacecp&ac=credit&showcredit=1&inajax=1&ajaxtarget=extcreditmenu_menu
+  headers:
+    sec-ch-ua: '"Google Chrome";v="103", "Chromium";v="103", "Not=A?Brand";v="24"'
+    X-Requested-With: XMLHttpRequest
+    sec-ch-ua-mobile: ?0
+    User-Agent: Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/103.0.0.0 Safari/537.36
+    sec-ch-ua-platform: '"Windows"'
+    Accept: '*/*'
+    Sec-Fetch-Site: same-origin
+    Sec-Fetch-Mode: cors
+    Sec-Fetch-Dest: empty
+    Referer: https://www.52pojie.cn//forum.php
+    Accept-Language: zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6
+    Cookie: '{{cookie}}'
+check:
+  notLogin:
+  - 您需要先登录
+  - wzws
+  already:
+  - 已签到
+  - 今日已签到
+  success:
+  - 签到成功

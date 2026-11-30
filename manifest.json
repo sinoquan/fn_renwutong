@@ -1,0 +1,3863 @@
+{
+ "version": "2026-11-30",
+ "updatedAt": "2026-11-30T03:02:53Z",
+ "rules": [
+  {
+   "id": "0dayfiles",
+   "name": "0DayFiles",
+   "version": "1.1.1",
+   "file": "rules/0dayfiles.yaml",
+   "sha256": "e77af0e15ded019f01b7c52665a21dcce91c85ace4fbd8dc278d0ef00df1967b"
+  },
+  {
+   "id": "13city",
+   "name": "13city",
+   "version": "1.1.1",
+   "file": "rules/13city.yaml",
+   "sha256": "1bd7966fc395aa3477b9d2e51a5bb97887b3e6ea1bf267120819ec178c917ea4"
+  },
+  {
+   "id": "1ptba",
+   "name": "1PTBar",
+   "version": "1.1.6",
+   "file": "rules/1ptba.yaml",
+   "sha256": "516615b530cb3261c2845a7dec3125625210ae212c209b56beb25aa3868800aa"
+  },
+  {
+   "id": "52movie",
+   "name": "52movie",
+   "version": "1.1.1",
+   "file": "rules/52movie.yaml",
+   "sha256": "912fa799011a77390c9a740609e3229f3bf4f7f7de7e432f1cc44bc4a079b339"
+  },
+  {
+   "id": "52pt",
+   "name": "52PT",
+   "version": "1.1.1",
+   "file": "rules/52pt.yaml",
+   "sha256": "c450765c7c71ac8298d2a1476e2eaf3c2399b7dafef78bbf538539859ec65085"
+  },
+  {
+   "id": "abtorrents",
+   "name": "ABTorrents",
+   "version": "1.1.1",
+   "file": "rules/abtorrents.yaml",
+   "sha256": "b832cce909a00a5f2cedd35f3a905080df444621cdac17d65e7d00b82602dd4f"
+  },
+  {
+   "id": "afun",
+   "name": "Afun",
+   "version": "1.1.1",
+   "file": "rules/afun.yaml",
+   "sha256": "c51066213cd1c3d0a91fd3c1e5456847989bf0c2dac3435123e01a76bb799cc5"
+  },
+  {
+   "id": "agsvpt",
+   "name": "AGSVPT",
+   "version": "1.1.5",
+   "file": "rules/agsvpt.yaml",
+   "sha256": "572aeecc8175971ffe631c3c7fc7354207caa02bf0e55c6cb13f4abef67bd74f"
+  },
+  {
+   "id": "aidoruonline",
+   "name": "Aidoru!Online",
+   "version": "1.1.1",
+   "file": "rules/aidoruonline.yaml",
+   "sha256": "50b33350aa9c23db7d9d2d774f3b37a3c62b426d6aa70ee7bebf18d487b7bf64"
+  },
+  {
+   "id": "aither",
+   "name": "Aither",
+   "version": "1.1.1",
+   "file": "rules/aither.yaml",
+   "sha256": "039d029f25c888d5a95e0143f11d01132814bcfa8398758ae3f0597eb3d3939f"
+  },
+  {
+   "id": "alingpt",
+   "name": "alingPT",
+   "version": "1.1.1",
+   "file": "rules/alingpt.yaml",
+   "sha256": "4df93e3afcf64909f80b56eef256e8ec0d40df5fbc04775d8130cf7563823f89"
+  },
+  {
+   "id": "alpharatio",
+   "name": "AlphaRatio",
+   "version": "1.1.1",
+   "file": "rules/alpharatio.yaml",
+   "sha256": "e00f1b49700622d645a4ac62165f1f431c9956a0f860301944b2e081606af94f"
+  },
+  {
+   "id": "animebytes",
+   "name": "AnimeBytes",
+   "version": "1.1.3",
+   "file": "rules/animebytes.yaml",
+   "sha256": "39da55620a79140c4e28026ec831d9c0315c012428aacc23c1e212cea4d6338c"
+  },
+  {
+   "id": "animelovers",
+   "name": "ANIMELOVERS",
+   "version": "1.1.1",
+   "file": "rules/animelovers.yaml",
+   "sha256": "60b05e6511dbe9d0258bd5f05b98cbceb9bd6b635e1e67c3f6f01ec6bbff6627"
+  },
+  {
+   "id": "animez",
+   "name": "AnimeZ",
+   "version": "1.1.1",
+   "file": "rules/animez.yaml",
+   "sha256": "1190219881e8167004c10bcded407bc8de29ca5831b9f4d0f1aa9034cd4f1c40"
+  },
+  {
+   "id": "anthelion",
+   "name": "Anthelion",
+   "version": "1.1.3",
+   "file": "rules/anthelion.yaml",
+   "sha256": "bafb5eb559316c5d2b9f8f035cc58eeb6b33d9a5eaa78eb9929ad6aa0ca45818"
+  },
+  {
+   "id": "asiancinema",
+   "name": "AsianCinema",
+   "version": "1.1.1",
+   "file": "rules/asiancinema.yaml",
+   "sha256": "02939f4e3ba1b65f1b496374ac890484b4426ea97707d516c0ce224b46ab5c3e"
+  },
+  {
+   "id": "asmrpt",
+   "name": "ASMR PT",
+   "version": "1.1.1",
+   "file": "rules/asmrpt.yaml",
+   "sha256": "586041b445a994f5fb55c896e148bf951c11919d6e7a9c84c57e8f8bbe6eca71"
+  },
+  {
+   "id": "audiences",
+   "name": "Audiences",
+   "version": "1.2.3",
+   "file": "rules/audiences.yaml",
+   "sha256": "8ca2bb7cf2dee9ee735108e7469e82177f4527ddf19bc1e24154bc5f50a38651"
+  },
+  {
+   "id": "audionews",
+   "name": "AudioNews",
+   "version": "1.1.1",
+   "file": "rules/audionews.yaml",
+   "sha256": "5eff2c358e623aa961d4c428edde60b4259b9d3dac9be8315018d06307c0eeec"
+  },
+  {
+   "id": "aura4k",
+   "name": "Aura4k",
+   "version": "1.1.1",
+   "file": "rules/aura4k.yaml",
+   "sha256": "53792a0554c9e8bd2265543eac943642acedb7e7dd79eb7f18493e0bae3495ed"
+  },
+  {
+   "id": "avgv",
+   "name": "爱薇网",
+   "version": "1.1.3",
+   "file": "rules/avgv.yaml",
+   "sha256": "9cfdee94d8d4e8fd81b6c0a2bf52d83db4ef2ebbc91366c3ed92db83e7ff4e2b"
+  },
+  {
+   "id": "avistaz",
+   "name": "AvistaZ",
+   "version": "1.1.1",
+   "file": "rules/avistaz.yaml",
+   "sha256": "929b94038c9a4c51e41aca65de580c2abf7e903673fec77598f08082c2de7cef"
+  },
+  {
+   "id": "awesomehd",
+   "name": "Awesome-HD",
+   "version": "1.1.3",
+   "file": "rules/awesomehd.yaml",
+   "sha256": "130d84d689edc1decd72b3fe12be6c99e0267bd299aba168a7e17794878267e5"
+  },
+  {
+   "id": "azusa",
+   "name": "梓喵",
+   "version": "1.1.3",
+   "file": "rules/azusa.yaml",
+   "sha256": "3e73e83ab85976f81787e7a69c9a7b3de0aa3317174beb0e46bf5c53d779458e"
+  },
+  {
+   "id": "baconbits",
+   "name": "baconBits",
+   "version": "1.1.1",
+   "file": "rules/baconbits.yaml",
+   "sha256": "f481ae562f6ef2800ee43ac91b081c13a66adb39fb7ee15c3ed98727fa5aceaa"
+  },
+  {
+   "id": "bakabt",
+   "name": "BakaBT",
+   "version": "1.1.1",
+   "file": "rules/bakabt.yaml",
+   "sha256": "aebff215847a75ab47c50876d333fabace3684e3c122c9351637eae01bf9b371"
+  },
+  {
+   "id": "baozi",
+   "name": "包子",
+   "version": "1.1.3",
+   "file": "rules/baozi.yaml",
+   "sha256": "187f8879feff9305e37f6420f0c0e4d3166cc96c92119763ecbb7a0391d2bce0"
+  },
+  {
+   "id": "beitai",
+   "name": "备胎",
+   "version": "1.1.1",
+   "file": "rules/beitai.yaml",
+   "sha256": "964f1de16c7d2642149faa89fe03a684bcd5d4eda827ae70b9ba104739d2a087"
+  },
+  {
+   "id": "bemaniso",
+   "name": "Bemaniso",
+   "version": "1.1.3",
+   "file": "rules/bemaniso.yaml",
+   "sha256": "0c526e6f919981beff7faf05535b3d63bc0d81707700d899bc20dd1c59153855"
+  },
+  {
+   "id": "beyondhd",
+   "name": "BeyondHD",
+   "version": "1.1.1",
+   "file": "rules/beyondhd.yaml",
+   "sha256": "01d411925bbfeb688dc958b69e1874dac7226ce1a6a23df028b99a96a893a877"
+  },
+  {
+   "id": "bibliotik",
+   "name": "Bibliotik",
+   "version": "1.1.1",
+   "file": "rules/bibliotik.yaml",
+   "sha256": "6e1fa4322083d42a57af699a2375fe617b9b4e7173371066a403a437cb3856af"
+  },
+  {
+   "id": "bitbr",
+   "name": "bitbr",
+   "version": "1.1.3",
+   "file": "rules/bitbr.yaml",
+   "sha256": "a6044dffd974e7190aac66d70f063ed78e7a1421ee52450753d9cc81b75dab71"
+  },
+  {
+   "id": "bitporn",
+   "name": "BitPorn",
+   "version": "1.1.1",
+   "file": "rules/bitporn.yaml",
+   "sha256": "abe1795dede801efdb832897c94cf585e1b0d91e8881925014e18705585255dd"
+  },
+  {
+   "id": "bitpt",
+   "name": "极速之星",
+   "version": "1.1.1",
+   "file": "rules/bitpt.yaml",
+   "sha256": "ab50d0f52fb6c66e88b2568370a087cf833ab750e42ae68bbce09208c17d5d24"
+  },
+  {
+   "id": "blutopia",
+   "name": "Blutopia",
+   "version": "1.1.1",
+   "file": "rules/blutopia.yaml",
+   "sha256": "c8b9bd8f3c427183a2fd6acdf708a23580275c25252a14f9c57ce88893108efc"
+  },
+  {
+   "id": "broadcasthenet",
+   "name": "BroadcastTheNet",
+   "version": "1.1.3",
+   "file": "rules/broadcasthenet.yaml",
+   "sha256": "cb0caa6057b5c887b0238a9ca8a30498f6e9088d360e087130090223f13ef161"
+  },
+  {
+   "id": "brokenstones",
+   "name": "BrokenStones",
+   "version": "1.1.3",
+   "file": "rules/brokenstones.yaml",
+   "sha256": "303ab6150dc872ef9ba7fa61c49ae87711546740aaf14ac508ff7e89e7a6b78d"
+  },
+  {
+   "id": "btschool",
+   "name": "BTSCHOOL",
+   "version": "1.1.4",
+   "file": "rules/btschool.yaml",
+   "sha256": "edd5b2d3f461f923b62f068cf7408d6e2dca37f42fc2ce099aa6b2a9ea34b28f"
+  },
+  {
+   "id": "bwtorrents",
+   "name": "BWT",
+   "version": "1.1.1",
+   "file": "rules/bwtorrents.yaml",
+   "sha256": "a970b48ccc71ea5435feb4c32a203829a1328de27d4b7f9aa76ca157ab06b42c"
+  },
+  {
+   "id": "byrbt",
+   "name": "北邮人-BYRBT",
+   "version": "1.1.1",
+   "file": "rules/byrbt.yaml",
+   "sha256": "ee87c42b8b2e68e7662401bdbb196544a24d66a67f6a40c27f6f150285e1646b"
+  },
+  {
+   "id": "c411",
+   "name": "C411",
+   "version": "1.1.3",
+   "file": "rules/c411.yaml",
+   "sha256": "c8903be37518a179e4366be14e853ada940e11177a3928b0cc002efbd172191a"
+  },
+  {
+   "id": "capybarabr",
+   "name": "CapybaraBR",
+   "version": "1.1.1",
+   "file": "rules/capybarabr.yaml",
+   "sha256": "5d78eb390fa2e1bed54efd59889f0b849de45da8067607cffd78eb40691d1765"
+  },
+  {
+   "id": "cathoderaytube",
+   "name": "Cathode-Ray.Tube",
+   "version": "1.1.1",
+   "file": "rules/cathoderaytube.yaml",
+   "sha256": "34e2c509fe0b602665733f29c1594dfa6dbc8e19315908d358b1a3503bf71608"
+  },
+  {
+   "id": "cbg",
+   "name": "藏宝阁",
+   "version": "1.1.3",
+   "file": "rules/cbg.yaml",
+   "sha256": "497a08c3c5903e373a0bc6f01add147f8a4ab60dd256a23adf6c3764e84eaf3c"
+  },
+  {
+   "id": "ccfbits",
+   "name": "CCFBits",
+   "version": "1.1.1",
+   "file": "rules/ccfbits.yaml",
+   "sha256": "cc6d599357c1fdbdd8bd731820241896a25acbb60a16ba183adc30e9a1c7de37"
+  },
+  {
+   "id": "cdy",
+   "name": "传道院",
+   "version": "1.1.1",
+   "file": "rules/cdy.yaml",
+   "sha256": "02f3c27a2116b0dcaedf06e654412f19fe824b9e57455726fbd4633f79544663"
+  },
+  {
+   "id": "ceskeforum",
+   "name": "CeskeForum",
+   "version": "1.1.1",
+   "file": "rules/ceskeforum.yaml",
+   "sha256": "ebe71d78d677cf680b504e34e46afc9ce40c73f2fc30445793204a68341322de"
+  },
+  {
+   "id": "cgpeers",
+   "name": "CGPeers",
+   "version": "1.1.1",
+   "file": "rules/cgpeers.yaml",
+   "sha256": "ad2b4ccc1f424161acc9bfebdf0eaf4d79ed9c1758e616a5b040ae7185991fd6"
+  },
+  {
+   "id": "chdbits",
+   "name": "CHDBits",
+   "version": "1.1.4",
+   "file": "rules/chdbits.yaml",
+   "sha256": "c1cbf302966a4fc3f1ff35100c934432e8fcd1fb78c0173ef2c9d88f3e88907c"
+  },
+  {
+   "id": "cinemageddon",
+   "name": "Cinemageddon",
+   "version": "1.1.1",
+   "file": "rules/cinemageddon.yaml",
+   "sha256": "1cd86d4ab1530d94b0b8610f457159837bf84d4a914b8add7604537570a0da47"
+  },
+  {
+   "id": "cinematik",
+   "name": "Cinematik",
+   "version": "1.1.1",
+   "file": "rules/cinematik.yaml",
+   "sha256": "2973d793fb962f133fa701001ef23f36e8754da59e5beec316b5bd1db17e5cef"
+  },
+  {
+   "id": "cinemaz",
+   "name": "CinemaZ",
+   "version": "1.1.1",
+   "file": "rules/cinemaz.yaml",
+   "sha256": "58f6807f50cbf17d89bd44fa4d2e1553117a9836069132cc42dd8266c97120e3"
+  },
+  {
+   "id": "clearjav",
+   "name": "ClearJAV",
+   "version": "1.1.1",
+   "file": "rules/clearjav.yaml",
+   "sha256": "6163cea64bcfdd2a2908b38a02dadf7d498e62066060ff8954c579b2f16d16f7"
+  },
+  {
+   "id": "cnscg",
+   "name": "圣城家园PT",
+   "version": "1.1.3",
+   "file": "rules/cnscg.yaml",
+   "sha256": "5d28c32bf5f7ce41968e1a957b57726ce5615723a0a98613b64c0cce7859ab58"
+  },
+  {
+   "id": "colapt",
+   "name": "可乐",
+   "version": "1.1.1",
+   "file": "rules/colapt.yaml",
+   "sha256": "9a07e1b4fc702215c1cfb461339abe31c553b85eae6475fd7ef410f87d512656"
+  },
+  {
+   "id": "concen",
+   "name": "ConCen",
+   "version": "1.1.1",
+   "file": "rules/concen.yaml",
+   "sha256": "dd37c9f252d9fc0a4efb147e9395d6834a5f60ec9f326dffc22320f9320d0cfc"
+  },
+  {
+   "id": "concertos",
+   "name": "Concertos",
+   "version": "1.1.1",
+   "file": "rules/concertos.yaml",
+   "sha256": "2562133dad490320c49d95fd55f3477f159ad89472b181826e34fc1ed5984a72"
+  },
+  {
+   "id": "crabpt",
+   "name": "CrabPt",
+   "version": "1.1.3",
+   "file": "rules/crabpt.yaml",
+   "sha256": "77639f2933445a1279cd707043a8bb527a639ec9c46d34bb4d0d312306c5c59a"
+  },
+  {
+   "id": "cspt",
+   "name": "财神",
+   "version": "1.1.4",
+   "file": "rules/cspt.yaml",
+   "sha256": "575c9c4669991c033a5002eba85532b38bd1e2c3eb06c479a91ac0b44dc93520"
+  },
+  {
+   "id": "cyanbug",
+   "name": "CyanBug",
+   "version": "1.1.4",
+   "file": "rules/cyanbug.yaml",
+   "sha256": "11c5a52190dc3ed8c2692ba3606b21abb253e8a1f6cf2a6b43175015318ab7e8"
+  },
+  {
+   "id": "dabaojian",
+   "name": "大宝剑",
+   "version": "1.1.3",
+   "file": "rules/dabaojian.yaml",
+   "sha256": "916984f97f4a31991b20acbfe148ef24fe50ee8e8fb8505084773eeccfd6a8db"
+  },
+  {
+   "id": "dajiao",
+   "name": "DAJIAO",
+   "version": "1.1.1",
+   "file": "rules/dajiao.yaml",
+   "sha256": "78ed7a9f71ebb31dd0578e21d9645faeb58d4acd2660be840d7aa8dc90f43030"
+  },
+  {
+   "id": "danishbytes",
+   "name": "DanishBytes",
+   "version": "1.1.1",
+   "file": "rules/danishbytes.yaml",
+   "sha256": "d2cd08af6e2478c4edd0750717e01ec1d026fb14bc5df2c8baa89724daf9f014"
+  },
+  {
+   "id": "darkland",
+   "name": "Darkland",
+   "version": "1.1.1",
+   "file": "rules/darkland.yaml",
+   "sha256": "d4e6b03c749982924be06607e4d7f197e23f10e4d62aa71cd052a229c5f3cea4"
+  },
+  {
+   "id": "darkpeers",
+   "name": "darkpeers",
+   "version": "1.1.1",
+   "file": "rules/darkpeers.yaml",
+   "sha256": "f71df2d1267a5c00c2ed06224fc18ff8c4be01acb88470de9d702aca249fb1d0"
+  },
+  {
+   "id": "datascene",
+   "name": "DataScene",
+   "version": "1.1.1",
+   "file": "rules/datascene.yaml",
+   "sha256": "28225e684f7498597397bfba74a00b4d6fba02f42aa01c0ce3d66a39c53aad09"
+  },
+  {
+   "id": "daxiangjiao",
+   "name": "DaXiangJiao",
+   "version": "1.1.1",
+   "file": "rules/daxiangjiao.yaml",
+   "sha256": "9a014c5f8bc0b51c27647c7936173a48bc8cfd5ca14e32a7803eeab641941689"
+  },
+  {
+   "id": "desigaane",
+   "name": "DesiGaane",
+   "version": "1.1.3",
+   "file": "rules/desigaane.yaml",
+   "sha256": "12fc4172de89e137f53bfdd5ba46ac082daa8f4dcefa1743617a58533af48b96"
+  },
+  {
+   "id": "desitorrents",
+   "name": "DesiTorrents",
+   "version": "1.1.3",
+   "file": "rules/desitorrents.yaml",
+   "sha256": "cd4ae93ac41c7480c07ea9c1121b2a59bf022e3a823e9939559247013d46c450"
+  },
+  {
+   "id": "dhtclub",
+   "name": "DHTCLUB PT",
+   "version": "1.1.3",
+   "file": "rules/dhtclub.yaml",
+   "sha256": "0176a1a81fdce8e7939a415f1e83b3fcc8e4744ea12390dbd92f9601b6984e68"
+  },
+  {
+   "id": "dicmusic",
+   "name": "DICMusic",
+   "version": "1.3.0",
+   "file": "rules/dicmusic.yaml",
+   "sha256": "62f9331da07000d13764cb02bc573b00b305a98ba850592fbe987d14f91518d9"
+  },
+  {
+   "id": "digitalcore",
+   "name": "DigitalCore",
+   "version": "1.1.3",
+   "file": "rules/digitalcore.yaml",
+   "sha256": "6f4ba034e109455403d2236b1f09b1d6b3426bc7850bc7559696993d53f5273d"
+  },
+  {
+   "id": "dirtybytes",
+   "name": "DirtyBytes",
+   "version": "1.1.1",
+   "file": "rules/dirtybytes.yaml",
+   "sha256": "211d94f4c6600c0a4ee2e6ce2ed545ebf0857c5e850e6fd6d1e6257c64039119"
+  },
+  {
+   "id": "discfan",
+   "name": "DiscFan",
+   "version": "1.2.3",
+   "file": "rules/discfan.yaml",
+   "sha256": "a6bb9dee572301685de9c81d62335d677d8dca0b59bf613acb761a1481d57461"
+  },
+  {
+   "id": "dragonhd",
+   "name": "龍之家",
+   "version": "1.1.4",
+   "file": "rules/dragonhd.yaml",
+   "sha256": "bc2900f8a4275a23d2a3c6f17f0500288e72052d82a64e932a1b4194566f4057"
+  },
+  {
+   "id": "dreadvault",
+   "name": "DreadVault",
+   "version": "1.1.1",
+   "file": "rules/dreadvault.yaml",
+   "sha256": "36139e182277f16c97ba8d725da4ac91805dbda8bf66084ca84c0e47bc06b996"
+  },
+  {
+   "id": "dstudio",
+   "name": "Depth Studio",
+   "version": "1.1.3",
+   "file": "rules/dstudio.yaml",
+   "sha256": "63d4cf37c1f0643515c0582721696f1a9e246b5782e13741e2a899e784590b3f"
+  },
+  {
+   "id": "dubhe",
+   "name": "天枢",
+   "version": "1.1.3",
+   "file": "rules/dubhe.yaml",
+   "sha256": "822d99f3718d7f6863a65d34f9a35cb31b7c2120c84170b6d19b0b57de4f2581"
+  },
+  {
+   "id": "dxdhd",
+   "name": "DXDHD",
+   "version": "1.1.1",
+   "file": "rules/dxdhd.yaml",
+   "sha256": "061c090892f2a100f5c2ad21a33134c4923cc3e1658ee735064b6de033c346ad"
+  },
+  {
+   "id": "empornium",
+   "name": "Empornium",
+   "version": "1.1.1",
+   "file": "rules/empornium.yaml",
+   "sha256": "686a5d81b7b3c3ba34d8836f082f3fd9b1823e6aac4069d3cd0b362b4037282a"
+  },
+  {
+   "id": "emuwarez",
+   "name": "eMuwarez",
+   "version": "1.1.1",
+   "file": "rules/emuwarez.yaml",
+   "sha256": "24c69faeedb2ccd8b42af9b809ad1edc374094f844febafbc0f6249e798e1a5f"
+  },
+  {
+   "id": "exoticaz",
+   "name": "ExoticaZ",
+   "version": "1.1.1",
+   "file": "rules/exoticaz.yaml",
+   "sha256": "adff70ef99c3bbfaa6b5d65d20c4d8cd431d4946a875063cdc33f146f0ac6fbd"
+  },
+  {
+   "id": "fappaizuri",
+   "name": "Fappaizuri",
+   "version": "1.1.3",
+   "file": "rules/fappaizuri.yaml",
+   "sha256": "ae66e6a7b06dd23648d23712f037b6d8b24a056468e933f7f7e124c7ee024a4d"
+  },
+  {
+   "id": "fearnopeer",
+   "name": "FearNoPeer",
+   "version": "1.1.1",
+   "file": "rules/fearnopeer.yaml",
+   "sha256": "19f0b9dd21b7036301425e925c65ab1d3cf84a4ff5fa77ef3e1bd3b167f8c91e"
+  },
+  {
+   "id": "femdomcult",
+   "name": "Femdomcult",
+   "version": "1.1.1",
+   "file": "rules/femdomcult.yaml",
+   "sha256": "43176e9baa40e8621df672c7774df8df78c3e5f1f77d95540c0a545e04ca1242"
+  },
+  {
+   "id": "fhpt",
+   "name": "凤凰PT",
+   "version": "1.1.1",
+   "file": "rules/fhpt.yaml",
+   "sha256": "94d678b82f366e4279398618f0f6f2ebf20126713085f8db0748520e4848055e"
+  },
+  {
+   "id": "filelist",
+   "name": "FileList",
+   "version": "1.1.1",
+   "file": "rules/filelist.yaml",
+   "sha256": "6cc9efa2c70dc42f05bc5771892617b70ddd3c61209dd335a922cc8eb300ed73"
+  },
+  {
+   "id": "filept",
+   "name": "Filept",
+   "version": "1.1.3",
+   "file": "rules/filept.yaml",
+   "sha256": "e72b7a900ff290da3cc4b1384c8d3d856554635362b6e3a4d50b053d401654d9"
+  },
+  {
+   "id": "freefarm",
+   "name": "自由农场",
+   "version": "1.1.4",
+   "file": "rules/freefarm.yaml",
+   "sha256": "bb6bf0464c8250a3d5319056d28249360bf906e5ac4d8fb19babe8a1b1e2559c"
+  },
+  {
+   "id": "fsm",
+   "name": "FSM",
+   "version": "1.1.1",
+   "file": "rules/fsm.yaml",
+   "sha256": "e19c8b295caccf241430bb57e1bcb68b031d08bb9a5ca3111f37104cddc7609c"
+  },
+  {
+   "id": "gainbound",
+   "name": "丐帮",
+   "version": "1.1.1",
+   "file": "rules/gainbound.yaml",
+   "sha256": "df00ebdcc9a76ed0cf528831ac6533fb2b111e0df787d1b537fc1836aa9f694b"
+  },
+  {
+   "id": "gazellegames",
+   "name": "GazelleGames",
+   "version": "1.1.1",
+   "file": "rules/gazellegames.yaml",
+   "sha256": "6273ce36d98939c193db7a27ccd980004f24dbea680f4353b0bd1bd65229eb7e"
+  },
+  {
+   "id": "geminitracker",
+   "name": "GeminiTracker",
+   "version": "1.1.1",
+   "file": "rules/geminitracker.yaml",
+   "sha256": "0f80ae7f46aa67fd59c908ad0fc8104889b1099a5589ec7f1e0693c442b93fc4"
+  },
+  {
+   "id": "generationfree",
+   "name": "Generation-Free",
+   "version": "1.1.1",
+   "file": "rules/generationfree.yaml",
+   "sha256": "290663d178d2b5242a701f713af4b6cd4dcd58ee17a3aa155269d240f77a8321"
+  },
+  {
+   "id": "gfxpeers",
+   "name": "GFXPeers",
+   "version": "1.1.1",
+   "file": "rules/gfxpeers.yaml",
+   "sha256": "480174934fc74ca6c975ae9a5ec14d0ced1928144c274622edd9e8ead7da3d70"
+  },
+  {
+   "id": "greatposterwall",
+   "name": "GreatPosterWall",
+   "version": "1.1.1",
+   "file": "rules/greatposterwall.yaml",
+   "sha256": "188860e2e1867e1ed88fe6ba216fb6f42d7f608675657818bb453e1c331dbadd"
+  },
+  {
+   "id": "gtnet",
+   "name": "Gay-Torrents.net",
+   "version": "1.1.1",
+   "file": "rules/gtnet.yaml",
+   "sha256": "dc0bb912f979123adfe1c8ee992830413b35cc3505a32d94f4ddc1ed529db7dd"
+  },
+  {
+   "id": "gtorg",
+   "name": "Gay-Torrents.Org",
+   "version": "1.1.1",
+   "file": "rules/gtorg.yaml",
+   "sha256": "d589df97da317f4b0ffce17fe817c6d152e044d54455b8af685c9aa564f6c486"
+  },
+  {
+   "id": "gtru",
+   "name": "GayTorrent.ru",
+   "version": "1.1.1",
+   "file": "rules/gtru.yaml",
+   "sha256": "1f41cabe968a170d198d0d3cf00f2219f91f255cc26174e2dc836c5ff1e30348"
+  },
+  {
+   "id": "haidan",
+   "name": "海胆",
+   "version": "1.2.3",
+   "file": "rules/haidan.yaml",
+   "sha256": "1f3717c816d412f5a2cbaf02f395320410a8bd26eede8e3c4bc79dabbfd8ed93"
+  },
+  {
+   "id": "happyfappy",
+   "name": "HappyFappy",
+   "version": "1.1.1",
+   "file": "rules/happyfappy.yaml",
+   "sha256": "8e56cfa55b1791085d9b9b0ce00c522309140b7cd845d0757d1d018092cca578"
+  },
+  {
+   "id": "hares",
+   "name": "HaresClub",
+   "version": "1.1.1",
+   "file": "rules/hares.yaml",
+   "sha256": "49e057895663fe260c0e4ab3fecaf3aff8dedfb2fb1ed028be450e846c882156"
+  },
+  {
+   "id": "hd4fans",
+   "name": "HD4FANS",
+   "version": "1.1.1",
+   "file": "rules/hd4fans.yaml",
+   "sha256": "29c41495c12a3ff7eac376086966711a4e246a2434b09258583584b8992ca84b"
+  },
+  {
+   "id": "hd4free",
+   "name": "HD4Free",
+   "version": "1.1.3",
+   "file": "rules/hd4free.yaml",
+   "sha256": "4a9520cea276c78b14d67a6c1e377a715534ee820eccc4d4f60b4770f76e3f7e"
+  },
+  {
+   "id": "hdai",
+   "name": "HDAI",
+   "version": "1.1.1",
+   "file": "rules/hdai.yaml",
+   "sha256": "1c016b378b56a5a9a2c72adeaf95c7c002a1e17c9d42c79d8272d9846abb7b60"
+  },
+  {
+   "id": "hdarea",
+   "name": "HDArea",
+   "version": "1.1.5",
+   "file": "rules/hdarea.yaml",
+   "sha256": "b68adf3844f1c53b071de1b66eda53a0bc90fc6ae66cfe4859aa401f3a91d7fb"
+  },
+  {
+   "id": "hdatmos",
+   "name": "HDATMOS",
+   "version": "1.1.1",
+   "file": "rules/hdatmos.yaml",
+   "sha256": "9aa9fbc5e51814289a2d954f5e6f6a88aa53929cbe758a0becf33539f9e20538"
+  },
+  {
+   "id": "hdbao",
+   "name": "HDBao",
+   "version": "1.1.3",
+   "file": "rules/hdbao.yaml",
+   "sha256": "ab2752861e676f483b07bbc59b86c62ae77170d3e61646a06b1b7470979c7753"
+  },
+  {
+   "id": "hdbits",
+   "name": "HDBits",
+   "version": "1.1.1",
+   "file": "rules/hdbits.yaml",
+   "sha256": "2b0cdd3e55c952d18230d5b59ec600156d016fa463274225f95af39cd07a48f5"
+  },
+  {
+   "id": "hdchina",
+   "name": "HDChina",
+   "version": "1.1.1",
+   "file": "rules/hdchina.yaml",
+   "sha256": "a3228fea18c8848e1af1a8fd46389e2b4462fc1d55b3d6aade0f7d414110c981"
+  },
+  {
+   "id": "hdcity",
+   "name": "HDCity",
+   "version": "1.1.1",
+   "file": "rules/hdcity.yaml",
+   "sha256": "9e28ba983582e208cababc12b89bc77e239156888460c71fd2c4563995829f28"
+  },
+  {
+   "id": "hdclone",
+   "name": "HDClone",
+   "version": "1.1.1",
+   "file": "rules/hdclone.yaml",
+   "sha256": "c9012afa89d1b9eb2b4cbbc19a367770dfef47d2d8cb9431a5fb48630d9c07ce"
+  },
+  {
+   "id": "hddolby",
+   "name": "UHDDolby",
+   "version": "1.1.3",
+   "file": "rules/hddolby.yaml",
+   "sha256": "3881be58fbaa15bab20adc7ee7d2a192a38d2f009ab55b859eeaab47f883ddfd"
+  },
+  {
+   "id": "hdf",
+   "name": "HD-Forever",
+   "version": "1.1.1",
+   "file": "rules/hdf.yaml",
+   "sha256": "b97ab6383fcc5e713c7d932fe823a175b93c3a485c4aa794b6e28185ad1d24be"
+  },
+  {
+   "id": "hdfans",
+   "name": "HDFans",
+   "version": "1.1.5",
+   "file": "rules/hdfans.yaml",
+   "sha256": "53506ca5b9e74fb4e10df091c56805ef847a2ed0744aee87fb62b837eefb704b"
+  },
+  {
+   "id": "hdhome",
+   "name": "HDHome",
+   "version": "1.1.4",
+   "file": "rules/hdhome.yaml",
+   "sha256": "a3385e8b3018c8438e936e06433a8542391e7dcc77191c2bebade98fe2c5110e"
+  },
+  {
+   "id": "hdkylin",
+   "name": "HDKylin",
+   "version": "1.1.4",
+   "file": "rules/hdkylin.yaml",
+   "sha256": "e66a8193e0f2dc6198237eedc5ef1b3bacbdf20189f5ace7e76891f5ca6cf502"
+  },
+  {
+   "id": "hdmayi",
+   "name": "HDmayi",
+   "version": "1.1.3",
+   "file": "rules/hdmayi.yaml",
+   "sha256": "6e448c33b3cfe646a7215920439be4efaea76f148623245bc8683201317dc2d9"
+  },
+  {
+   "id": "hdpost",
+   "name": "HDPOST",
+   "version": "1.1.3",
+   "file": "rules/hdpost.yaml",
+   "sha256": "389cf6e2975f9e0ccc53bd749ece362d2c3681fd3cefa7865807a2b9312b047e"
+  },
+  {
+   "id": "hdpt",
+   "name": "明教",
+   "version": "1.1.1",
+   "file": "rules/hdpt.yaml",
+   "sha256": "7b64abec99c7d2857fef007c55f6d50978af6996ab3476ae1930df4524df9bc9"
+  },
+  {
+   "id": "hdroute",
+   "name": "HDRoute",
+   "version": "1.1.1",
+   "file": "rules/hdroute.yaml",
+   "sha256": "3dc892793f5af8fbba57af6431231abfecd0ddb108e839a9c448c04cf6bb8877"
+  },
+  {
+   "id": "hdsky",
+   "name": "HDSky",
+   "version": "1.1.5",
+   "file": "rules/hdsky.yaml",
+   "sha256": "e2dda16d6af3e3850e57f7f6e1145cccd805530d4798a321f91d7672b86c9998"
+  },
+  {
+   "id": "hdspace",
+   "name": "HD-Space",
+   "version": "1.1.1",
+   "file": "rules/hdspace.yaml",
+   "sha256": "86373455ffcd3edd2dc88c1b8dcfd60b2af9d4f8f85c69eb060cdb9a88adf403"
+  },
+  {
+   "id": "hdstreet",
+   "name": "高清街",
+   "version": "1.1.3",
+   "file": "rules/hdstreet.yaml",
+   "sha256": "7024c62ad2cbf16c82f2e0707164746bf36122a52f5025752a516c0968913a2e"
+  },
+  {
+   "id": "hdtime",
+   "name": "HDTime",
+   "version": "1.1.4",
+   "file": "rules/hdtime.yaml",
+   "sha256": "650babe83dd7a6bcc5bf559d2682edbb986d96ef5ab963d3262a577802f65979"
+  },
+  {
+   "id": "hdtorrents",
+   "name": "HD-Torrents",
+   "version": "1.1.1",
+   "file": "rules/hdtorrents.yaml",
+   "sha256": "6e678f301e5894bb8bec45e132455ef04bed8347cb297cb45c3cf461250f45a1"
+  },
+  {
+   "id": "hdunited",
+   "name": "HD-UNiT3D",
+   "version": "1.1.1",
+   "file": "rules/hdunited.yaml",
+   "sha256": "bc1e248a8605e5a5e335bd4c0a7505239eed73e87460e0c747d9ce2ad239c991"
+  },
+  {
+   "id": "hdvideo",
+   "name": "HDVideo",
+   "version": "1.1.3",
+   "file": "rules/hdvideo.yaml",
+   "sha256": "4660af74ef63e0a266141fc7dda7bd16c90158edee469c0cc92d2d30282b53d9"
+  },
+  {
+   "id": "hdzone",
+   "name": "HDZone",
+   "version": "1.1.3",
+   "file": "rules/hdzone.yaml",
+   "sha256": "845df094f3c439581b35fd7646d4daf1202ead32dc98ea9b96dd45fce750ef3e"
+  },
+  {
+   "id": "hellenichd",
+   "name": "HELLENIC-HD",
+   "version": "1.1.1",
+   "file": "rules/hellenichd.yaml",
+   "sha256": "94b777f8415cc4b0612b88ed529cacc2fb031a10992da97ee0922ce6d6a2086d"
+  },
+  {
+   "id": "hhanclub",
+   "name": "憨憨",
+   "version": "1.2.2",
+   "file": "rules/hhanclub.yaml",
+   "sha256": "2082218abef655004102a864d52cf19a3c0f9b32cbf29f8874b05e767e3aa4b4"
+  },
+  {
+   "id": "hitpt",
+   "name": "百川PT",
+   "version": "1.1.3",
+   "file": "rules/hitpt.yaml",
+   "sha256": "9097a8ad3e7120b0cf9b6b9196dfb65ba98288066c89b8a1fca44fc73225ba06"
+  },
+  {
+   "id": "homiehelpdesk",
+   "name": "HomieHelpdesk",
+   "version": "1.1.1",
+   "file": "rules/homiehelpdesk.yaml",
+   "sha256": "0144c1cb6892ebb90be68698b986108ba27238f074b5da4e89e4bdc0a7a3c2a2"
+  },
+  {
+   "id": "hqmusic",
+   "name": "HQMusic",
+   "version": "1.1.1",
+   "file": "rules/hqmusic.yaml",
+   "sha256": "accff3df30b7f0b194c19b84fe30c084e89418ca4503a767d13acafb50518011"
+  },
+  {
+   "id": "hspt",
+   "name": "回声PT",
+   "version": "1.1.1",
+   "file": "rules/hspt.yaml",
+   "sha256": "d074291aaa377d41279e88a51c1e972e737d076dc8300a66c382bb5f5b7da0b0"
+  },
+  {
+   "id": "htpt",
+   "name": "海棠PT",
+   "version": "1.1.4",
+   "file": "rules/htpt.yaml",
+   "sha256": "948c1b62c2115a3ca8057b6015b6f408c1e4213eadeadfdf2c21054ce1c019e7"
+  },
+  {
+   "id": "hudbt",
+   "name": "蝴蝶-HUDBT",
+   "version": "1.1.1",
+   "file": "rules/hudbt.yaml",
+   "sha256": "8bec3962679e7e66e26b6153558e4221f2f30cefafabfacfb36ec5cf08b3061e"
+  },
+  {
+   "id": "huno",
+   "name": "HUNO",
+   "version": "1.1.1",
+   "file": "rules/huno.yaml",
+   "sha256": "7fd58058d9f90a5c28e88e69e36ebf34a6a24b4953e879d4aa8f43be00e3a0b6"
+  },
+  {
+   "id": "hxpt",
+   "name": "好学",
+   "version": "1.1.3",
+   "file": "rules/hxpt.yaml",
+   "sha256": "0ca3a7485455755493a3261e33010c7f988db57c1b8655c4546301f66006afeb"
+  },
+  {
+   "id": "ianon",
+   "name": "iAnon",
+   "version": "1.1.1",
+   "file": "rules/ianon.yaml",
+   "sha256": "1191db842a397fe26438ca12929e6dcaf0c84fa391c48c780e83b617318fa1a9"
+  },
+  {
+   "id": "ilolicon",
+   "name": "ilolicon",
+   "version": "1.1.1",
+   "file": "rules/ilolicon.yaml",
+   "sha256": "b6405c83cdd08d901351bd407757c356b5033dd8dfb098ac884038397107eafa"
+  },
+  {
+   "id": "infinityhd",
+   "name": "InfinityHD",
+   "version": "1.1.1",
+   "file": "rules/infinityhd.yaml",
+   "sha256": "589964ba250547d0925690843cce2823e7893785818288f39e762ef2833e0ade"
+  },
+  {
+   "id": "iptorrents",
+   "name": "IPTorrents",
+   "version": "1.1.3",
+   "file": "rules/iptorrents.yaml",
+   "sha256": "183d569ee3c9c64a6757e8398f5de92fa07507aea8bdad54c53c5c975b2ab123"
+  },
+  {
+   "id": "itzmx",
+   "name": "PT分享站",
+   "version": "1.1.1",
+   "file": "rules/itzmx.yaml",
+   "sha256": "20c61575da677eb32952218f3e1a1c3534d8fef904affee6a67961e01969af18"
+  },
+  {
+   "id": "joyhd",
+   "name": "JoyHD",
+   "version": "1.1.1",
+   "file": "rules/joyhd.yaml",
+   "sha256": "295fd01869621055174cbff1c1d225ba3e2ba6965ce0310c8dddae1648ab7d1d"
+  },
+  {
+   "id": "jpopsuki",
+   "name": "JPopSuki",
+   "version": "1.1.1",
+   "file": "rules/jpopsuki.yaml",
+   "sha256": "114e6b17a2c0e4bc89cdd0d0804b22fcedbd6afe25d415f3a2806bb18d52b51f"
+  },
+  {
+   "id": "jptv4us",
+   "name": "JPTV4us",
+   "version": "1.1.1",
+   "file": "rules/jptv4us.yaml",
+   "sha256": "df03c13335d1049f9aac28628e83c5ca9a467f89f3ae18db57867f7a2772f2b7"
+  },
+  {
+   "id": "jptvclub",
+   "name": "JPTVClub",
+   "version": "1.1.1",
+   "file": "rules/jptvclub.yaml",
+   "sha256": "6d09357f7ca9341c2f23fe4b32ea8834c35622313b42efcd9fef8bcad11a9b62"
+  },
+  {
+   "id": "karagarga",
+   "name": "KaraGarga",
+   "version": "1.1.3",
+   "file": "rules/karagarga.yaml",
+   "sha256": "ae60af99778639dfb651d2a41c2583c70c8a5221aac0f654a9abab3539695bbe"
+  },
+  {
+   "id": "keepfrds",
+   "name": "PT@KEEPFRDS",
+   "version": "1.1.5",
+   "file": "rules/keepfrds.yaml",
+   "sha256": "43c1cfdcbda4df8278b3e4aeb43eb1010c85b51c9ea822e3b703ad4c2aab7453"
+  },
+  {
+   "id": "kelu",
+   "name": "Kelu",
+   "version": "1.1.1",
+   "file": "rules/kelu.yaml",
+   "sha256": "689a925d7535e8130d699e9b64609ccd3557901bc42fa9928109a5c147c7f9fa"
+  },
+  {
+   "id": "kimoji",
+   "name": "KIMOJI",
+   "version": "1.1.3",
+   "file": "rules/kimoji.yaml",
+   "sha256": "553dfb69c917f2025bcf1381ccc2468262ffe19b70552e297231f4a1f408216f"
+  },
+  {
+   "id": "kufei",
+   "name": "库非",
+   "version": "1.1.3",
+   "file": "rules/kufei.yaml",
+   "sha256": "2da600c2065709f2e0a6a1373fc5be26fe29cd49e28bb436712b23e178e771d1"
+  },
+  {
+   "id": "kufirc",
+   "name": "kufirc",
+   "version": "1.1.1",
+   "file": "rules/kufirc.yaml",
+   "sha256": "e7bfb7d710a07f7111662a3484fe86270b675b8a8e2c8668b9e944285d679c26"
+  },
+  {
+   "id": "kunlun",
+   "name": "昆仑",
+   "version": "1.1.1",
+   "file": "rules/kunlun.yaml",
+   "sha256": "d00e52868e6bfd69cf7acf2b5c6bde2c53e7b5aa39edb51f6c03f7c045c0ae0f"
+  },
+  {
+   "id": "lajidui",
+   "name": "lajidui",
+   "version": "1.1.3",
+   "file": "rules/lajidui.yaml",
+   "sha256": "e3ab9992a75a70f49de7f002eef6bcc6e9f331935b66387e58cc3b7e12486a6e"
+  },
+  {
+   "id": "latteam",
+   "name": "LAT-Team",
+   "version": "1.1.1",
+   "file": "rules/latteam.yaml",
+   "sha256": "085cbb4993415da9e64011c500eab643bd0a168008a678ec12bb2f2723167a41"
+  },
+  {
+   "id": "learnflakes",
+   "name": "LearnFlakes",
+   "version": "1.1.3",
+   "file": "rules/learnflakes.yaml",
+   "sha256": "4884cd0d0484fb179eee44b7232d9550f6ab3f3f8f7847bea58efc8b8d86b69c"
+  },
+  {
+   "id": "lemonhd",
+   "name": "LemonHD",
+   "version": "1.1.1",
+   "file": "rules/lemonhd.yaml",
+   "sha256": "ed6ee6c30fabd614586a7e8f7c6c3b893f72ccac3652e4ca6f9eee38d129b123"
+  },
+  {
+   "id": "lemonhdnet",
+   "name": "柠檬不甜",
+   "version": "1.1.1",
+   "file": "rules/lemonhdnet.yaml",
+   "sha256": "6d9d61dce94443335939f4690e084aeb0354fdc950bb2895e24739aea8a48895"
+  },
+  {
+   "id": "longpt",
+   "name": "LongPT",
+   "version": "1.1.3",
+   "file": "rules/longpt.yaml",
+   "sha256": "c843d58228b8f2875868076912eeb26d9ca9150b8680f4fbba6a5837d79fb984"
+  },
+  {
+   "id": "losslessclub",
+   "name": "LosslessClub",
+   "version": "1.1.1",
+   "file": "rules/losslessclub.yaml",
+   "sha256": "5bbeabde7373ad008c0550a675cabf3af372d2f09d382357c5a49e9a603a2107"
+  },
+  {
+   "id": "lpbits",
+   "name": "LP-Bits",
+   "version": "1.1.3",
+   "file": "rules/lpbits.yaml",
+   "sha256": "381701bf28414bfabbb06a7fe6e22ecc2406216ac09cd4da2f83140e007304cc"
+  },
+  {
+   "id": "lst",
+   "name": "LST",
+   "version": "1.1.1",
+   "file": "rules/lst.yaml",
+   "sha256": "6742ab13a9e673d505d6bf21442fc8e4856c02cef687bc7d95d2c057a5c7405d"
+  },
+  {
+   "id": "luckpt",
+   "name": "LuckPT",
+   "version": "1.1.1",
+   "file": "rules/luckpt.yaml",
+   "sha256": "1edb6fabc33b30556b1696be32829e5e0df1a88317ff01ac29a0ba3b2c825f94"
+  },
+  {
+   "id": "luminarr",
+   "name": "Luminarr",
+   "version": "1.1.1",
+   "file": "rules/luminarr.yaml",
+   "sha256": "6767372b5e5c289e7c8eb3da786704639fd959f87257a59005c9518dd56b8717"
+  },
+  {
+   "id": "lztr",
+   "name": "LzTr",
+   "version": "1.1.1",
+   "file": "rules/lztr.yaml",
+   "sha256": "dc453c30d885bb09fb79945f04c44e5684413928c292c831c5e1fe7139f0081e"
+  },
+  {
+   "id": "march",
+   "name": "March-Media",
+   "version": "1.1.3",
+   "file": "rules/march.yaml",
+   "sha256": "2a5e1864148bef3f45716e75db3e021b964e4d278369180e476812d6060a4487"
+  },
+  {
+   "id": "midnightscene",
+   "name": "MidnightScene",
+   "version": "1.1.1",
+   "file": "rules/midnightscene.yaml",
+   "sha256": "d4dcdaf821c6a3a5a6f96aedbcc3e38ece01eb697097533ff58066358e06045d"
+  },
+  {
+   "id": "milkie",
+   "name": "Milkie",
+   "version": "1.1.3",
+   "file": "rules/milkie.yaml",
+   "sha256": "95105a99030a8d861fe8664ba4ecb3d5a3340441778397625f3b9c76eb09e616"
+  },
+  {
+   "id": "minept",
+   "name": "MINE.pt",
+   "version": "1.1.1",
+   "file": "rules/minept.yaml",
+   "sha256": "091d5086e953b0631e60016255f17672e160340181af6e4c7670d7d51f12a8ce"
+  },
+  {
+   "id": "moecat",
+   "name": "MoeCat",
+   "version": "1.1.1",
+   "file": "rules/moecat.yaml",
+   "sha256": "ab6349887b83b583b9870e002d4a63151c528d5bb1bfa22a22f0847fee0ed544"
+  },
+  {
+   "id": "momentpt",
+   "name": "MomentPT",
+   "version": "1.1.1",
+   "file": "rules/momentpt.yaml",
+   "sha256": "a2de7ee361f5ddca4b45a7c76257fa257d6e82d313fd08fb9f3b45058491248a"
+  },
+  {
+   "id": "monikadesign",
+   "name": "Monikadesign",
+   "version": "1.1.1",
+   "file": "rules/monikadesign.yaml",
+   "sha256": "8cb848907554da043ba52fbc60870e80fbb72d1f77a0b560314fa3843de2956b"
+  },
+  {
+   "id": "morethantv",
+   "name": "MoreThanTV",
+   "version": "1.1.1",
+   "file": "rules/morethantv.yaml",
+   "sha256": "d62741437a1634c73fd4b744a72d877c7b4bb0cc76fe92fa92d24714ffe7e617"
+  },
+  {
+   "id": "mteam",
+   "name": "M-Team - TP",
+   "version": "1.3.3",
+   "file": "rules/mteam.yaml",
+   "sha256": "5656bf66d92862e65be87990c9d05c10a7682df4c3d0191367a72cda799163d7"
+  },
+  {
+   "id": "musopia",
+   "name": "音乐乌托邦",
+   "version": "1.1.1",
+   "file": "rules/musopia.yaml",
+   "sha256": "fd92ced9fe4bd6a264119f421a93814a9445e2b0eae998fcf506d196511d9ce7"
+  },
+  {
+   "id": "muxuege",
+   "name": "慕雪阁",
+   "version": "1.1.1",
+   "file": "rules/muxuege.yaml",
+   "sha256": "44b5116c06337292aa5056d4c3f173526b298232995d9a5d09d4b0269d5d5630"
+  },
+  {
+   "id": "myanonamouse",
+   "name": "MyAnonamouse",
+   "version": "1.1.1",
+   "file": "rules/myanonamouse.yaml",
+   "sha256": "183eb482cf2bad88ceb96434b5c61d3bfe1e24afac150c5f929c9cd85a96e0e8"
+  },
+  {
+   "id": "mypt",
+   "name": "MyPT",
+   "version": "1.1.3",
+   "file": "rules/mypt.yaml",
+   "sha256": "ea4ab63ec7e32b9b7645831da41aa0752d3122537b32fef8634672c9767d2a1d"
+  },
+  {
+   "id": "myspleen",
+   "name": "MySpleen",
+   "version": "1.1.1",
+   "file": "rules/myspleen.yaml",
+   "sha256": "f2e715a3bc47e17c6ee526e7700886a7f73f0b3090e2b3aedd7a6bdbca24f42b"
+  },
+  {
+   "id": "nanyangpt",
+   "name": "南洋PT",
+   "version": "1.1.1",
+   "file": "rules/nanyangpt.yaml",
+   "sha256": "25ab0d57cdbe308ecfbe8ab15c34d1517fe273c3c42ab4b8858ef70309beb76e"
+  },
+  {
+   "id": "ncore",
+   "name": "nCore",
+   "version": "1.1.1",
+   "file": "rules/ncore.yaml",
+   "sha256": "a4c6e0c275567b326cd282d295d825713e09d5827be26575b1527ece1b3e182a"
+  },
+  {
+   "id": "nebulance",
+   "name": "Nebulance",
+   "version": "1.1.3",
+   "file": "rules/nebulance.yaml",
+   "sha256": "6629fe3531531bdc538b9a3366dfea7e2ceda2f5d022792862ac020d123703ed"
+  },
+  {
+   "id": "neu6",
+   "name": "六维空间",
+   "version": "1.1.1",
+   "file": "rules/neu6.yaml",
+   "sha256": "e8dfcc5424fdd74d515ff4639581855bf35553b022265a20f597c432baac9d82"
+  },
+  {
+   "id": "nexushd",
+   "name": "NexusHD",
+   "version": "1.1.1",
+   "file": "rules/nexushd.yaml",
+   "sha256": "8bb8c8dc4158c7054e13dc977b4932effc572a2bbf191debf877133788357a96"
+  },
+  {
+   "id": "nicept",
+   "name": "NicePT",
+   "version": "1.1.3",
+   "file": "rules/nicept.yaml",
+   "sha256": "7fbd9af457c4adb3ef80883c84c05bc2f8756d02c0728e451924f7bd955cdcbb"
+  },
+  {
+   "id": "njtupt",
+   "name": "浦园",
+   "version": "1.1.1",
+   "file": "rules/njtupt.yaml",
+   "sha256": "5b50a8df561ad2ab4c7587bfe60877aba5b8bd3e91f547e34a1735423005cf88"
+  },
+  {
+   "id": "nordicbytes",
+   "name": "NordicBytes",
+   "version": "1.1.1",
+   "file": "rules/nordicbytes.yaml",
+   "sha256": "3e96778e7e99ad9d32f7dd7facdb8a28922ea014d02a66987cef48f77980bfe9"
+  },
+  {
+   "id": "nordicquality",
+   "name": "NordicQuality",
+   "version": "1.1.1",
+   "file": "rules/nordicquality.yaml",
+   "sha256": "ed3c73d069c1b7709ffb1c9c17f9662f5e2595d658fbe8cff096413e312bf312"
+  },
+  {
+   "id": "novahd",
+   "name": "NovaHD",
+   "version": "1.1.3",
+   "file": "rules/novahd.yaml",
+   "sha256": "f3cdcb1d66875345dfbfc49aade75bdd0e4623694e348c144e39b47d7485cc39"
+  },
+  {
+   "id": "npupt",
+   "name": "NPUBits",
+   "version": "1.1.3",
+   "file": "rules/npupt.yaml",
+   "sha256": "0da69d2f73f88e2ca6badabd41e8844e95bf8037f57cf235a11e1b3efa786d30"
+  },
+  {
+   "id": "nwsuaf6",
+   "name": "麦田PT",
+   "version": "1.1.1",
+   "file": "rules/nwsuaf6.yaml",
+   "sha256": "1de58f16bf5e0a80b9fd58269e099bb10df59284a6aeb16f48bdbf333bbf3dea"
+  },
+  {
+   "id": "okpt",
+   "name": "OKPT",
+   "version": "1.1.3",
+   "file": "rules/okpt.yaml",
+   "sha256": "213a7cd5184531e2d3247840de446c3af86012241e3dd87a5c630f2065704c26"
+  },
+  {
+   "id": "oldtoonsworld",
+   "name": "OldToonsWorld",
+   "version": "1.1.1",
+   "file": "rules/oldtoonsworld.yaml",
+   "sha256": "c8a1cd5769c0eb5ffd0d11dfda8fc3187beb533edaeaf29c9e8f8825d35a582f"
+  },
+  {
+   "id": "onlyencodes",
+   "name": "OnlyEncodes+",
+   "version": "1.1.1",
+   "file": "rules/onlyencodes.yaml",
+   "sha256": "aa5b2aebda1aac98c0df9b33524dc5dd99ddcbb4f123ab014e819ece36434273"
+  },
+  {
+   "id": "opencd",
+   "name": "OpenCD",
+   "version": "1.1.4",
+   "file": "rules/opencd.yaml",
+   "sha256": "03186701f1627821b9a812916b4f86a93f31c4b374a79daac27f938dfde6e044"
+  },
+  {
+   "id": "oppaiti",
+   "name": "Oppaitime",
+   "version": "1.1.1",
+   "file": "rules/oppaiti.yaml",
+   "sha256": "128cf7116e4761fd3a25bb1af0be7dee408b23812ee610f96df0ec1858846f7e"
+  },
+  {
+   "id": "orpheus",
+   "name": "Orpheus",
+   "version": "1.1.3",
+   "file": "rules/orpheus.yaml",
+   "sha256": "2bc24b70f5831bbb0a7725bf7f3dfe0dded0e721a5ebf9bb5ebd187fa1e48af5"
+  },
+  {
+   "id": "oshenpt",
+   "name": "OshenPT",
+   "version": "1.1.1",
+   "file": "rules/oshenpt.yaml",
+   "sha256": "a6aa37472993f8f382f4ae5c522fe3739b9840049304c8953d27f4b60adbadc1"
+  },
+  {
+   "id": "ourbits",
+   "name": "OurBits",
+   "version": "1.1.4",
+   "file": "rules/ourbits.yaml",
+   "sha256": "93679c681b16b900d7ee28c9e5e5ffccbdf548e65d3e7b5c41318ab94d8f19cd"
+  },
+  {
+   "id": "pandapt",
+   "name": "PandaPT",
+   "version": "1.1.4",
+   "file": "rules/pandapt.yaml",
+   "sha256": "13ac630981bd821e5f610c9fbc7db68f59c302e75673dd3accd038717e711338"
+  },
+  {
+   "id": "passthepopcorn",
+   "name": "PassThePopcorn",
+   "version": "1.1.1",
+   "file": "rules/passthepopcorn.yaml",
+   "sha256": "32b1c7d83e0171a0e3d7434c7b9ee6637477e0cce74e27cac4d7a2cdae7996a9"
+  },
+  {
+   "id": "peergarden",
+   "name": "PeerGarden",
+   "version": "1.1.1",
+   "file": "rules/peergarden.yaml",
+   "sha256": "a9f8f20cfe4b0089b2c6806d17d1632c96016cf31540095b14f700d83a3be051"
+  },
+  {
+   "id": "phoenixproject",
+   "name": "Phoenix Project",
+   "version": "1.1.3",
+   "file": "rules/phoenixproject.yaml",
+   "sha256": "716fc5118a725e57b438723c01a0b5a29e23bafadd9cef9fe0b5953e7e5f692b"
+  },
+  {
+   "id": "piggo",
+   "name": "Piggo",
+   "version": "1.2.0",
+   "file": "rules/piggo.yaml",
+   "sha256": "2101215451843f9a2c05af3d6b14f93220d8a194a0ac277d7acd6ccdbb211093"
+  },
+  {
+   "id": "pixelcove",
+   "name": "PixelCove",
+   "version": "1.1.1",
+   "file": "rules/pixelcove.yaml",
+   "sha256": "0389d8a4002f1e078a6d6df023e1966bf27fcb6d03910c86ddd136cd8efc11d5"
+  },
+  {
+   "id": "playletpt",
+   "name": "PlayLet",
+   "version": "1.1.1",
+   "file": "rules/playletpt.yaml",
+   "sha256": "4f5608bcc5dca29ecc70a32dc8ffcf71576b72fc3ffb81b42158a84190e8b42f"
+  },
+  {
+   "id": "polishtorrent",
+   "name": "PolishTorrent",
+   "version": "1.1.1",
+   "file": "rules/polishtorrent.yaml",
+   "sha256": "1f51fd90e1b50f3a8c338e356d687f98ffebe5283dacc7ae5a0c2c7dc21f45c3"
+  },
+  {
+   "id": "pornbay",
+   "name": "Pornbay",
+   "version": "1.1.1",
+   "file": "rules/pornbay.yaml",
+   "sha256": "c6e65a8f48d97fec32d9d3b473a1cffc1c7141c3f602db29425b0dc416fc959d"
+  },
+  {
+   "id": "pornbits",
+   "name": "Pornbits",
+   "version": "1.1.1",
+   "file": "rules/pornbits.yaml",
+   "sha256": "c5b43f87fd514959284c07acba7e752ab4b371117aabefb2dc967a9f6bb6edb4"
+  },
+  {
+   "id": "pornolab",
+   "name": "PornoLab",
+   "version": "1.1.1",
+   "file": "rules/pornolab.yaml",
+   "sha256": "7263b027ffba71b09ca47116b846c4232e612197996ca330a62114eafb7a4340"
+  },
+  {
+   "id": "portugas",
+   "name": "Portugas",
+   "version": "1.1.1",
+   "file": "rules/portugas.yaml",
+   "sha256": "d0dff9ac30a185dfb10373b831bc08f7d3d9379771063d830c3bbbb0600c0913"
+  },
+  {
+   "id": "privatehd",
+   "name": "PrivateHD",
+   "version": "1.1.1",
+   "file": "rules/privatehd.yaml",
+   "sha256": "5c305f564b87faf512e531fde1e29baf02492856bf72af88fc5fc95e9653d655"
+  },
+  {
+   "id": "pt99",
+   "name": "PT99",
+   "version": "1.1.1",
+   "file": "rules/pt99.yaml",
+   "sha256": "e6ba835ac345173e4e14398bca0c70ca053ce95ca94ac61a4949f88af1db92e0"
+  },
+  {
+   "id": "ptcafe",
+   "name": "咖啡",
+   "version": "1.1.4",
+   "file": "rules/ptcafe.yaml",
+   "sha256": "9680b6802443ddd3e77f2420a1c71ca1df7dce93dd19bea7ece27ac966432b0f"
+  },
+  {
+   "id": "ptchina",
+   "name": "PTChina",
+   "version": "1.1.1",
+   "file": "rules/ptchina.yaml",
+   "sha256": "0fc5a94ad8134b1f8f4392983e0fe47f635f122907ad09c5ab40a0133d199c46"
+  },
+  {
+   "id": "pter",
+   "name": "PTer",
+   "version": "1.1.3",
+   "file": "rules/pter.yaml",
+   "sha256": "413166710c8aa993e69434c63d3d08345e86061a96458438a656cebc97715c07"
+  },
+  {
+   "id": "ptfans",
+   "name": "PTFans",
+   "version": "1.1.3",
+   "file": "rules/ptfans.yaml",
+   "sha256": "ea2667f413cb8be86617e1bcd12d785a847d207a11e6eaa05631316c69f5ce2a"
+  },
+  {
+   "id": "ptgtk",
+   "name": "PT GTK",
+   "version": "1.1.1",
+   "file": "rules/ptgtk.yaml",
+   "sha256": "6b9030c3cffadde142e78e516e41a81260b3c0be5a923d46e1e04e2395482bb4"
+  },
+  {
+   "id": "pthome",
+   "name": "PTHome",
+   "version": "1.1.4",
+   "file": "rules/pthome.yaml",
+   "sha256": "c51d7ca18bee1b89a3609bf23170c5c1757ebe20a59143a356867fcdcf77cb4a"
+  },
+  {
+   "id": "ptlao",
+   "name": "PTLAO",
+   "version": "1.1.1",
+   "file": "rules/ptlao.yaml",
+   "sha256": "6bef15176e4c997f9a641f65e33ebaa27e0d4f7b50a3efb959277ef929f75631"
+  },
+  {
+   "id": "ptlgs",
+   "name": "PTLGS",
+   "version": "1.1.5",
+   "file": "rules/ptlgs.yaml",
+   "sha256": "0c23fa559b0192b9f0645a28ebe1d54beb848b0bcca20568ef9f539ef0739425"
+  },
+  {
+   "id": "ptlsp",
+   "name": "PTLSP",
+   "version": "1.1.1",
+   "file": "rules/ptlsp.yaml",
+   "sha256": "9f7e1fb8f5453fb67b4730373a1d3c4de1ab1c91ce3a22c4adc3979d35693522"
+  },
+  {
+   "id": "ptmsg",
+   "name": "PTMSG",
+   "version": "1.1.1",
+   "file": "rules/ptmsg.yaml",
+   "sha256": "04faf573c4a29e3924e172684156f13a399d767643e14183eccdfbf2b13ca6df"
+  },
+  {
+   "id": "ptneko",
+   "name": "超科学PT喵",
+   "version": "1.1.3",
+   "file": "rules/ptneko.yaml",
+   "sha256": "e46760bfb811978b451e9bd1233f0c2679b0717353d629af17e5b4550535ef84"
+  },
+  {
+   "id": "ptsbao",
+   "name": "PTSBao",
+   "version": "1.1.4",
+   "file": "rules/ptsbao.yaml",
+   "sha256": "91f540416b5779ca0f2d11093806e1c58d382e4879686c3565b8cffb05a42361"
+  },
+  {
+   "id": "ptskit",
+   "name": "PTSkit",
+   "version": "1.1.3",
+   "file": "rules/ptskit.yaml",
+   "sha256": "ef4bdcd277ff9141ea31fa5f0a67894b619dcc7adb1d1fe504f9d7feb829f6a5"
+  },
+  {
+   "id": "pttime",
+   "name": "PTTime",
+   "version": "1.1.5",
+   "file": "rules/pttime.yaml",
+   "sha256": "83b8a4517ee26c3bd1598974e0ee922769aba8185433e121b236afed19afb1a1"
+  },
+  {
+   "id": "ptvicomo",
+   "name": "象岛",
+   "version": "1.1.3",
+   "file": "rules/ptvicomo.yaml",
+   "sha256": "42e2edf86f0b4664475ea2789b02296949925806207b164c9f94a4133f3154b1"
+  },
+  {
+   "id": "ptzone",
+   "name": "PTzone",
+   "version": "1.1.3",
+   "file": "rules/ptzone.yaml",
+   "sha256": "6939ab47e6dfd96ef09449ba83709fef618695e976b7128d9cde00bcea368b62"
+  },
+  {
+   "id": "pussytorrents",
+   "name": "Pussytorrents",
+   "version": "1.1.3",
+   "file": "rules/pussytorrents.yaml",
+   "sha256": "52e2ed87ea2a830dfb7ffc36584f59501d9f4744ccceaec75f91f0000dba8c7d"
+  },
+  {
+   "id": "qd-123",
+   "name": "123云盘资源社区",
+   "version": "1.0.0",
+   "file": "rules/qd-123.yaml",
+   "sha256": "8d3ffa1e5b51c8e2420c55912b14c439c6944a643c3800d59e1a5f3ead701156"
+  },
+  {
+   "id": "qd-168",
+   "name": "影视168论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-168.yaml",
+   "sha256": "cbe6ff5c313b56e78c0e16cfb35585c368c74d52a041d6eba85ec3c30628bf2d"
+  },
+  {
+   "id": "qd-189",
+   "name": "189天翼云_账号密码版",
+   "version": "1.0.1",
+   "file": "rules/qd-189.yaml",
+   "sha256": "95a2eccea9267fe1e3efb1a1ef04d0a8679d325ce632067b3c404bda8672c23b"
+  },
+  {
+   "id": "qd-2libra",
+   "name": "2Libra每日任务",
+   "version": "1.0.0",
+   "file": "rules/qd-2libra.yaml",
+   "sha256": "d115ba2fa16b1066ea2a1468b49c8a4a130d23245d7488a40ab7f2dea9763c82"
+  },
+  {
+   "id": "qd-2xfree",
+   "name": "2xfree",
+   "version": "1.0.0",
+   "file": "rules/qd-2xfree.yaml",
+   "sha256": "837ccd3fdad72b839f24bc90dc360b13faecb0a7be43064ec44a605a1cc69428"
+  },
+  {
+   "id": "qd-33",
+   "name": "33台词",
+   "version": "1.0.1",
+   "file": "rules/qd-33.yaml",
+   "sha256": "d29b5f20819a235d6351b21e948221b69aeb0d68ff2f3e91e6356802cd10c8a7"
+  },
+  {
+   "id": "qd-33iq",
+   "name": "33iQ",
+   "version": "1.0.0",
+   "file": "rules/qd-33iq.yaml",
+   "sha256": "334a8afb9e0f957547af5e3bbef0ed11e40af62f352b4ea6348fe522100db8b5"
+  },
+  {
+   "id": "qd-360",
+   "name": "360积分中心",
+   "version": "1.0.1",
+   "file": "rules/qd-360.yaml",
+   "sha256": "18a6b0a9d04ede97665a893390df399034d07f1fb5165f21bfc9c8eaa4477fc1"
+  },
+  {
+   "id": "qd-3d",
+   "name": "3D溜溜网",
+   "version": "1.1.0",
+   "file": "rules/qd-3d.yaml",
+   "sha256": "c2a6251245a4a500a1078f0ed480d519f10585e579e8daf041eb3facefae635d"
+  },
+  {
+   "id": "qd-3dmgame",
+   "name": "3DMGAME论坛",
+   "version": "1.2.0",
+   "file": "rules/qd-3dmgame.yaml",
+   "sha256": "e36bd47e12c022c212bf511b41d2cb2d2ff6baa0d71f96b918c0ca03c747df5b"
+  },
+  {
+   "id": "qd-3g",
+   "name": "3G壁纸网",
+   "version": "1.1.3",
+   "file": "rules/qd-3g.yaml",
+   "sha256": "9ce3b9cca3c3870ef6b06bf78a8a4fb88b1738ea670616622bf86d717f9444d0"
+  },
+  {
+   "id": "qd-4399",
+   "name": "4399小游戏",
+   "version": "1.0.0",
+   "file": "rules/qd-4399.yaml",
+   "sha256": "47b8187247184fe368df69e2477c62830cb4e6de32c43375921ad58a75f46763"
+  },
+  {
+   "id": "qd-52frp",
+   "name": "52frp",
+   "version": "1.0.0",
+   "file": "rules/qd-52frp.yaml",
+   "sha256": "b7d38953e4a98d135466f9a3912b3364b6d6ea1f146b21d995c972258f16d4cd"
+  },
+  {
+   "id": "qd-52pojie-browser",
+   "name": "吾爱破解（浏览器）",
+   "version": "0.1.3",
+   "file": "rules/qd-52pojie-browser.yaml",
+   "sha256": "851c53d4ffbb1be25e483da3c32708779837be5e474930cfe507cdeb4b9aeb37"
+  },
+  {
+   "id": "qd-56brand",
+   "name": "56brand我来网",
+   "version": "1.0.0",
+   "file": "rules/qd-56brand.yaml",
+   "sha256": "adc89e23a8dc918d4c9743c7cdcb838b535b064da8107286f4dff3aae49eedae"
+  },
+  {
+   "id": "qd-5sing",
+   "name": "中国原创音乐基地5SING",
+   "version": "1.0.0",
+   "file": "rules/qd-5sing.yaml",
+   "sha256": "2cc2a09332146335137b179e901f4b360b63aee6a4c07091cf276ac5d6507064"
+  },
+  {
+   "id": "qd-7",
+   "name": "什么值得买7合一",
+   "version": "1.0.0",
+   "file": "rules/qd-7.yaml",
+   "sha256": "b9c2981e6bc0ebac1e0473f974bd7a6e861afa6bc5cac953c7cd683a78cde196"
+  },
+  {
+   "id": "qd-90wd",
+   "name": "90wd论坛任务",
+   "version": "1.1.0",
+   "file": "rules/qd-90wd.yaml",
+   "sha256": "d0cf2a29bbaa82d43d0d041ac29f7d7411ccc5b6b86eee2ff928e8672b0d5e0e"
+  },
+  {
+   "id": "qd-91tvg",
+   "name": "91tvg主机玩家的营地",
+   "version": "1.1.0",
+   "file": "rules/qd-91tvg.yaml",
+   "sha256": "700460ecd4add80c9b51f06ed6bafa06ca0d9efbc3509ad5582653f04e42e996"
+  },
+  {
+   "id": "qd-91xshuba",
+   "name": "91xshuba",
+   "version": "1.0.0",
+   "file": "rules/qd-91xshuba.yaml",
+   "sha256": "9e0873850de255af36f06c91f1178354fa8f27e7e95192ff345ad47658db6e2e"
+  },
+  {
+   "id": "qd-acg",
+   "name": "极点ACG",
+   "version": "1.0.0",
+   "file": "rules/qd-acg.yaml",
+   "sha256": "fa15f48ba392cc2b35cb8dc78e604a4680d53bc1b55e4c5d0aac224cc9fb5164"
+  },
+  {
+   "id": "qd-acgfun",
+   "name": "AcgFun",
+   "version": "1.1.1",
+   "file": "rules/qd-acgfun.yaml",
+   "sha256": "4df0e615af760cbf42832848cf7cf05000c0406078559712e51caa0f58d227e8"
+  },
+  {
+   "id": "qd-aclink",
+   "name": "Aclink云盘搜索",
+   "version": "1.0.0",
+   "file": "rules/qd-aclink.yaml",
+   "sha256": "9f1a50abc3be9aa57de547edc1c9ee8e7bdd26424fa7dd6440d71bad8410447e"
+  },
+  {
+   "id": "qd-ai",
+   "name": "边界AI",
+   "version": "1.0.0",
+   "file": "rules/qd-ai.yaml",
+   "sha256": "da7370bc37ef9fc557692284928f4f6997f72d868e6624b02c0f9ffe98d982ef"
+  },
+  {
+   "id": "qd-ai-8-0-pro",
+   "name": "欧亿AI-8.0_Pro",
+   "version": "1.0.0",
+   "file": "rules/qd-ai-8-0-pro.yaml",
+   "sha256": "ed3f0c83a14fa11625d4b3b151d0f31f085bf3e54f97ef06889e96629faf9b67"
+  },
+  {
+   "id": "qd-anycubic",
+   "name": "Anycubic",
+   "version": "1.0.0",
+   "file": "rules/qd-anycubic.yaml",
+   "sha256": "8ead2d8c98abc0803d209d2d6eb11ef17e1023d04a47d1a73fd9004dffbc7973"
+  },
+  {
+   "id": "qd-app",
+   "name": "联想智选app",
+   "version": "1.0.0",
+   "file": "rules/qd-app.yaml",
+   "sha256": "c561b855bdc9b8feaa6e4b75ea62cb9106d8e5d89575c1ee2b4d6b863d9a6399"
+  },
+  {
+   "id": "qd-arctime",
+   "name": "ArcTime字幕平台",
+   "version": "1.0.0",
+   "file": "rules/qd-arctime.yaml",
+   "sha256": "8e03e39e30b185b84a94c6197135e531e7b50af36685c34fe3391ab34e0198d0"
+  },
+  {
+   "id": "qd-b",
+   "name": "B站每日综合任务",
+   "version": "1.1.0",
+   "file": "rules/qd-b.yaml",
+   "sha256": "2aecea7c7bca9bac304c6e55cb36b609cfd4461308ceb64299fa45d6dfa3a666"
+  },
+  {
+   "id": "qd-bbs9090118",
+   "name": "bbs9090118",
+   "version": "1.0.1",
+   "file": "rules/qd-bbs9090118.yaml",
+   "sha256": "6e2ca8de0e6e6ba379b7d2aa842c34772c0f090d48d64bbc07f64287ba5a1967"
+  },
+  {
+   "id": "qd-c4d",
+   "name": "一酷C4D",
+   "version": "1.1.0",
+   "file": "rules/qd-c4d.yaml",
+   "sha256": "2af1387b5525a5e7559ad4e46281bacbed4bc817d0fddf9525e235c8ede2e7c5"
+  },
+  {
+   "id": "qd-cangku",
+   "name": "Cangku",
+   "version": "1.1.0",
+   "file": "rules/qd-cangku.yaml",
+   "sha256": "ce1eb9d49272f3242e716e1abac99da5d1b0a4b59c48572278f19fae2c58bffb"
+  },
+  {
+   "id": "qd-carpt",
+   "name": "CarPT",
+   "version": "1.1.3",
+   "file": "rules/qd-carpt.yaml",
+   "sha256": "dd4101bce520897bf7880f175669e9980ecf0908496633de939dd45d2234b4c2"
+  },
+  {
+   "id": "qd-ccna",
+   "name": "攻城狮论坛-CCNA论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-ccna.yaml",
+   "sha256": "04081a7345f8d77af33d82be5faf727ece11c2275b90bf7b652ed1a199bcd3b6"
+  },
+  {
+   "id": "qd-cngame",
+   "name": "CnGame维基网",
+   "version": "1.0.0",
+   "file": "rules/qd-cngame.yaml",
+   "sha256": "3064c00f59c51ef09130792f29bba8a5e923683603eea6ec1e1540917df52372"
+  },
+  {
+   "id": "qd-cnlang",
+   "name": "Cnlang国语视界",
+   "version": "1.1.0",
+   "file": "rules/qd-cnlang.yaml",
+   "sha256": "0c6401f556fda74fcb4b66ca141f3a996e5bb8baeb846f2889397309584d7ea9"
+  },
+  {
+   "id": "qd-cookie",
+   "name": "贴吧一键任务cookie",
+   "version": "1.1.0",
+   "file": "rules/qd-cookie.yaml",
+   "sha256": "099a96bb54e9bb7067b719af4581acd00fffd1f029dc9b037bb640c21d93c095"
+  },
+  {
+   "id": "qd-de",
+   "name": "龙de船人",
+   "version": "1.1.1",
+   "file": "rules/qd-de.yaml",
+   "sha256": "9c984559649732f2682663a3cbdcbceb8883e48f5b2560aba077a0619327bed8"
+  },
+  {
+   "id": "qd-deepfacelab",
+   "name": "deepfacelab中文网",
+   "version": "1.0.0",
+   "file": "rules/qd-deepfacelab.yaml",
+   "sha256": "1f683b9dde889b56b57b076cf66a6a7651d4adb3f5d6989033d8e37e53b912f5"
+  },
+  {
+   "id": "qd-deepflood-cookie",
+   "name": "deepflood任务_cookie版",
+   "version": "1.0.0",
+   "file": "rules/qd-deepflood-cookie.yaml",
+   "sha256": "80bf1496b6e6f165cb5006293a8282858b5b136321198fccd8fc7b5ec2460c81"
+  },
+  {
+   "id": "qd-dji",
+   "name": "DJI大疆社区",
+   "version": "1.0.0",
+   "file": "rules/qd-dji.yaml",
+   "sha256": "4b4b509b666d1ca41cbc29d39bb9334f9287254ef39beaa835df9e52d8e20d9c"
+  },
+  {
+   "id": "qd-e-hentai",
+   "name": "E-Hentai请求新闻",
+   "version": "1.0.0",
+   "file": "rules/qd-e-hentai.yaml",
+   "sha256": "daed6cd9e3ea0b6a5ff21b876aef1ac68a73f60ebad11744645a21afcd5043c7"
+  },
+  {
+   "id": "qd-element3ds",
+   "name": "element3ds",
+   "version": "1.1.0",
+   "file": "rules/qd-element3ds.yaml",
+   "sha256": "4b50a6dbee2d6a4d4ce44d867eda4860a46143e22ef5b84279f708edad1e4acc"
+  },
+  {
+   "id": "qd-everyday-rewards",
+   "name": "Everyday_Rewards",
+   "version": "1.0.0",
+   "file": "rules/qd-everyday-rewards.yaml",
+   "sha256": "76a9d9cf62732a925813f73e986521704670838095e7115bc85c322456db2385"
+  },
+  {
+   "id": "qd-excelhome",
+   "name": "ExcelHome技术论坛",
+   "version": "1.0.1",
+   "file": "rules/qd-excelhome.yaml",
+   "sha256": "731d4f8d641defba37f6892531f2e3de12057753588c2874f1868d11c541ae55"
+  },
+  {
+   "id": "qd-fa",
+   "name": "Fa米家",
+   "version": "1.0.0",
+   "file": "rules/qd-fa.yaml",
+   "sha256": "c5c50385c6965ca1f4fc151ae30b7f8d3c542599f3119da2126d5f43b887b293"
+  },
+  {
+   "id": "qd-flybuys",
+   "name": "Flybuys",
+   "version": "1.0.0",
+   "file": "rules/qd-flybuys.yaml",
+   "sha256": "f4c9d05f6c9eb322bbb3a345feb0327ed95c1a541002c4dab034f889f4dfc643"
+  },
+  {
+   "id": "qd-fm",
+   "name": "猫耳FM-每日鱼干",
+   "version": "1.0.0",
+   "file": "rules/qd-fm.yaml",
+   "sha256": "943d01ad4f7d4298e392724e3004819e1f4b2a845e2a24d885e24c86896fa2b3"
+  },
+  {
+   "id": "qd-foxgame",
+   "name": "FOXGAME",
+   "version": "1.0.0",
+   "file": "rules/qd-foxgame.yaml",
+   "sha256": "31b12fe01287b498d4c1da90fb6c1bd5ac6d4ce071cbd33c85af26bd53268204"
+  },
+  {
+   "id": "qd-gamegamept",
+   "name": "gamegamept",
+   "version": "1.1.3",
+   "file": "rules/qd-gamegamept.yaml",
+   "sha256": "e7816cf592221c6ba527ceb67e2a961a1d6f1a189eb36d90006dd3fa454918e6"
+  },
+  {
+   "id": "qd-gm",
+   "name": "如此玩GM基地论坛",
+   "version": "1.1.1",
+   "file": "rules/qd-gm.yaml",
+   "sha256": "2cc94adc250f4e8679ee16d04e5ca758bbc4751dba73e6c0761203d9a690dd91"
+  },
+  {
+   "id": "qd-gmgard-com",
+   "name": "gmgard.com绅士之庭",
+   "version": "1.0.0",
+   "file": "rules/qd-gmgard-com.yaml",
+   "sha256": "2dcce33acc5ea6a8050fe1344ab60cdee42a148cd8c606965019ebec0301f374"
+  },
+  {
+   "id": "qd-gogo",
+   "name": "Gogo次元",
+   "version": "1.0.0",
+   "file": "rules/qd-gogo.yaml",
+   "sha256": "6341cbc75d0fdc6eb27ea6d270e7ce16022c2f38babf321790d647a1ea8c3bca"
+  },
+  {
+   "id": "qd-har",
+   "name": "橘柚小站.HAR",
+   "version": "1.0.0",
+   "file": "rules/qd-har.yaml",
+   "sha256": "90ef483e2a245b7434e437bfb1e09e3b2f3a45cfe56dfbacaa7d88f2f9eac8a7"
+  },
+  {
+   "id": "qd-hdsay",
+   "name": "HDSay高清乐园",
+   "version": "1.1.0",
+   "file": "rules/qd-hdsay.yaml",
+   "sha256": "7a95acebd0a7bef317ec15b4e09a220e401b4cc16a566e0ab96efa6c5fbdceb4"
+  },
+  {
+   "id": "qd-hdu",
+   "name": "HDU好多油",
+   "version": "1.1.0",
+   "file": "rules/qd-hdu.yaml",
+   "sha256": "4ee50523c29ff64a0b231d859f756f1bc5fe434997acebc5b0728a1ae6ea5efb"
+  },
+  {
+   "id": "qd-hifilib",
+   "name": "hifilib",
+   "version": "1.0.1",
+   "file": "rules/qd-hifilib.yaml",
+   "sha256": "69d608bc157ba1274330f53532bdb4d490a9a6fc0ea0c79d0d069481402707b3"
+  },
+  {
+   "id": "qd-hifiti",
+   "name": "Hifiti",
+   "version": "1.0.0",
+   "file": "rules/qd-hifiti.yaml",
+   "sha256": "9fee5a6f29237b555a222f4f36edbd7d2132c07c2416d8acfacfa2866e930b14"
+  },
+  {
+   "id": "qd-icc2022",
+   "name": "icc2022",
+   "version": "1.0.0",
+   "file": "rules/qd-icc2022.yaml",
+   "sha256": "43dd1e5bfa7d7095fae0b62f8d44c9f2d44835dffd9326fd44c4740b5f2eddf1"
+  },
+  {
+   "id": "qd-invites-fun",
+   "name": "invites.fun_每日任务",
+   "version": "1.0.0",
+   "file": "rules/qd-invites-fun.yaml",
+   "sha256": "47d91cb2bba7d1f57af1541ff5cac8e1cde75a85e0bcc2be175fb58955682006"
+  },
+  {
+   "id": "qd-ios",
+   "name": "有道云笔记IOS端",
+   "version": "1.1.0",
+   "file": "rules/qd-ios.yaml",
+   "sha256": "5f8ea34d46400406860b290ff7f16acde21981592daa5ba3ef9ab9082b3a2573"
+  },
+  {
+   "id": "qd-javbus",
+   "name": "javbus",
+   "version": "1.0.0",
+   "file": "rules/qd-javbus.yaml",
+   "sha256": "3b0c72abc8dcc4e1f8fc4db22324160f5085a40cc57cc1129bdde985a02df875"
+  },
+  {
+   "id": "qd-kamept",
+   "name": "kamept",
+   "version": "1.0.0",
+   "file": "rules/qd-kamept.yaml",
+   "sha256": "94db923c7c185139636604a57fbe18697017813da5d46cc2ddf068e99bbb6dc3"
+  },
+  {
+   "id": "qd-kamept-com",
+   "name": "kamept",
+   "version": "1.1.3",
+   "file": "rules/qd-kamept-com.yaml",
+   "sha256": "ca9abe4835da0cc83921487f8275c5fa88992f2ce86256a1c0fd04ea5b574e98"
+  },
+  {
+   "id": "qd-keylol-steamcn",
+   "name": "keylol(原SteamCN蒸汽论坛)",
+   "version": "1.1.0",
+   "file": "rules/qd-keylol-steamcn.yaml",
+   "sha256": "a791cea39b16fdd5e675a3b5a0eba9acb1c27a6053bca4b641e2514be50f968b"
+  },
+  {
+   "id": "qd-leaguehd",
+   "name": "leaguehd",
+   "version": "1.0.0",
+   "file": "rules/qd-leaguehd.yaml",
+   "sha256": "fce714f643065ea6dfb4c23bc9b62b17d2fa37ca58bbc9af32c993cf3e69f2eb"
+  },
+  {
+   "id": "qd-link-ai",
+   "name": "Link.AI_智能对话",
+   "version": "1.0.0",
+   "file": "rules/qd-link-ai.yaml",
+   "sha256": "01dca66886d9f4f850f7927d389eaa34f66936910e3840239995adb7c6cba6eb"
+  },
+  {
+   "id": "qd-littleskin",
+   "name": "LittleSkin",
+   "version": "1.0.0",
+   "file": "rules/qd-littleskin.yaml",
+   "sha256": "a09e22559513f33b31ff1e49419ef4a2bd425c6692137f1c927f40d97008ea39"
+  },
+  {
+   "id": "qd-mac",
+   "name": "玩转MAC",
+   "version": "1.1.0",
+   "file": "rules/qd-mac.yaml",
+   "sha256": "d2aa50f16456cde45f998c9ac1a1efa3ea8e1c61a760a422e4b02fbc898491e4"
+  },
+  {
+   "id": "qd-mb",
+   "name": "MB博客",
+   "version": "1.0.0",
+   "file": "rules/qd-mb.yaml",
+   "sha256": "827951d84d9f3e9dce6e09ab6d62811a139434932bad71a09103505c518f9879"
+  },
+  {
+   "id": "qd-mc",
+   "name": "MC百科账号版",
+   "version": "1.0.0",
+   "file": "rules/qd-mc.yaml",
+   "sha256": "fdc1dcbadbe5eb9ae3677774ccec95983737d5eed823703da1f72e1b5ce1593a"
+  },
+  {
+   "id": "qd-me-frp",
+   "name": "ME_Frp",
+   "version": "1.0.0",
+   "file": "rules/qd-me-frp.yaml",
+   "sha256": "3efa79c677927fd34eba852d8d69723aa5fb5bb8e563d14a22afe13da3e34460"
+  },
+  {
+   "id": "qd-minebbs",
+   "name": "MineBBS我的世界中文论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-minebbs.yaml",
+   "sha256": "d4770ebccb19174cdcda83b0ea62b1a69409daf1b31f28e3b7966437f4d83e8a"
+  },
+  {
+   "id": "qd-miui",
+   "name": "MIUI历史版本",
+   "version": "1.0.0",
+   "file": "rules/qd-miui.yaml",
+   "sha256": "caccba72d792b4b7187c4ff780030ceb6de4afdf8f73ac7f6525c7fd1abbd991"
+  },
+  {
+   "id": "qd-moto17",
+   "name": "Moto17摩托开源技术论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-moto17.yaml",
+   "sha256": "7d86814d269dd0d975b31642a885045ec0374a56734a28f1389d913fca396516"
+  },
+  {
+   "id": "qd-mt",
+   "name": "MT管理器论坛",
+   "version": "1.1.1",
+   "file": "rules/qd-mt.yaml",
+   "sha256": "fb4df96761c2f655f90aeb77f9a14780e08aa84faee03fc43e17c7224f14c515"
+  },
+  {
+   "id": "qd-muhou",
+   "name": "幕后Muhou",
+   "version": "1.0.0",
+   "file": "rules/qd-muhou.yaml",
+   "sha256": "8135d6794f4ae12d0565a338dfd033ce10f972a105f6dc96641c310cf35ea512"
+  },
+  {
+   "id": "qd-mzfastcloud",
+   "name": "MZFastCloud",
+   "version": "1.0.0",
+   "file": "rules/qd-mzfastcloud.yaml",
+   "sha256": "74e2919976a8544cafc1c73cb95be902ce323312fba58ede0268d3dac68e338c"
+  },
+  {
+   "id": "qd-nas",
+   "name": "绿联NAS私有云社区",
+   "version": "1.0.0",
+   "file": "rules/qd-nas.yaml",
+   "sha256": "037ced2989a7a00fe3c60107ad81482ab4c6b6b1be00bffbee8b42b00dcd7d90"
+  },
+  {
+   "id": "qd-nicept",
+   "name": "nicept",
+   "version": "1.1.3",
+   "file": "rules/qd-nicept.yaml",
+   "sha256": "d3b10fc930a006920fd71e7b040810a3479ec3cf51fef45801b799068996fde1"
+  },
+  {
+   "id": "qd-nicept-net",
+   "name": "nicept",
+   "version": "1.1.3",
+   "file": "rules/qd-nicept-net.yaml",
+   "sha256": "21077465f4ffdb95d775680668b1303feae75cff561758c80257bce6b3e7c8f5"
+  },
+  {
+   "id": "qd-nodeloc",
+   "name": "nodeloc",
+   "version": "1.0.0",
+   "file": "rules/qd-nodeloc.yaml",
+   "sha256": "5ff5590f7616eca364b9eec571d31cd1424544b479963edb03568edc9c17f214"
+  },
+  {
+   "id": "qd-pcbeta-cookie",
+   "name": "pcbeta_cookie版",
+   "version": "1.0.0",
+   "file": "rules/qd-pcbeta-cookie.yaml",
+   "sha256": "ee19fde7197692acb2832ea6af824068e05e0fbfe17ea0a4b6442d1f6b84b9c3"
+  },
+  {
+   "id": "qd-pterclub",
+   "name": "pterclub",
+   "version": "1.1.0",
+   "file": "rules/qd-pterclub.yaml",
+   "sha256": "4e501639cde2aa449e3b8f7429d09b9d5643e4ae7f237153fdab9cb322322fe5"
+  },
+  {
+   "id": "qd-qqntr",
+   "name": "QQNTR论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-qqntr.yaml",
+   "sha256": "33b09ad1e506188d082227387aec5ae689d82fdf8e932473da863007bd56eed8"
+  },
+  {
+   "id": "qd-rainpat",
+   "name": "RainPat专利检索",
+   "version": "1.0.0",
+   "file": "rules/qd-rainpat.yaml",
+   "sha256": "f2b3379a8f9cc9a34b8d9e3e454d1e2c71a2f2ccc9335c272d0d80f0af9441d9"
+  },
+  {
+   "id": "qd-renpy",
+   "name": "RenPy中文论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-renpy.yaml",
+   "sha256": "4eeca83e15f5314a462554df263b176643b6d610ac0ed32b8cfb564b17d54a21"
+  },
+  {
+   "id": "qd-scarletmoon",
+   "name": "绯月ScarletMoon",
+   "version": "1.0.0",
+   "file": "rules/qd-scarletmoon.yaml",
+   "sha256": "763e68e734542d4d2fe615781ac3e187fb12129f5f6709f031ef7ac6c9a0782a"
+  },
+  {
+   "id": "qd-sci-great",
+   "name": "SCI_Great_-_优质学术插件分享平台",
+   "version": "1.0.0",
+   "file": "rules/qd-sci-great.yaml",
+   "sha256": "4aa2fcfb2eef1ec55bad467db9d07be7ffb40fd479f98b45cdb76765f675df2c"
+  },
+  {
+   "id": "qd-seikuu",
+   "name": "星空论坛seikuu",
+   "version": "1.1.0",
+   "file": "rules/qd-seikuu.yaml",
+   "sha256": "434e7ac8e843d615ba983f899f86902c783a557d9d515fbabd69df8917964436"
+  },
+  {
+   "id": "qd-sex8-cc",
+   "name": "sex8.cc",
+   "version": "1.1.0",
+   "file": "rules/qd-sex8-cc.yaml",
+   "sha256": "6614d530308644f6e1bf9d20db9974e26477343c00f912b85e287e2a38c943db"
+  },
+  {
+   "id": "qd-sf",
+   "name": "SF轻小说",
+   "version": "1.1.0",
+   "file": "rules/qd-sf.yaml",
+   "sha256": "7b7aab7941df92a9a539b483f56fd32c1c2c49786b857cf5dec3c7467df96b39"
+  },
+  {
+   "id": "qd-smzdm-fixed",
+   "name": "SMZDM_FIXED",
+   "version": "1.0.0",
+   "file": "rules/qd-smzdm-fixed.yaml",
+   "sha256": "3a105e47716fa56d776f19fa5b6264934bdb5e29afd1ea138a7635fcb7795985"
+  },
+  {
+   "id": "qd-solidworks",
+   "name": "SolidWorks机械工程师网",
+   "version": "1.0.0",
+   "file": "rules/qd-solidworks.yaml",
+   "sha256": "d3b5d6e0ed7631a3d5acb920a7790b6b4c5f77198815ef29974e55f171572f95"
+  },
+  {
+   "id": "qd-ssdforum",
+   "name": "SSDForum",
+   "version": "1.1.0",
+   "file": "rules/qd-ssdforum.yaml",
+   "sha256": "5b49b7c5e9f2b5c538277ea279759906a0eafb71c7c4b01fa494be68b89787f1"
+  },
+  {
+   "id": "qd-steamtools",
+   "name": "SteamTools论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-steamtools.yaml",
+   "sha256": "ba423ddf8a96a9ccfe88652589418740c4502f42809ad0da1e06b0abbccc29ff"
+  },
+  {
+   "id": "qd-summer-plus-south-plus",
+   "name": "summer-plus(原south-plus)",
+   "version": "1.0.0",
+   "file": "rules/qd-summer-plus-south-plus.yaml",
+   "sha256": "f3117c87155c77e12fb212a1276bb43030817edbd3904cd8241e65ec2f8e9789"
+  },
+  {
+   "id": "qd-sxsy-org",
+   "name": "sxsy.org",
+   "version": "1.0.0",
+   "file": "rules/qd-sxsy-org.yaml",
+   "sha256": "c2631055dee1deb5f8cc74f60083baff6b5dec442d884cf677cbef85619056eb"
+  },
+  {
+   "id": "qd-t00ls",
+   "name": "t00ls论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-t00ls.yaml",
+   "sha256": "d1e0cc6831cdaee553b39d2eebe8a2d55c3e60259a39aa68e0d20c25709f04aa"
+  },
+  {
+   "id": "qd-tencent-cloudstudio",
+   "name": "tencent_cloudstudio",
+   "version": "1.0.0",
+   "file": "rules/qd-tencent-cloudstudio.yaml",
+   "sha256": "03437143757fa2690f2926c8119b4cf5864f7c416ce0324f0cc19d596749860f"
+  },
+  {
+   "id": "qd-tidb",
+   "name": "TiDB_社区会员中心",
+   "version": "1.1.0",
+   "file": "rules/qd-tidb.yaml",
+   "sha256": "1095a02df49a547f81ebed6aa1e0e3d51a45afb748d37d70a0a1db1f152873e5"
+  },
+  {
+   "id": "qd-tool-lu",
+   "name": "tool.lu在线工具",
+   "version": "1.1.0",
+   "file": "rules/qd-tool-lu.yaml",
+   "sha256": "0ac708f53757d55689c249e53e2f4978c60c48818819375af18e89e35e491e53"
+  },
+  {
+   "id": "qd-tpl-11799",
+   "name": "书法江湖",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-11799.yaml",
+   "sha256": "5337ff23463e542c66890aa35e9efb4509177d452c445102ef7a87a3ec2ddf96"
+  },
+  {
+   "id": "qd-tpl-11828",
+   "name": "希沃白板",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-11828.yaml",
+   "sha256": "73f7e32e5f46de61682db2115986603ff75eeeb17f5e9fbbb2e95f06067f0082"
+  },
+  {
+   "id": "qd-tpl-12073",
+   "name": "中图网(原中国图书网)",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-12073.yaml",
+   "sha256": "8b6347b0ca2f4749d0fed3c8efb21e7524d348141440c9f12897c22fd7aab22b"
+  },
+  {
+   "id": "qd-tpl-13147",
+   "name": "阡陌居",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-13147.yaml",
+   "sha256": "6b90afb50efe8a0a2dbd3460f8043517d178c76856c11d5841278502ca3d7fcc"
+  },
+  {
+   "id": "qd-tpl-14196",
+   "name": "天雪",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-14196.yaml",
+   "sha256": "66f01ff44a7241488844bdb9a3863e84e10f6bf747ea8ee60400bc4c8f3c3299"
+  },
+  {
+   "id": "qd-tpl-14813",
+   "name": "报告厅",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-14813.yaml",
+   "sha256": "809b542978b0e7b8718957d47847e48c72496a82aaad61eee5085e1791eed221"
+  },
+  {
+   "id": "qd-tpl-15618",
+   "name": "港剧天堂",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-15618.yaml",
+   "sha256": "5840baa12c8beed06213dcbce19b008d51aa18c5b22006deb0d035f8f74aa2dd"
+  },
+  {
+   "id": "qd-tpl-16227",
+   "name": "致美化",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-16227.yaml",
+   "sha256": "1506a45fd44d46e8323e5d0acc910978e500bc04f26c382de7c7fa44026959a0"
+  },
+  {
+   "id": "qd-tpl-16599",
+   "name": "小米运动",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-16599.yaml",
+   "sha256": "4a4904fe46f3b54a1076ffba348419d0b32daa039bf386a3b254450174b49513"
+  },
+  {
+   "id": "qd-tpl-1880",
+   "name": "苹果团",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-1880.yaml",
+   "sha256": "45187bdf0a4cb2e0245ad9e265951559abcfc3d47cd18f67ce893f55df896ce3"
+  },
+  {
+   "id": "qd-tpl-18832",
+   "name": "日本代购买买提",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-18832.yaml",
+   "sha256": "cdce6af26defafddcbb8a31fb55f290a4a63938168bb1f32ba5aa86941021094"
+  },
+  {
+   "id": "qd-tpl-19234",
+   "name": "宅领域",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-19234.yaml",
+   "sha256": "42b808a3a5c2ef27c9f9daabb1a4826356c9bcb80a9c11a9f5f9d1d401e61f57"
+  },
+  {
+   "id": "qd-tpl-19515",
+   "name": "萌出血动漫论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-19515.yaml",
+   "sha256": "9b3e34d32b23649983616564b8c8b731cffda71df15a6af23b2e96441601b6b5"
+  },
+  {
+   "id": "qd-tpl-21021",
+   "name": "紫猫学院社区",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-21021.yaml",
+   "sha256": "3f0298e89b225c4287e78769cbdcec453657868d8a9fe2d4c979020718a2d0d0"
+  },
+  {
+   "id": "qd-tpl-21143",
+   "name": "问道论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-21143.yaml",
+   "sha256": "c05419d9543b581ea2f8440dd80904728a61eedfd2e157f693d6d8058799cb11"
+  },
+  {
+   "id": "qd-tpl-22541",
+   "name": "理想股票技术论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-22541.yaml",
+   "sha256": "d0cbc21ffdc575974497d8f12f7519f0e3133a4393e4d8d7405d5f2133e09875"
+  },
+  {
+   "id": "qd-tpl-24228",
+   "name": "云中漫步",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-24228.yaml",
+   "sha256": "829bce2a9fc4775b0adaf6c061fa2207529e9170746b4939f9e7827ced5d5d84"
+  },
+  {
+   "id": "qd-tpl-24590",
+   "name": "成都吃喝玩乐网",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-24590.yaml",
+   "sha256": "2eec1d189e4a22fa721f8bdf7ef9f93c17074a0c04cb0e6dc653e12991aac897"
+  },
+  {
+   "id": "qd-tpl-26400",
+   "name": "图牛助理",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-26400.yaml",
+   "sha256": "799429f9b5b07e4110f0b43173836bebf44857e8425ec8c09105cb0151150f08"
+  },
+  {
+   "id": "qd-tpl-27818",
+   "name": "帕斯内网穿透",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-27818.yaml",
+   "sha256": "ae68ce5e7dfef57412dde5155cd3f6f2b42c650f9b48106b9c53caaa164f62ca"
+  },
+  {
+   "id": "qd-tpl-28216",
+   "name": "再漫画",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-28216.yaml",
+   "sha256": "dbe4cada77a2590c8c3bcda682e694c5e34a29ab9e50a2211f4236d63028d4a3"
+  },
+  {
+   "id": "qd-tpl-28412",
+   "name": "动感炫音",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-28412.yaml",
+   "sha256": "3c9fbb40981b777ee92337782874080d16e50b0728328c53f199d1b663974e26"
+  },
+  {
+   "id": "qd-tpl-30655",
+   "name": "父子被窝",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-30655.yaml",
+   "sha256": "1f11b81626cc5a43c7ccd12484a29b3e989575f492286f9c3b708fd87d51db00"
+  },
+  {
+   "id": "qd-tpl-31907",
+   "name": "河洛网",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-31907.yaml",
+   "sha256": "2f35e99533de2eef684ea1f12dc67a3124e3be2b421378f9d1781127358ffedd"
+  },
+  {
+   "id": "qd-tpl-32646",
+   "name": "刺猬猫",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-32646.yaml",
+   "sha256": "e05f36376b6846a5df83c477fe20ac921d6e6adf63a60605dc2ee8c32253d41f"
+  },
+  {
+   "id": "qd-tpl-33670",
+   "name": "云原神",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-33670.yaml",
+   "sha256": "054f0c98867d81e91825e9e6ad673b7db567ecf5420bfb5a26616c2579393488"
+  },
+  {
+   "id": "qd-tpl-33947",
+   "name": "网易云游戏",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-33947.yaml",
+   "sha256": "2e32f3796d90843149e143385c0913aef7ca84100be1b66c0d6109974d97810e"
+  },
+  {
+   "id": "qd-tpl-35678",
+   "name": "火绒安全论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-35678.yaml",
+   "sha256": "be71e725ac87e1175d6f370a0b78842e65c84be69ac6bf8eeb5209425ca06394"
+  },
+  {
+   "id": "qd-tpl-37391",
+   "name": "科技玩家",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-37391.yaml",
+   "sha256": "48d77021de11fac1bc64bac89e38702bb268c8e1a6d28c61fbf0641ef08b8de6"
+  },
+  {
+   "id": "qd-tpl-39186",
+   "name": "飞天资源论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-39186.yaml",
+   "sha256": "feca619d391c602d40344ad1322428483d5f804f8417b7daada472d099872c3c"
+  },
+  {
+   "id": "qd-tpl-39426",
+   "name": "真白萌",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-39426.yaml",
+   "sha256": "527914394d2435a85137c7880e0721050ff300dcea2f6f084b4ed6692b1c1581"
+  },
+  {
+   "id": "qd-tpl-395",
+   "name": "猴岛论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-395.yaml",
+   "sha256": "865a72dad60447b1f539cbcea1cdfbdedda21ce7a3bc67418a538bf2a6a3ebc2"
+  },
+  {
+   "id": "qd-tpl-403",
+   "name": "万由论坛",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-403.yaml",
+   "sha256": "97a70798bf1e48ecaafb1a04da2bbb758c769ed03c27d605eaa13efc871d1716"
+  },
+  {
+   "id": "qd-tpl-40496",
+   "name": "轻之文库",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-40496.yaml",
+   "sha256": "5da284b9c83b66d0bb77e69a3c0f37f9bf8c70a428f5d8754087f681deb32048"
+  },
+  {
+   "id": "qd-tpl-41424",
+   "name": "脚本王",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-41424.yaml",
+   "sha256": "db46e2ba55421190e680ca958181452b5b60fc37ed65c4719ac28e81c9145d62"
+  },
+  {
+   "id": "qd-tpl-44569",
+   "name": "龙的天空",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-44569.yaml",
+   "sha256": "7898946e7e1d6447bc7d8d2d27295d295b7a275c2bfab8fd98d93c6f1a18d6da"
+  },
+  {
+   "id": "qd-tpl-45181",
+   "name": "天游二次元_账号版",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-45181.yaml",
+   "sha256": "2218d074700abe822127a90a64a341532b4345de255d9164eef552f564b237a2"
+  },
+  {
+   "id": "qd-tpl-45976",
+   "name": "理想股票论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-45976.yaml",
+   "sha256": "602ea8afea458e9b085cb947e3f37fa5070f2c084b6a042b14ef58368328f6e2"
+  },
+  {
+   "id": "qd-tpl-48063",
+   "name": "菜玩社区",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-48063.yaml",
+   "sha256": "7e42ead202d6d0bcae79a7ad8385cb167397dee4d68c6c64a676b95aebf46458"
+  },
+  {
+   "id": "qd-tpl-48330",
+   "name": "腾龙工作室",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-48330.yaml",
+   "sha256": "5b275067a6afc917e8ebab04825b37462246079b0677acba300dc4148415032a"
+  },
+  {
+   "id": "qd-tpl-48488",
+   "name": "万能福利吧",
+   "version": "1.1.1",
+   "file": "rules/qd-tpl-48488.yaml",
+   "sha256": "89cfb6c74264c97b84b48a6b66298f48677e5b106289f70499e5757baf7fc007"
+  },
+  {
+   "id": "qd-tpl-49419",
+   "name": "鸿鹄论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-49419.yaml",
+   "sha256": "810cd6fdef957f1d6405b574b12510459e681adb38aa0b343716d0e2c3914398"
+  },
+  {
+   "id": "qd-tpl-49890",
+   "name": "天使动漫论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-49890.yaml",
+   "sha256": "79bbc6f85fe14ef29b98f2e6f0d435f4504840a0b854a9a0c56f357f06458165"
+  },
+  {
+   "id": "qd-tpl-51066",
+   "name": "不移之火",
+   "version": "1.1.1",
+   "file": "rules/qd-tpl-51066.yaml",
+   "sha256": "bdcdf00693e833b2807a3ee46d8d648d5dfc2ca132515511c1a4cb79467e5ffd"
+  },
+  {
+   "id": "qd-tpl-51450",
+   "name": "吾爱破解",
+   "version": "1.2.0",
+   "file": "rules/qd-tpl-51450.yaml",
+   "sha256": "70cf4465addaf1dd73c3a214eb004ca2a48907e51421cb8cc55d42845bee0cd7"
+  },
+  {
+   "id": "qd-tpl-51690",
+   "name": "品技论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-51690.yaml",
+   "sha256": "560771791ca9c10f74484066e10c2ba85ec2b2c48d50ef8a815db1b34c19dd3b"
+  },
+  {
+   "id": "qd-tpl-51793",
+   "name": "爱桌游",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-51793.yaml",
+   "sha256": "5b3a71d02c8647b24c2c4c76d4102255ccbd3ace4c12051c3b6708ba83024156"
+  },
+  {
+   "id": "qd-tpl-53579",
+   "name": "网易云音乐",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-53579.yaml",
+   "sha256": "0131f8f3b4876e2eabe85c595a1f56492495302753d0284a247b7ab78da258a7"
+  },
+  {
+   "id": "qd-tpl-53901",
+   "name": "百度网盘会员成长值任务",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-53901.yaml",
+   "sha256": "7a599af133bbcefb4af7c1355205f5ca6dacd123bba3052f53e10f74b2193705"
+  },
+  {
+   "id": "qd-tpl-54960",
+   "name": "晋江小说",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-54960.yaml",
+   "sha256": "2c5547246a43fa68530daaa7857c3af3668c75396e5f64a6770561b25ff5ebbb"
+  },
+  {
+   "id": "qd-tpl-56295",
+   "name": "酷家乐",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-56295.yaml",
+   "sha256": "0c4d3b63870990520235b502eaebc76a61d0c839005a2621a0f39fb5f3265dc5"
+  },
+  {
+   "id": "qd-tpl-57133",
+   "name": "高清演唱会",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-57133.yaml",
+   "sha256": "b53ef1131b19bc731eab5985b51e7589a6ed12812c9174f17883f8578da6e56d"
+  },
+  {
+   "id": "qd-tpl-57213",
+   "name": "科学刀在线时间",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-57213.yaml",
+   "sha256": "afc234a1cf9a56070838317845dd616a4d0781bcdc1e439a783ca010d363b261"
+  },
+  {
+   "id": "qd-tpl-58887",
+   "name": "麦块联机",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-58887.yaml",
+   "sha256": "4fd03c6b662ed173187afb6ff4b29ce551da24ad42fecc0b267b2ecd9fc34189"
+  },
+  {
+   "id": "qd-tpl-59413",
+   "name": "阅读论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-59413.yaml",
+   "sha256": "ac8d105790327164567f5381720948434cd548337c940db5ba717fb5fc96e8c9"
+  },
+  {
+   "id": "qd-tpl-60238",
+   "name": "精睿论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-60238.yaml",
+   "sha256": "53d2fb6956506d1e70064ed5607d70882f679a1667a85ce4319c0b97d164456b"
+  },
+  {
+   "id": "qd-tpl-62489",
+   "name": "国芯论坛",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-62489.yaml",
+   "sha256": "1bd922f8cfad64e3c2158814ba862bc38634e6807279e41698e6e6251ade1d86"
+  },
+  {
+   "id": "qd-tpl-63072",
+   "name": "中国汉化论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-63072.yaml",
+   "sha256": "e4a3f88188c5caefcfc6edd2ec19f9591294714195b678c2c8a887029f09dc79"
+  },
+  {
+   "id": "qd-tpl-63093",
+   "name": "蓝光演唱会",
+   "version": "1.1.3",
+   "file": "rules/qd-tpl-63093.yaml",
+   "sha256": "67d743c7b56dc701dcaaf575351afd92ffd6c4239323424236c654349dbd1515"
+  },
+  {
+   "id": "qd-tpl-63396",
+   "name": "瀚思彼岸",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-63396.yaml",
+   "sha256": "2198a16c00a32c839cbabf3620a5c22850b8ba05f45c6c7373969d591f4113a6"
+  },
+  {
+   "id": "qd-tpl-64684",
+   "name": "狐狸次元",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-64684.yaml",
+   "sha256": "03aacf13492f03c7b72291e838e1a4cc88d1d0b04af6f0070e1c3fa0c85c2700"
+  },
+  {
+   "id": "qd-tpl-66103",
+   "name": "一番魂",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-66103.yaml",
+   "sha256": "7f7362d8befc1d3762674705df6a37f30b8876861384634ee8bf8191f7e1556c"
+  },
+  {
+   "id": "qd-tpl-67434",
+   "name": "飞牛私有云论坛",
+   "version": "1.2.2",
+   "file": "rules/qd-tpl-67434.yaml",
+   "sha256": "ed71fd50bdebd0df01c4ba696b25ccaa8ac5126201677a0bcb659f33a46bf753"
+  },
+  {
+   "id": "qd-tpl-68156",
+   "name": "有道云笔记",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-68156.yaml",
+   "sha256": "488c5f8a04f7c352a56616409a7535c6b49dd5015417d267708b3a06f75e1f4d"
+  },
+  {
+   "id": "qd-tpl-68410",
+   "name": "天游二次元",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-68410.yaml",
+   "sha256": "5931af6d5011d684bd60566fdb3a4802f0e6402591520e95b7aee93234f5d343"
+  },
+  {
+   "id": "qd-tpl-69885",
+   "name": "爱阅书吧",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-69885.yaml",
+   "sha256": "d5ab946cb48e440ff02dfc705565fdcd1e04faa994f5f97ccb3755b25756a426"
+  },
+  {
+   "id": "qd-tpl-70420",
+   "name": "宽带技术网",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-70420.yaml",
+   "sha256": "726365a3ea03cbb9280a69bba0bd964a845211225f5f86a96db874f1d11f99a7"
+  },
+  {
+   "id": "qd-tpl-71535",
+   "name": "雨云任务",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-71535.yaml",
+   "sha256": "1e20e79f30ed0a461e5b955d90bea3d5a11b918f207f8e1957f497050c7385dc"
+  },
+  {
+   "id": "qd-tpl-72170",
+   "name": "逃离塔科夫中文社区",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-72170.yaml",
+   "sha256": "57391e85d2aeb907ffced967d788bd20f6b3fbb02db40486439a9a2a3e7742f4"
+  },
+  {
+   "id": "qd-tpl-75044",
+   "name": "七日杀中文网",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-75044.yaml",
+   "sha256": "8ba29f92a56f71e31dc44162ed5a8d4b55697afdce8aa6d6a2269e9616be82b4"
+  },
+  {
+   "id": "qd-tpl-75808",
+   "name": "二次元下午茶",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-75808.yaml",
+   "sha256": "34fe1996ea53c11fad9c46d8f0e54dacfd0003b5eec5f80a16bfa5077f44c65d"
+  },
+  {
+   "id": "qd-tpl-75968",
+   "name": "魔兽大数据",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-75968.yaml",
+   "sha256": "7b0320fb31c3238270b34ef3b5b5d7af8a2adfe9a69aac378af40bb456accb31"
+  },
+  {
+   "id": "qd-tpl-76009",
+   "name": "雨晨分享站",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-76009.yaml",
+   "sha256": "bfbaa36d8d4fcc151f841288f77058a2b14869d4e2d80cfec0cae4005533f308"
+  },
+  {
+   "id": "qd-tpl-76225",
+   "name": "遇见小馒头",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-76225.yaml",
+   "sha256": "90f2c9e88bafd61514138957853cfc1e9b1d3cf72b8279d602b7fce10e281bab"
+  },
+  {
+   "id": "qd-tpl-76546",
+   "name": "萌次元",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-76546.yaml",
+   "sha256": "1eded48d4c4b20c2b9d33f0ccbc0bf9e8270a680d5a1f1fe927ae4007c674239"
+  },
+  {
+   "id": "qd-tpl-77152",
+   "name": "科学刀论坛",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-77152.yaml",
+   "sha256": "2e99544e1d0fde972c66d1e80f53854f0755b0670988db59e36b40298680bd2f"
+  },
+  {
+   "id": "qd-tpl-77245",
+   "name": "二层楼源码网",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-77245.yaml",
+   "sha256": "7a219d1d3dc9460f78d7cc5dabcda1237485fde20e9ebba3a4dded85947e73c3"
+  },
+  {
+   "id": "qd-tpl-77385",
+   "name": "幼教库",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-77385.yaml",
+   "sha256": "78b9194ea4f61c0a33962f7ba81c310160f95ae616569888b701d0f8b9de0df1"
+  },
+  {
+   "id": "qd-tpl-77412",
+   "name": "哼哼猫",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-77412.yaml",
+   "sha256": "f549a7497dd1c0d1c63c36dbfcebd107d1cf35503977f890ba5ca14ded21810d"
+  },
+  {
+   "id": "qd-tpl-77726",
+   "name": "看雪安全论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-77726.yaml",
+   "sha256": "5e565c761f2a2018396bbbbbe8de7d8d366710d02e1dcacb60f7032c55591291"
+  },
+  {
+   "id": "qd-tpl-7878",
+   "name": "狮碟论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-7878.yaml",
+   "sha256": "6b46579331e3f132a142353f89ef5dcba97a5ab8151387cb01068fde90409020"
+  },
+  {
+   "id": "qd-tpl-78800",
+   "name": "爱快论坛",
+   "version": "1.2.0",
+   "file": "rules/qd-tpl-78800.yaml",
+   "sha256": "929797dd2294daee1699981d78ba10c05dbc9ada802ca81a7ac27940dc188882"
+  },
+  {
+   "id": "qd-tpl-78916",
+   "name": "魅族社区",
+   "version": "1.1.1",
+   "file": "rules/qd-tpl-78916.yaml",
+   "sha256": "7acb7245ea5835b6e3df9c01714cd263234338517539634f7c027f97eab47eff"
+  },
+  {
+   "id": "qd-tpl-79287",
+   "name": "粤梦缘",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-79287.yaml",
+   "sha256": "fb1b96fe74e8f6b4f0e32546611cfd0ef6edfd435e143d393d0bea76f2e96fb7"
+  },
+  {
+   "id": "qd-tpl-79773",
+   "name": "香网小说",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-79773.yaml",
+   "sha256": "45cdc2a0c4d46a9d7edb365bb57443aca59924bc177dec5a4e6c14de330bfc6a"
+  },
+  {
+   "id": "qd-tpl-82019",
+   "name": "后期菌资源村",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-82019.yaml",
+   "sha256": "3727aa05db29ac533eca73e7cde2c8ade3a90c8cd438e5ed558a6ee43a1036b9"
+  },
+  {
+   "id": "qd-tpl-82650",
+   "name": "链滴",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-82650.yaml",
+   "sha256": "223810a00b36254cdb6b808e4b363fd0291febe1ca2a83fc8470bd140be312df"
+  },
+  {
+   "id": "qd-tpl-82923",
+   "name": "精易论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-82923.yaml",
+   "sha256": "db1238dd7050c26dc982ce6af6e0495f73d2d6c3183c9dbf6c11f0686fe454e8"
+  },
+  {
+   "id": "qd-tpl-82957",
+   "name": "王者营地",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-82957.yaml",
+   "sha256": "60490f3bb1cce5f533b1418e4dcc3ba49a2db2ab4811763f536dd37964782c00"
+  },
+  {
+   "id": "qd-tpl-83153",
+   "name": "爱玩网络",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-83153.yaml",
+   "sha256": "0963e633e7dbaf8e78bdf6b1b1ca3cb2e683db0d4a200d34538e9acf8d1995e8"
+  },
+  {
+   "id": "qd-tpl-85845",
+   "name": "标准网",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-85845.yaml",
+   "sha256": "16841e2fb75fd42e26bb301f308f06d32adb9964580015b038babf3113dc38ee"
+  },
+  {
+   "id": "qd-tpl-86177",
+   "name": "落雪音乐助手",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-86177.yaml",
+   "sha256": "5ae7d4d20aa7fd91d9c33b562cbc6860708e33127ff692751a158a56fe535fa3"
+  },
+  {
+   "id": "qd-tpl-86521",
+   "name": "迅维网",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-86521.yaml",
+   "sha256": "635ac01748e23b523c977c195a60972a9179f84b9d9ccdeae0b2622a31b47691"
+  },
+  {
+   "id": "qd-tpl-88053",
+   "name": "吾爱汇编",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-88053.yaml",
+   "sha256": "cf0db4cb8b258ed027014127c775042d27eab1f439ee0727e9e171767d051a97"
+  },
+  {
+   "id": "qd-tpl-88910",
+   "name": "浙江职业足球俱乐部",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-88910.yaml",
+   "sha256": "fb31bea36b65a43be63fc3a0b6e6c8b7ca196d1a92d4ff60e5c86d6d32e1b284"
+  },
+  {
+   "id": "qd-tpl-89910",
+   "name": "冲上云霄",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-89910.yaml",
+   "sha256": "efd44e49fb01ca6069d725529aea1bb372169ecafc033be96973daeed433104a"
+  },
+  {
+   "id": "qd-tpl-90149",
+   "name": "掌上百科账号版",
+   "version": "1.1.2",
+   "file": "rules/qd-tpl-90149.yaml",
+   "sha256": "df9fafd37ee7836eb9ae4c22df662e0d4bbc677c7cc557cc6dd090f608cfc319"
+  },
+  {
+   "id": "qd-tpl-90150",
+   "name": "知轩藏书",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-90150.yaml",
+   "sha256": "8d4aeecb4c522562a7934591166e51d3d25a6bd7a8ff2d2e22566f99d99f5fa5"
+  },
+  {
+   "id": "qd-tpl-90770",
+   "name": "数码之家",
+   "version": "1.1.1",
+   "file": "rules/qd-tpl-90770.yaml",
+   "sha256": "ff6f026c7add6eef0314d178e71f067c6774a707c929ab8726873858651e91b3"
+  },
+  {
+   "id": "qd-tpl-91157",
+   "name": "恩山无线论坛",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-91157.yaml",
+   "sha256": "4a40e0f4690b9d4bd6a92d28e5b8303354404b3b9aa8edd39754888eab4ee6fb"
+  },
+  {
+   "id": "qd-tpl-92510",
+   "name": "阅次元论坛",
+   "version": "1.1.1",
+   "file": "rules/qd-tpl-92510.yaml",
+   "sha256": "6ba5651b94e12b95c139ea7cb1b3a3d6ef044cf4a0707b9e4094843aec46ddb7"
+  },
+  {
+   "id": "qd-tpl-93245",
+   "name": "时光相册",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-93245.yaml",
+   "sha256": "e34825a971ad0b0c1bbee107ed2b540345f0bbd7cd8c38b7a639dec9cc21ddca"
+  },
+  {
+   "id": "qd-tpl-9390",
+   "name": "奇书阁",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-9390.yaml",
+   "sha256": "37e10804ac5a95480d4a694a3d6a22315b31c96ee2184f8b9aa1ca38829c78ae"
+  },
+  {
+   "id": "qd-tpl-95739",
+   "name": "立创开源平台任务",
+   "version": "1.1.1",
+   "file": "rules/qd-tpl-95739.yaml",
+   "sha256": "0911ebd824560daa4af9fd0fd7515f67772388d3581dc31d3aeecc212d905223"
+  },
+  {
+   "id": "qd-tpl-96694",
+   "name": "哔咔漫画",
+   "version": "1.0.1",
+   "file": "rules/qd-tpl-96694.yaml",
+   "sha256": "ecd2dec1c00f0bb65ca54998793fc7e8131f1ae1654e85021219acfe7b2f92cf"
+  },
+  {
+   "id": "qd-tpl-97919",
+   "name": "雅迪智行每日任务",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-97919.yaml",
+   "sha256": "d6936295ad9ccfb2ca2c4e0d04b8ce2a510bff31476770b1a6628a5606d0ab88"
+  },
+  {
+   "id": "qd-tpl-98295",
+   "name": "学犀牛中文网",
+   "version": "1.1.1",
+   "file": "rules/qd-tpl-98295.yaml",
+   "sha256": "7e06ce4c1883e35fd043a48eef07ac23cbed64e023eb64c917d75e94317deb92"
+  },
+  {
+   "id": "qd-tpl-98411",
+   "name": "科研通",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-98411.yaml",
+   "sha256": "496f5a297ddf84fb3d235568962279fa0c9a3f90e3300d5f74775fb011be4393"
+  },
+  {
+   "id": "qd-tpl-98569",
+   "name": "搜书吧",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-98569.yaml",
+   "sha256": "fea51c78dae05b60dcb179ef9fac30beb10cfa401c7af70471f8c5179119264f"
+  },
+  {
+   "id": "qd-tpl-98908",
+   "name": "猫熊网络加速器",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-98908.yaml",
+   "sha256": "7f8fcc592b86eabda494d0a8c04668a22a5dba9b3981bd755f5fd3a6be9afb84"
+  },
+  {
+   "id": "qd-tpl-98951",
+   "name": "经管之家",
+   "version": "1.1.0",
+   "file": "rules/qd-tpl-98951.yaml",
+   "sha256": "9bf12a2300c6a77f80e47c1cf45c31020fac0fa8824501c10079fc97a94c8dd2"
+  },
+  {
+   "id": "qd-tpl-99222",
+   "name": "花夏数娱",
+   "version": "1.0.0",
+   "file": "rules/qd-tpl-99222.yaml",
+   "sha256": "8641b088c093d382ff4cfc5c0eca327cd345b0c554a4e1d8b7aa875d2526a0f5"
+  },
+  {
+   "id": "qd-u2",
+   "name": "U2动漫花园",
+   "version": "1.1.0",
+   "file": "rules/qd-u2.yaml",
+   "sha256": "85c2d30d8d98d1fa2e2e668c8163aca63badcd6e1253734451d4f1ec843c1622"
+  },
+  {
+   "id": "qd-v2ex",
+   "name": "V2EX",
+   "version": "1.1.0",
+   "file": "rules/qd-v2ex.yaml",
+   "sha256": "1cec195efaaa2e45f48723933b1e4f7ddecff45b0364e54765dcccd44710d9da"
+  },
+  {
+   "id": "qd-vcb-studio",
+   "name": "VCB-Studio分享论坛",
+   "version": "1.1.0",
+   "file": "rules/qd-vcb-studio.yaml",
+   "sha256": "b12ba28d4291f400560c976e2791e2daa59b1542ff07a428b879028d31d07751"
+  },
+  {
+   "id": "qd-vip",
+   "name": "腾讯视频vip每日任务",
+   "version": "1.0.0",
+   "file": "rules/qd-vip.yaml",
+   "sha256": "4d19efe6e553aee83b5866d77a48ddf510eb74061321d99fe565be82b07ac723"
+  },
+  {
+   "id": "qd-vr",
+   "name": "糖果VR资源网",
+   "version": "1.1.0",
+   "file": "rules/qd-vr.yaml",
+   "sha256": "24d3fac7e8bdc89099f25732b4524cfb0057c07e5996735156949784bf346a50"
+  },
+  {
+   "id": "qd-wheremylife",
+   "name": "WhereMyLife",
+   "version": "1.0.0",
+   "file": "rules/qd-wheremylife.yaml",
+   "sha256": "5ade39afae16c1c14fc34695383ad4ccaa75612432fc6e20ae68d731c8f60a61"
+  },
+  {
+   "id": "qd-www-52pojie-cn",
+   "name": "吾爱破解",
+   "version": "1.1.4",
+   "file": "rules/qd-www-52pojie-cn.yaml",
+   "sha256": "e396929a947196f961292de7bbb7d8c8ea4f14d36ee4784edd26ad4faca4a683"
+  },
+  {
+   "id": "qd-www-anywlan-com",
+   "name": "www.anywlan.com",
+   "version": "1.1.1",
+   "file": "rules/qd-www-anywlan-com.yaml",
+   "sha256": "f71f8b215e45b9e2e9d401d2567ad803d64f9aeae8c4e6206e49f1ef570d5e74"
+  },
+  {
+   "id": "qd-www-diygm-com",
+   "name": "www.diygm.com",
+   "version": "1.0.0",
+   "file": "rules/qd-www-diygm-com.yaml",
+   "sha256": "b061fb7db767f6bc7100e8fe65a085f107e9e762cd2a52998d9388ca8c6be11b"
+  },
+  {
+   "id": "qd-www-gycq-net",
+   "name": "www.gycq.net",
+   "version": "1.0.0",
+   "file": "rules/qd-www-gycq-net.yaml",
+   "sha256": "7597142c15f03956628246635b9085ef41f369cbda6b9e6133e2ab859f2f9a63"
+  },
+  {
+   "id": "qd-x",
+   "name": "x社区任务",
+   "version": "1.1.0",
+   "file": "rules/qd-x.yaml",
+   "sha256": "418583bcd38c2473eeaa23b6274b4cf6e34a2b856aff54c31ab432cd17701e6a"
+  },
+  {
+   "id": "qd-xdouban",
+   "name": "XDOUBAN",
+   "version": "1.0.0",
+   "file": "rules/qd-xdouban.yaml",
+   "sha256": "21ff729f985042368c325fee8b61c77faffe7e2cdb2811f722a18bb1e67ed479"
+  },
+  {
+   "id": "qd-xhifini",
+   "name": "Xhifini",
+   "version": "1.0.0",
+   "file": "rules/qd-xhifini.yaml",
+   "sha256": "fc577e85c7cde076a592f49dd47ed4195c075c02a32a202e0f38690896c949c4"
+  },
+  {
+   "id": "qd-xuejieba-checkin-native",
+   "name": "xuejieba-checkin.native",
+   "version": "1.0.0",
+   "file": "rules/qd-xuejieba-checkin-native.yaml",
+   "sha256": "2016575399998737f57ff345a13b5b9dee020233e5820ec759ce7fbe0cc5660c"
+  },
+  {
+   "id": "qd-yhxs3344-checkin-native",
+   "name": "yhxs3344-checkin.native",
+   "version": "1.0.0",
+   "file": "rules/qd-yhxs3344-checkin-native.yaml",
+   "sha256": "765cd1e6fe0b7f062303851056688de1abf9e0f0b23e28226f5f172e55ccbf89"
+  },
+  {
+   "id": "qd-ys168",
+   "name": "永硕活跃任务ys168",
+   "version": "1.0.0",
+   "file": "rules/qd-ys168.yaml",
+   "sha256": "29cbfb7bf4e4967fb5af9df70b4eaa94db85295a021a4ff5b84e2549fe94e4d6"
+  },
+  {
+   "id": "qd-ysqqd",
+   "name": "ysqqd",
+   "version": "1.1.1",
+   "file": "rules/qd-ysqqd.yaml",
+   "sha256": "5c052abe8e014b351a3aed6d1609962b67b06fb52028f5081c7a22783fc97354"
+  },
+  {
+   "id": "qd-zodgame",
+   "name": "ZodGame论坛",
+   "version": "1.1.1",
+   "file": "rules/qd-zodgame.yaml",
+   "sha256": "4d20ff594b8d907061e29b87ea4b48d2baff837dd7a263333b82a5de7b73d615"
+  },
+  {
+   "id": "qd-zxcstxt",
+   "name": "知轩藏书zxcstxt",
+   "version": "1.0.0",
+   "file": "rules/qd-zxcstxt.yaml",
+   "sha256": "7fa166f9376ff3f6d5d822a9436db81b5f0fe98e550c642235ab8768ef1a69ac"
+  },
+  {
+   "id": "qingwa",
+   "name": "QingWa",
+   "version": "1.1.3",
+   "file": "rules/qingwa.yaml",
+   "sha256": "71aa7704ec730808a14f622fc1670474ed76aa84b33c3802ede3074126b407a0"
+  },
+  {
+   "id": "qingyingpt",
+   "name": "清影PT",
+   "version": "1.1.1",
+   "file": "rules/qingyingpt.yaml",
+   "sha256": "6217583d05d5204861ca97fbf04cb2213b32a306d11368a43e8d6893be6d056c"
+  },
+  {
+   "id": "racing4everyone",
+   "name": "Racing4Everyone",
+   "version": "1.1.1",
+   "file": "rules/racing4everyone.yaml",
+   "sha256": "a2a19d9efe323e669c4f03d283cdd30f7b02e9f5b488f8d592e8b9b6e199628d"
+  },
+  {
+   "id": "railgunpt",
+   "name": "RailgunPT",
+   "version": "1.1.1",
+   "file": "rules/railgunpt.yaml",
+   "sha256": "7af3a88e576a4e8b98dc224cddea8d631df6f76774051bee21d5496b966700d9"
+  },
+  {
+   "id": "raingfh",
+   "name": "雨",
+   "version": "1.1.1",
+   "file": "rules/raingfh.yaml",
+   "sha256": "f0bb24ac4ebddc18f9766ae3bb0ab6f8644de316dc76a38c3212c7274a63b3ff"
+  },
+  {
+   "id": "rastastugan",
+   "name": "Rastastugan",
+   "version": "1.1.1",
+   "file": "rules/rastastugan.yaml",
+   "sha256": "33d82756057c7cdd051044f4cd67a81453677fd17f2a02e834249df47318a4f2"
+  },
+  {
+   "id": "redacted",
+   "name": "Redacted",
+   "version": "1.1.1",
+   "file": "rules/redacted.yaml",
+   "sha256": "89aa78295036f124feb3ce882b7cfe5cc0225d967db129839db3884357dc6c08"
+  },
+  {
+   "id": "redleaves",
+   "name": "红叶",
+   "version": "1.1.1",
+   "file": "rules/redleaves.yaml",
+   "sha256": "d65fd869e480a82f94a0adbe2176b64d01aa70e838dd4e60266b70c9f4f25aff"
+  },
+  {
+   "id": "reelflix",
+   "name": "ReelFliX",
+   "version": "1.1.1",
+   "file": "rules/reelflix.yaml",
+   "sha256": "4058ec953edad32853644b2ff4b732999f5fc652950e0288e8ec510b3798820e"
+  },
+  {
+   "id": "retroflix",
+   "name": "RetroFlix",
+   "version": "1.1.3",
+   "file": "rules/retroflix.yaml",
+   "sha256": "406e2fe1ecc4e1ff807be5e61a77d4e451d984d4c83679d835833ab587639413"
+  },
+  {
+   "id": "retromoviesclub",
+   "name": "RetroMoviesClub",
+   "version": "1.1.1",
+   "file": "rules/retromoviesclub.yaml",
+   "sha256": "bca0b9d13ccd8cb8cca620f9f65af69104bc74f5534feee4b9b878918741ccf2"
+  },
+  {
+   "id": "retrotoon",
+   "name": "RetroToon World",
+   "version": "1.1.3",
+   "file": "rules/retrotoon.yaml",
+   "sha256": "eabf8b141ff091490698b0b7a88e9b9e4c0ca509f6422cfd6388c423e17799c5"
+  },
+  {
+   "id": "rockethd",
+   "name": "RocketHD",
+   "version": "1.1.1",
+   "file": "rules/rockethd.yaml",
+   "sha256": "a25b92f504e9856863141f2d42225fc46f28fa4bdda945d70020cfe80c8ce64a"
+  },
+  {
+   "id": "rousi",
+   "name": "Rousi",
+   "version": "1.1.3",
+   "file": "rules/rousi.yaml",
+   "sha256": "c7d049e7c2d4d34795e079e3a9b5aea7b330029e5094690b862b45b710a7f729"
+  },
+  {
+   "id": "rs",
+   "name": "睿思",
+   "version": "1.1.1",
+   "file": "rules/rs.yaml",
+   "sha256": "7526a12ec9fd82e8d29fab7e1ece91b84a781ad6278c530d828e8a948ac002dc"
+  },
+  {
+   "id": "rutracker",
+   "name": "RuTracker.org",
+   "version": "1.1.1",
+   "file": "rules/rutracker.yaml",
+   "sha256": "4eaa20f06fc1dd2fc699daaebee4cc4ca926363dfce7a7f8d3622a04c401a2aa"
+  },
+  {
+   "id": "sbpt",
+   "name": "SBPT",
+   "version": "1.1.3",
+   "file": "rules/sbpt.yaml",
+   "sha256": "ed62748e08bade246ea8def5e8aa5bad89b315609cb3297da87aa623bd45c5b8"
+  },
+  {
+   "id": "sdbits",
+   "name": "SDBits",
+   "version": "1.1.1",
+   "file": "rules/sdbits.yaml",
+   "sha256": "be2f4d603248fa755591e351a8ff07f685af82e50d03ab43a41412dce999baf3"
+  },
+  {
+   "id": "secretcinema",
+   "name": "Secret Cinema",
+   "version": "1.1.1",
+   "file": "rules/secretcinema.yaml",
+   "sha256": "8428b984e133d9ef8d5e898e46d9ea425c35392e633eef338a4fc4d6eb486ff9"
+  },
+  {
+   "id": "seedcore",
+   "name": "SeedCore",
+   "version": "1.1.1",
+   "file": "rules/seedcore.yaml",
+   "sha256": "0d078f007b51b331f1690660e0ccf264ada4d4124d2f124fe0b589ba98b4979d"
+  },
+  {
+   "id": "seedpool",
+   "name": "seedpool",
+   "version": "1.1.1",
+   "file": "rules/seedpool.yaml",
+   "sha256": "a16a67c423c37c8a674dafc2bf2cb9a3969551b8fbeb61680f9c61402849d64e"
+  },
+  {
+   "id": "sewerpt",
+   "name": "下水道",
+   "version": "1.1.1",
+   "file": "rules/sewerpt.yaml",
+   "sha256": "5b289c33492ebbbcaea2b5573bd5d5e7704dd8f495073742cc65c4df49443aaf"
+  },
+  {
+   "id": "shareisland",
+   "name": "ShareIsland",
+   "version": "1.1.1",
+   "file": "rules/shareisland.yaml",
+   "sha256": "31649d7a8136c7b7db41ee64b004b39a9d1dda735674d00d8ed5339429e2cb03"
+  },
+  {
+   "id": "sharkpt",
+   "name": "鲨鱼PT",
+   "version": "1.1.1",
+   "file": "rules/sharkpt.yaml",
+   "sha256": "0633ea4ebad03ea2087c03e7b9e0951de137b215293be547a6f70c114d41b1e8"
+  },
+  {
+   "id": "simurg",
+   "name": "Simurg",
+   "version": "1.1.1",
+   "file": "rules/simurg.yaml",
+   "sha256": "cf72db7e9c4f868cb5079358fa0c1288c2f7d48eef1f4a4d251a89530d5e9ee4"
+  },
+  {
+   "id": "siqi",
+   "name": "思齐",
+   "version": "1.1.3",
+   "file": "rules/siqi.yaml",
+   "sha256": "f1de179993ce22a03615dcb82c99661bdaef573f67a53ac639e3da674310694b"
+  },
+  {
+   "id": "sjtu",
+   "name": "葡萄",
+   "version": "1.1.1",
+   "file": "rules/sjtu.yaml",
+   "sha256": "be5aee7648298f08d60d36645e0ee168003a9b06efc821478e64db123eb93058"
+  },
+  {
+   "id": "soulvoice",
+   "name": "SoulVoice",
+   "version": "1.1.4",
+   "file": "rules/soulvoice.yaml",
+   "sha256": "03586bd5e6c78ac9c96d5f55a5ecfbf8c79822e204017485051ccf33366425fb"
+  },
+  {
+   "id": "speedapp",
+   "name": "SpeedApp",
+   "version": "1.1.1",
+   "file": "rules/speedapp.yaml",
+   "sha256": "ed06a21ac1cdce0bcd523d543ff7520bdc3d85893dbe5d5632495f238a220898"
+  },
+  {
+   "id": "sportscult",
+   "name": "SportsCult",
+   "version": "1.1.1",
+   "file": "rules/sportscult.yaml",
+   "sha256": "71f176428c35c5b2cd02bd1c7a09be71158dc7931e8d9da5732b41ec55ae34fe"
+  },
+  {
+   "id": "springsunday",
+   "name": "SpringSunday",
+   "version": "1.1.5",
+   "file": "rules/springsunday.yaml",
+   "sha256": "de1756989c7aac9c210c6518e3909771fdcab77570d3caa7d908ff191f70e055"
+  },
+  {
+   "id": "starspace",
+   "name": "星空",
+   "version": "1.1.1",
+   "file": "rules/starspace.yaml",
+   "sha256": "2243178059d00153459632c3c8b49e44929101c4bcf8a9702ed21acdea737a59"
+  },
+  {
+   "id": "sugoimusic",
+   "name": "SugoiMusic",
+   "version": "1.1.1",
+   "file": "rules/sugoimusic.yaml",
+   "sha256": "029fa91e8a1013e543291a680a232d384c6381cbca699a5727e4768431bb0d16"
+  },
+  {
+   "id": "sunnypt",
+   "name": "Sunny",
+   "version": "1.1.3",
+   "file": "rules/sunnypt.yaml",
+   "sha256": "7083eb0828f7e39c8d3ed896d5e47f066af1426d8991c029ea4b1ba73864e1a0"
+  },
+  {
+   "id": "superbits",
+   "name": "Superbits",
+   "version": "1.1.3",
+   "file": "rules/superbits.yaml",
+   "sha256": "ea716ad4a44e6b283d44c2082c85cab75b548f33c1eb0081332ac2b1d8cb8a47"
+  },
+  {
+   "id": "tangpt",
+   "name": "躺平",
+   "version": "1.1.1",
+   "file": "rules/tangpt.yaml",
+   "sha256": "484b9da5480e6f6744ac56493751a6784498c4e501ebd9669a2994c47a2f10ae"
+  },
+  {
+   "id": "tccf",
+   "name": "TorrentCCF",
+   "version": "1.1.4",
+   "file": "rules/tccf.yaml",
+   "sha256": "1b422ea894e4967235424834a626374eccf123fff5a180c41c078d7a0c0a6f5d"
+  },
+  {
+   "id": "teamhd",
+   "name": "TeamHD",
+   "version": "1.1.3",
+   "file": "rules/teamhd.yaml",
+   "sha256": "df7b60bc64ea9a53899246964cfdd47213dfe4d1973ac31161febd1f485d13a0"
+  },
+  {
+   "id": "telly",
+   "name": "Telly",
+   "version": "1.1.1",
+   "file": "rules/telly.yaml",
+   "sha256": "a4b39c3c9208763b3b5b225dac21d8fa91953561e7e35cb1979b807c6b2cda40"
+  },
+  {
+   "id": "tey",
+   "name": "tey",
+   "version": "1.1.1",
+   "file": "rules/tey.yaml",
+   "sha256": "2491a21e5b497efd7150a95434d1a0bbf9a45491997d081f7176e6b3002ed778"
+  },
+  {
+   "id": "thegeeks",
+   "name": "TheGeeks",
+   "version": "1.1.1",
+   "file": "rules/thegeeks.yaml",
+   "sha256": "0840f13cf3bd4ee85b61020d862abea5ec3f035ac4fb278c0993611293c0b7e4"
+  },
+  {
+   "id": "thevault",
+   "name": "TheVault",
+   "version": "1.1.1",
+   "file": "rules/thevault.yaml",
+   "sha256": "34fd03b4cd62c43880f8c000667b3d536e6bd06aa85d0abc7b44e977baeaaaba"
+  },
+  {
+   "id": "tjupt",
+   "name": "北洋园PT",
+   "version": "1.4.3",
+   "file": "rules/tjupt.yaml",
+   "sha256": "d12c2b2c756ad7a8195a2334de7ba4668530e38167da8950dedcaf22160f81c8"
+  },
+  {
+   "id": "tlfbits",
+   "name": "TLFBits",
+   "version": "1.1.4",
+   "file": "rules/tlfbits.yaml",
+   "sha256": "60925dfb9a3b6900283ab910c61074a88ed52fb875fd55a6b2b33d1aee77dac6"
+  },
+  {
+   "id": "tlzdigital",
+   "name": "TLZ Digital",
+   "version": "1.1.1",
+   "file": "rules/tlzdigital.yaml",
+   "sha256": "796b766ccc6c75bb1daff413db55a9f83b566b74173ec3254dee3bc88449dab3"
+  },
+  {
+   "id": "tmpt",
+   "name": "唐门",
+   "version": "1.1.1",
+   "file": "rules/tmpt.yaml",
+   "sha256": "ad6ab158ff9b9e78359d56db6c8cae79dd6942a25b6e72c0cb2c62ce2630c919"
+  },
+  {
+   "id": "tokyopt",
+   "name": "Tokyo",
+   "version": "1.1.1",
+   "file": "rules/tokyopt.yaml",
+   "sha256": "f538d7837f879fa6d176c2596d7cfd1cdaafa491f91c0c6ce98852f1130da4d0"
+  },
+  {
+   "id": "torrentday",
+   "name": "TorrentsTD",
+   "version": "1.1.3",
+   "file": "rules/torrentday.yaml",
+   "sha256": "a5f47351c24d9ab8a1aeef0df0e030f350bcfc718b0364e7c795398e67fcfb5a"
+  },
+  {
+   "id": "torrenthub",
+   "name": "TorrentHub",
+   "version": "1.1.3",
+   "file": "rules/torrenthub.yaml",
+   "sha256": "dfa2a68bced3259376c3f5ec71b700cd8f8a5c451d04d3439c0a53793c78b122"
+  },
+  {
+   "id": "torrenting",
+   "name": "Torrenting",
+   "version": "1.1.3",
+   "file": "rules/torrenting.yaml",
+   "sha256": "5e1efa5654a1f3faafc6837c9f77a0c10041e8729610082369a1e733b0bdd971"
+  },
+  {
+   "id": "torrentleech",
+   "name": "TorrentLeech",
+   "version": "1.1.3",
+   "file": "rules/torrentleech.yaml",
+   "sha256": "0827def5de54cc3fc5c9f6fc21735db2dd181703729b935c47feaa8078a07434"
+  },
+  {
+   "id": "torrentseeds",
+   "name": "TorrentSeeds",
+   "version": "1.1.1",
+   "file": "rules/torrentseeds.yaml",
+   "sha256": "d16cbc4b1d8d169b110edfd76fde3623cece8785005e560c6d774623b1eca2f1"
+  },
+  {
+   "id": "tosky",
+   "name": "ToSky",
+   "version": "1.1.3",
+   "file": "rules/tosky.yaml",
+   "sha256": "91b9508add51aabb6fcc1460ea2a9d1d2aba504e999f2eacb4f950c95814c631"
+  },
+  {
+   "id": "totheglory",
+   "name": "ToTheGlory",
+   "version": "1.1.5",
+   "file": "rules/totheglory.yaml",
+   "sha256": "b77196cecd96991f800c7069f5185c2f7699c313debc497ab5be1817b299ee57"
+  },
+  {
+   "id": "trancetraffic",
+   "name": "TranceTraffic",
+   "version": "1.1.1",
+   "file": "rules/trancetraffic.yaml",
+   "sha256": "fe4d211e70baff96edacc9c01872899e94f91453359f5194a4921cefc38cea2a"
+  },
+  {
+   "id": "tu88",
+   "name": "TU88",
+   "version": "1.1.3",
+   "file": "rules/tu88.yaml",
+   "sha256": "c157e65d3985f6164d4335ea761e64577928a9862a1bba015421712a3ebf7975"
+  },
+  {
+   "id": "turkseed",
+   "name": "TURKSEED",
+   "version": "1.1.1",
+   "file": "rules/turkseed.yaml",
+   "sha256": "da891294acb06924f598035afa83fb07a7d57b82d4bed26447c7578517e8dbb1"
+  },
+  {
+   "id": "tvvault",
+   "name": "TV-Vault",
+   "version": "1.1.1",
+   "file": "rules/tvvault.yaml",
+   "sha256": "315e7d60ea18b5cf0edc1748f66c19c54a9c5a31cb8d8b95a070600a010027e7"
+  },
+  {
+   "id": "ubits",
+   "name": "UBits",
+   "version": "1.2.0",
+   "file": "rules/ubits.yaml",
+   "sha256": "2e75ad029e27d4cfb1d4c3e7dd035babf60f48d1b55bdc6e9c8f13adb589bbd9"
+  },
+  {
+   "id": "uhdbits",
+   "name": "UHDBits",
+   "version": "1.1.1",
+   "file": "rules/uhdbits.yaml",
+   "sha256": "732358f87a81189d7c49e50b1aaff2d52a104e44af726b8bb77c57a360b5ecbc"
+  },
+  {
+   "id": "ultrahd",
+   "name": "UltraHD",
+   "version": "1.1.3",
+   "file": "rules/ultrahd.yaml",
+   "sha256": "a3a6b611f50f790da6eb83dfa7644f923d0a08526357efc5a6822f82034254a9"
+  },
+  {
+   "id": "unwalled",
+   "name": "Unwalled",
+   "version": "1.1.1",
+   "file": "rules/unwalled.yaml",
+   "sha256": "6f4f8746abb1a01fb4be19708788c7d5c7e6fed60a94ab759afe4fc51eef49d9"
+  },
+  {
+   "id": "uploadcx",
+   "name": "ULCX",
+   "version": "1.1.1",
+   "file": "rules/uploadcx.yaml",
+   "sha256": "01eaab6f31fb8bb2a0b13ce3033c7b0eed3bd46f5155bd129b71c509f621890f"
+  },
+  {
+   "id": "vclib",
+   "name": "VC-Lib",
+   "version": "1.1.3",
+   "file": "rules/vclib.yaml",
+   "sha256": "1f62e7a18b8b9cadacfba3a8bec3e9207d10e6238e988d3fcc73061a5e38c05f"
+  },
+  {
+   "id": "whupt",
+   "name": "珞樱-WHUPT",
+   "version": "1.1.1",
+   "file": "rules/whupt.yaml",
+   "sha256": "bbd3d1850c2d8ce76c4a961eddf3addee243696f4ea4edf3ff26d53dfb72fd51"
+  },
+  {
+   "id": "wihd",
+   "name": "WiHD",
+   "version": "1.1.1",
+   "file": "rules/wihd.yaml",
+   "sha256": "8e0550d4f9be75e5fdce3942976a06038ab11258fc5d7a6e8a6694e826c8ceb4"
+  },
+  {
+   "id": "wintersakura",
+   "name": "WinterSakura",
+   "version": "1.1.4",
+   "file": "rules/wintersakura.yaml",
+   "sha256": "26c565e2c9ab8257c062c8efd9c03472bc0818d1ce9678d4efc0840f2dbf9056"
+  },
+  {
+   "id": "wukongwendao",
+   "name": "悟空问道",
+   "version": "1.1.3",
+   "file": "rules/wukongwendao.yaml",
+   "sha256": "58b0e7594b3e0eac2c3d01e665a8a8f5e242d45615cda5c673d74ebb5e323144"
+  },
+  {
+   "id": "xauat6",
+   "name": "溪涧草堂PT",
+   "version": "1.1.1",
+   "file": "rules/xauat6.yaml",
+   "sha256": "f7b19d3300db3cf4afc245b61691f0cb3a2e5c0e307136fe7d17a706980849e2"
+  },
+  {
+   "id": "xdypt",
+   "name": "修道院",
+   "version": "1.1.3",
+   "file": "rules/xdypt.yaml",
+   "sha256": "1ceccfcbdca7f73cf18c427e3ddb50a2ce2c112eef62d577e1eacb1d2db08f52"
+  },
+  {
+   "id": "xingtan",
+   "name": "杏坛",
+   "version": "1.1.3",
+   "file": "rules/xingtan.yaml",
+   "sha256": "90517d084dc1d983dd13cb6ca574022a90787b5af115d668497dd807a6ee1d41"
+  },
+  {
+   "id": "xingwan",
+   "name": "星湾",
+   "version": "1.1.3",
+   "file": "rules/xingwan.yaml",
+   "sha256": "21f39e30eda176a3350eb49a0af61faa1078f564df0cc4f2d129b05cdf0dcede"
+  },
+  {
+   "id": "xingyunge",
+   "name": "星陨阁",
+   "version": "1.1.3",
+   "file": "rules/xingyunge.yaml",
+   "sha256": "7ce104131462a530429fac58bd350cc65eb36b7d0982d67e64d3c52fc52c91af"
+  },
+  {
+   "id": "xite",
+   "name": "x·ite.me",
+   "version": "1.1.1",
+   "file": "rules/xite.yaml",
+   "sha256": "b1d0291745586f9bc3c93ab5fbe666768b72caff26d28cb1c1682ee68bf9fd69"
+  },
+  {
+   "id": "xtr",
+   "name": "XTR",
+   "version": "1.1.1",
+   "file": "rules/xtr.yaml",
+   "sha256": "97548b33c78fbc0ee779a4d789bd294f865ff828716e3fc4691d9c09ad2f2767"
+  },
+  {
+   "id": "ydypt",
+   "name": "伊甸园",
+   "version": "1.1.3",
+   "file": "rules/ydypt.yaml",
+   "sha256": "ace44c4fe3d5deff0021a99c90159995d581bcae5f645a2b6ac54894b02d518a"
+  },
+  {
+   "id": "yemapt",
+   "name": "YemaPT",
+   "version": "1.1.3",
+   "file": "rules/yemapt.yaml",
+   "sha256": "0156d249baec8071b40ed365997be84213b351f940b9aa1da216fd57efc6400a"
+  },
+  {
+   "id": "yingk",
+   "name": "影客",
+   "version": "1.1.1",
+   "file": "rules/yingk.yaml",
+   "sha256": "68f33527457617083b014beebd4b1cc1cd6f57719db2ff079d3f10018667e558"
+  },
+  {
+   "id": "yuscene",
+   "name": "YUSCENE",
+   "version": "1.1.1",
+   "file": "rules/yuscene.yaml",
+   "sha256": "a0765ad2ba7d129627d354be51a81faa457a7a844860d18fc3d8c25df1ba1054"
+  },
+  {
+   "id": "yzyy",
+   "name": "YzYY",
+   "version": "1.1.1",
+   "file": "rules/yzyy.yaml",
+   "sha256": "edd797070923452ec5fd3d8af1d01a6017bb3885eaa86262de340d3a2788b627"
+  },
+  {
+   "id": "zenith",
+   "name": "Zenith",
+   "version": "1.1.1",
+   "file": "rules/zenith.yaml",
+   "sha256": "201a008cbb2c140cef8dbdf8ff653716cb9fe3ef7c9d88f1b4c1504bdc55b0a8"
+  },
+  {
+   "id": "zhixing",
+   "name": "知行PT",
+   "version": "1.1.1",
+   "file": "rules/zhixing.yaml",
+   "sha256": "102bb8f4b26988e9440b1bd5b4fa64b71e9d07083ed455ad29e7eb18725f9f01"
+  },
+  {
+   "id": "zhuque",
+   "name": "朱雀",
+   "version": "1.3.3",
+   "file": "rules/zhuque.yaml",
+   "sha256": "c67f42590ddd84ea5956194870d6b3c72bd884a73a054fc59a3eff0007e16a72"
+  },
+  {
+   "id": "zmpt",
+   "name": "织梦",
+   "version": "1.1.1",
+   "file": "rules/zmpt.yaml",
+   "sha256": "48512b4249273c74eb97345dde65ab7da032736f41c5baedd81231bedd2174ff"
+  },
+  {
+   "id": "zrpt",
+   "name": "ZRPT",
+   "version": "1.1.3",
+   "file": "rules/zrpt.yaml",
+   "sha256": "be07189616871c98d72dde61330e2aabf07e023de75111159d2c46e0ddacd3d8"
+  }
+ ]
+}
