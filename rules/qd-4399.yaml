@@ -2,54 +2,61 @@ id: qd-4399
 name: 4399小游戏
 category: game
 icon: community
-summary: 每日任务
+summary: 每日签到
 description: |
-  任务地址：https://my.4399.com/plugins/sign/set-t-{{timestamp}}
-  作用：调用该站点自己的任务接口完成每日任务。
+  任务地址：https://my.4399.com/plugins/sign/set-t-{{timestamp('ms')}}
+  作用：调用 4399 个人中心（my.4399.com）的签到接口完成每日签到，获得积分。
+
+  流程 2026-11-30 实测（4399 首页加载 myui.sign.js 得出，接口逐一验证）：
+  1) GET /plugins/sign/set-t-<13位毫秒>  执行签到
+  2) GET /plugins/sign/getInfo-t-<13位毫秒>  复核状态（sign / days）
+  成功 {"code":100,"result":{"days":1,"credit":1}}（credit=本次获得积分）
+  已签 {"code":101,"result":"您已经签到过了"}（unicode 转义，勿用中文匹配）
+  未登录 {"code":99,"result":null,"msg":"Not logined."}
+  时间戳为 13 位毫秒，规则内置 {{timestamp('ms')}} 生成，无需手填。
+
+  Cookie：登录 my.4399.com 后从浏览器复制（Uauth / Pauth / Xauth 等 4399
+  统一登录态）。Cookie 由站点签发，有效期以站点为准，过期后重新复制。
 risk: none
-version: 1.0.0
-updatedAt: 2026-11-20
-allowedHosts: [my.4399.com]
+version: 1.1.0
+updatedAt: '2026-11-30'
+allowedHosts:
+- my.4399.com
 fields:
-  - key: cookie
-    label: Cookie
-    type: password
-    required: true
-  - key: timestamp
-    label: timestamp
-    type: text
-    required: false
-steps:
-  - name: 任务
+- key: cookie
+  label: Cookie
+  type: password
+  required: true
+defaultTask: checkin
+tasks:
+- key: checkin
+  name: 每日签到
+  type: checkin
+  description: 调用 4399 个人中心签到接口完成每日签到，获得积分
+  steps:
+  - name: 签到
     method: GET
-    url: "https://my.4399.com/plugins/sign/set-t-{{timestamp}}"
+    url: https://my.4399.com/plugins/sign/set-t-{{timestamp('ms')}}
     headers:
-      Accept: "application/json, text/javascript, */*; q=0.01"
-      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6,zh-Hans;q=0.5"
-      Referer: "https://my.4399.com/"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0"
-      X-Requested-With: "XMLHttpRequest"
-      sec-ch-ua: "\"Microsoft Edge\";v=\"153\", \"Not_A Brand\";v=\"8\", \"Chromium\";v=\"153\""
-      sec-ch-ua-mobile: "?0"
-      sec-ch-ua-platform: "\"Windows\""
-      Sec-Fetch-Dest: "empty"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Site: "same-origin"
-      Cookie: "{{cookie}}"
-  - name: 任务
+      accept: application/json, text/javascript, */*; q=0.01
+      cookie: '{{cookie}}'
+      referer: https://my.4399.com/
+      x-requested-with: XMLHttpRequest
+  - name: 签到状态
     method: GET
-    url: "https://my.4399.com/home/index-getUserCreditInfo?callback=setUserInfo"
+    url: https://my.4399.com/plugins/sign/getInfo-t-{{timestamp('ms')}}
     headers:
-      Accept: "text/javascript, application/javascript, application/ecmascript, application/x-ecmascript, */*; q=0.01"
-      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8,en-GB;q=0.7,en-US;q=0.6,zh-Hans;q=0.5"
-      Referer: "https://my.4399.com/"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0"
-      X-Requested-With: "XMLHttpRequest"
-      Sec-Fetch-Dest: "empty"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Site: "same-origin"
-      Cookie: "{{cookie}}"
-check:
-  notLogin: ["Not logined|请先登录|登录后签到", "请先登录|登录后"]
-  already: [已签到, 已经签到, 今日已签到]
-  success: ["regex:\"code\":\\s*\\d+", "regex:setUserInfo\\(\\{", "regex:\"uid\":\"[^\"]+\"", "regex:\"username\":\"[^\"]*\"", "regex:\"credit\":\"[^\"]*\""]
+      accept: application/json, text/javascript, */*; q=0.01
+      cookie: '{{cookie}}'
+      referer: https://my.4399.com/
+      x-requested-with: XMLHttpRequest
+  check:
+    notLogin:
+    - '"code":99'
+    - Not logined
+    already:
+    - '"code":101'
+    success:
+    - '"code":100'
+    reward:
+    - '"credit":\s*([0-9]+)'
