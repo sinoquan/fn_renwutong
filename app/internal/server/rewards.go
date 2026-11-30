@@ -21,6 +21,7 @@ var rewardMagicNames = map[string]string{
 	"agsvpt":       "冰晶",
 	"ptlgs":        "工分",
 	"springsunday": "茉莉",
+	"qd-tpl-51066": "金币", // 不移之火：奖励规则页原文「基础奖励: 1~2 枚金币」
 }
 
 // 文案末尾的数字（允许千分位和小数）："九零币 21" / "魔力值 1,090,966.2" / "70"
