@@ -235,6 +235,17 @@ node run-task.mjs --verify               # 只校验白名单与 hash，不起�
 
 **同理，脚本不要判"凭据好坏"**：cookie 失效的表现是"页面跳去了登录页"，那是 `check.notLogin` 的活（判定权在主程序）；脚本只负责把页面拿到、把事实报回来。
 
+> 📌 **有些码不是 CLI 产的**（Go 侧独有，S2 在 `runs.detail` 里看到它们不要以为来自 sidecar）：
+>
+> | 码 | 出处 | 处置 | 判据 |
+> |---|---|---|---|
+> | `manual_required` | `sites.RunTask` 边界收口 | 不重试、**不计失败**、推送 | 该叫人，任务没做错 |
+> | `browser_busy` | `internal/browser` 队列满 | **重试**、**不计失败**、不推送 | 资源争用：换个时间就好，不是任务坏了 |
+> | `browser_session_lost` | `internal/browser` 会话死亡（重建后仍失败） | **重试**、**不计失败**、推送 | 我们的 infra 问题；要人查，但不该停用户的任务 |
+> | `browser_timeout` / `browser_step_failed` / `browser_crashed` | `internal/browser` | 计失败、推送（默认策略） | 换个时间仍连续 3 天失败 ⇒ 这个任务/站点真的跑不通，停用是逃生阀 |
+>
+> **判据一句话**：*"计失败"是自动停用的唯一依据，问的是"换个时间/换台机器会不会自愈"—— 会，就不计；不会，才计。*
+
 > 权威版本在代码里（`internal/model/policy.go`）。本表让写脚本的人知道"我抛哪种错会被怎么对待"。**新增码必须两边同步**；sidecar 侧新增的环境类码（如 `browser_home_unwritable`）必须同时进 `sites.EnvBlockedReason` 与 `reasonPolicies`，否则 S2 会把它当任务失败（重试 + 计失败日 + 三天自动停用）。
 
 ---

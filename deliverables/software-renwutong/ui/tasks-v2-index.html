@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的任务 · 4 版 UI 重做 · 索引</title>
+<style>
+  :root{
+    --bg:#F3F3F3;--card:#fff;--line:rgba(28,28,31,.08);--line-2:rgba(28,28,31,.16);
+    --text:#1C1C1F;--text-1:rgba(28,28,31,.75);--text-2:rgba(28,28,31,.5);
+    --brand:#0063ff;--ok:#009E61;--warn:#FFA100;--bad:#DB382C;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1440px;margin:0 auto;padding:40px 40px 56px}
+  .eyebrow{font-size:11px;letter-spacing:2px;color:var(--text-2);text-transform:uppercase}
+  h1{font-size:28px;font-weight:600;letter-spacing:-.4px;margin:8px 0 6px}
+  .sub{font-size:13.5px;color:var(--text-1);max-width:860px;margin:0}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .pills span{font-size:12px;color:var(--text-1);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+  .pills span b{color:var(--brand);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(2,660px);gap:24px;margin-top:28px}
+  .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s,transform .15s}
+  .card:hover{border-color:rgba(0,99,255,.4);box-shadow:0 12px 34px rgba(28,28,31,.1);transform:translateY(-2px)}
+  .thumb{position:relative;width:660px;height:413px;overflow:hidden;background:#fff;border-bottom:1px solid var(--line)}
+  .thumb iframe{width:1440px;height:900px;border:0;transform:scale(.45833);transform-origin:0 0;pointer-events:none;display:block}
+  .open{position:absolute;right:12px;bottom:12px;font-size:12px;color:var(--brand);background:rgba(255,255,255,.94);border:1px solid rgba(0,99,255,.28);border-radius:6px;padding:5px 9px;backdrop-filter:blur(4px);opacity:.9;transition:opacity .15s}
+  .card:hover .open{opacity:1}
+  .meta{display:flex;align-items:flex-start;gap:12px;padding:14px 16px 16px}
+  .letter{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;flex:0 0 auto;margin-top:1px}
+  .letter.a{background:#0063ff}.letter.b{background:#009E61}.letter.c{background:#7a5af8}.letter.d{background:#DB382C}
+  .t{font-size:15px;font-weight:600;letter-spacing:.1px}
+  .d{font-size:12.5px;color:var(--text-1);margin-top:2px;line-height:1.55}
+  .d b{color:var(--text);font-weight:600}
+  .foot{margin-top:28px;font-size:12.5px;color:var(--text-2);line-height:1.8;border-top:1px solid var(--line);padding-top:16px}
+  .foot b{color:var(--text-1);font-weight:600}
+  @media(max-width:1423px){.grid{grid-template-columns:660px;justify-content:center}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">任务通 · v2.0.20 · 我的任务</div>
+  <h1>我的任务 · 4 版整体 UI 重做</h1>
+  <p class="sub">同一套 fnOS 原生外壳 + 同一份真实数据（54 站点 / 73 条任务 / 6 条待处理）。这一轮只解决两件事：<b>勾选框常驻占位，悬停和选中都不位移</b>；<b>展开后有明确的灰框或选中态，一眼看出这一行被打开了</b>。</p>
+  <div class="pills"><span>勾选不跳</span><span>展开有灰框</span><span>多任务并排</span><span>TAB 切换</span><span>可点击体验</span></div>
+
+  <div class="grid">
+    <a class="card" href="tasks-v2-a-cards.html" target="_blank" rel="noopener">
+      <div class="thumb"><iframe src="tasks-v2-a-cards.html" title="A 卡片流" scrolling="no" tabindex="-1"></iframe><span class="open">打开完整版 →</span></div>
+      <div class="meta"><span class="letter a">A</span><div><div class="t">卡片流</div><div class="d">一站一卡，任务结果竖排；展开 = 卡片内浅灰区、边框加深。适合<b>想一眼看全每个站全部任务</b>的人。</div></div></div>
+    </a>
+
+    <a class="card" href="tasks-v2-b-table.html" target="_blank" rel="noopener">
+      <div class="thumb"><iframe src="tasks-v2-b-table.html" title="B 紧凑表" scrolling="no" tabindex="-1"></iframe><span class="open">打开完整版 →</span></div>
+      <div class="meta"><span class="letter b">B</span><div><div class="t">紧凑表 + 明确展开态</div><div class="d">一行一个站，任务结果并排；展开 = 整行 + 详情包成<b>一块灰底圆角框</b>。54 个站扫得最快。</div></div></div>
+    </a>
+
+    <a class="card" href="tasks-v2-c-split.html" target="_blank" rel="noopener">
+      <div class="thumb"><iframe src="tasks-v2-c-split.html" title="C 左列表 + 右详情" scrolling="no" tabindex="-1"></iframe><span class="open">打开完整版 →</span></div>
+      <div class="meta"><span class="letter c">C</span><div><div class="t">左列表 + 右详情</div><div class="d">左窄栏站点列表，右侧完整任务详情；点选即展开，选中态是<b>蓝底 + 左侧蓝条</b>。最适合<b>逐站处理异常</b>。</div></div></div>
+    </a>
+
+    <a class="card" href="tasks-v2-d-board.html" target="_blank" rel="noopener">
+      <div class="thumb"><iframe src="tasks-v2-d-board.html" title="D 分组看板" scrolling="no" tabindex="-1"></iframe><span class="open">打开完整版 →</span></div>
+      <div class="meta"><span class="letter d">D</span><div><div class="t">分组看板</div><div class="d">异常置顶（红色卡片）、未执行、正常紧凑、停用折叠。打开先修 6 条，再扫正常；<b>异常永远在最前</b>。</div></div></div>
+    </a>
+  </div>
+
+  <div class="foot">
+    <b>4 版都保留：</b>状态筛选（全部/异常/未执行/停用）· 分类筛选 · 搜索 · 批量启用/停用/删除 · 多任务并排 · TAB 切换 · 更早记录折叠 · 站点地址 · 执行/编辑/收起。<br>
+    <b>两处硬约束：</b>勾选框永远占位，悬停/选中只改背景和描边，不改内边距；展开态都有明确边界（灰框 / 蓝底选中 / 卡片加深）。<br>
+    页面按 1440×900 设计，列表区可滚动；缩略图用本地 iframe 实时渲染，点卡片打开完整版。
+  </div>
+</div>
+</body>
+</html>

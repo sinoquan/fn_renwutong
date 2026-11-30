@@ -14,6 +14,7 @@
 | **判定权不外移** | sidecar 只回答"页面发生了什么"。`html.combined` 当 `stepResp.Body` 进 `judgeAll`；sidecar 返回的任何字段都不构成"成功"。 |
 | **`internal/sites` 不 import sidecar 依赖** | 与 P0 同一条：接口在 sites 侧，实现另起包。 |
 | **不改 551 条纯 HTTP 规则** | `transport` 缺省 = http；sidecar 只认显式声明。 |
+| **工程闸：`GOOS=linux go build ./...` 与 `go vet`** | 开发机是 Windows，`proc_unix.go` 在本地**根本不会被编译**（走的是 `proc_windows.go` 桩）。真实代码路径只在交叉编译时才被检查 —— **不跑这条闸，Linux 侧的编译错误要到 NAS 上才暴露**。 |
 
 ### 决策 0（✅ **已批准**，2026-11）：S2 用「每次 spawn CLI」而不是「常驻 HTTP 服务」
 
@@ -86,11 +87,25 @@ S1 已经在 sidecar 内部解决了，S2 只需在**拉起者**这一侧复制�
 
 | 约束 | 实现要点 | 验证 |
 |---|---|---|
-| **进程组** | `Setpgid` 起；**主程序侧 kill 子进程时用 `syscall.Kill(-pid, SIGKILL)`（不能只 kill 直接子进程** —— `kill -9` 子进程时它内部的 `exit` 钩子不会跑）；再按 `--user-data-dir` 指纹扫 `/proc` 兜底 | `kill -9` 主程序 → 5s 内 `ps -eo comm= \| grep -c chromium` 为 0 |
+| **进程组** | `Setpgid` 起；**主程序侧 kill 子进程时用 `syscall.Kill(-pid, SIGKILL)`（不能只 kill 直接子进程** —— `kill -9` 子进程时它内部的 `exit` 钩子不会跑）；再按 `--user-data-dir` 指纹扫 `/proc` 兜底 | 见下方「进程回收三步验收」 |
+| **⚠️ 「Go 已经死了」这条路径必须单独覆盖** | `defer killGroup` 只覆盖**Go 还活着**的返回路径（成功/报错/ctx 超时/panic）。**Go 被 `SIGKILL` 时 defer 不执行**（SIGKILL 绕过 runtime），此时没有任何 Go 代码能杀 sidecar → 必须在 **sidecar 侧**做父进程看门狗（每秒检查 `ppid`，变成 1 即 `killNow()`） | 见下方三步验收的第 ③ 步 |
 | **探活比端口更狠** | 若走常驻方案才需要；stdio 方案下改为"子进程退出码 + 首行 `start` 是否出现" | 首行不是 `start` → 判 `internal_error` 并 kill |
 | **stderr 接进主程序日志** | `cmd.Stderr = logger`，且**脱敏**（cookie/token 键） | 故意让 sidecar 打 stderr → 主程序日志能看到 |
 
-**验收**：`go build ./... && go test ./internal/...` 绿；手工跑一次任务后无残留进程/临时目录。
+**进程回收三步验收（缺任一步，这条验收“能通过但什么都没证明”）**
+
+| # | 动作 | 断言 |
+|---|---|---|
+| ① | 跑一次**会真的拉起浏览器**的任务，任务进行中 | `ps -eo comm= \| grep -c chromium` **高于基线**（**先证明它起过** —— 否则杀掉一个还没拉起浏览器的 sidecar 也会“回到基线”） |
+| ② | 在浏览器活着时 `kill -9` 主程序 | — |
+| ③ | 5 s 后 | 计数**回到基线**（不是“等于 0”：NAS 上用户自己的 Chrome 平时就在跑，“归 0”是永远不成立的断言） |
+
+> **不要复用 P0 的 `Pdeathsig: syscall.SIGKILL`**，两处会错：
+> ① SIGKILL 打给 node 不会触发它的 `SIGTERM` 处理器 → Chromium 照样留一堆；sidecar 必须收到 **SIGTERM** 才能走 `killNow()`；
+> ② Go 的 `Pdeathsig` 绑的是**创建子进程的那个 OS 线程**，runtime 回收空闲线程时会误发信号 → **正在跑的签到被误杀**（sidecar 单次最长 45 s，误杀等于白丢一次签到）。P0 生命周期短 + 用 SIGKILL 掩盖了这个坑。
+> **能复用的实现，不一定能复用的前提。**
+
+**验收**：`go build ./... && go test ./internal/...` 绿；`GOOS=linux go build ./...` 绿（见 §0 工程闸）；手工跑一次任务后临时目录无残留。
 
 ---
 
@@ -113,9 +128,13 @@ S1 已经在 sidecar 内部解决了，S2 只需在**拉起者**这一侧复制�
 
 **并发闸（决策 0 约束 1）**：`internal/sidecar` 内用 `sem := make(chan struct{}, 2)`；拿不到就**阻塞排队**（带 `ctx` 等待，任务总超时 120 s 自然兜底），**不要 return 拒绝** —— 每个 run 只有 ~2 s，排队比报错体验好。日志里要能看到"排队等待 xx ms"，否则用户会以为卡住。
 
+`sidecar_busy` 因此只在**防御性硬上限**（如积压 > 8）时出现，处置是 **`{Retryable: true}`（重试、不计失败、不推送）** —— 按"会不会自愈"判据：容量类会自愈。**不要按历史上的"容量类不重试"实现**，那条已被 §3.3 的修订否掉。
+
 **不要做**：不动 `internal/browser`；不动 `judgeAll`；不改 `netx`。
 
-**验收**：一条 `transport: sidecar` 的规则能被解析（`go test ./internal/sites` 断言 551 条规则解析数不变、warning 数不变）；`sidecarEnabled=false` 时该步骤报 `failed` + `reason=sidecar_disabled` + `EnvBlocked=true`。
+**验收**：一条 `transport: sidecar` 的规则能被解析（`go test ./internal/sites` 断言 551 条规则解析数不变、warning 数不变）；`sidecarEnabled=false` 时该步骤报 `failed` + `reason=sidecar_disabled` + `EnvBlocked=true`；**`GOOS=linux go build ./...` 通过**（见 §0 工程闸）。
+
+**回退触发条件（写进代码注释，不只是文档）**：`internal/sidecar` 包注释里写明 —— *"当前是 stdio（每次 spawn）；若单日浏览器任务 > 200 次或平均排队 > 60 s，才考虑改常驻 HTTP+SSE（见 `sidecar-plan.md` §2.3）"*。理由：没有量化条件的"要不要改"会变成偏好之争。
 
 ### T04 · 凭据：解密后随请求传（0.5 人日）
 
@@ -142,11 +161,16 @@ S1 已经在 sidecar 内部解决了，S2 只需在**拉起者**这一侧复制�
 - `error` 行 → `sidecarFail(reason, kind, message)`：`reason` 直接落 `RunResult.Reason`；`kind` 落 `Data["kind"]`；
 - **环境类判定**：`sites.EnvBlockedReason` 已含 `browser_home_unwritable`/`playwright_missing`；sidecar 自有 env 码若新增，**必须三处一起**（`EnvBlockedReason` + `reasonPolicies` + `producedReasons`）；
 - **`EnvBlocked` 只给环境类**；`script_invalid` 不带（`s1-cli-contract.md` §4.0）。
+- **资源类 reason 必须原样透传**（`sidecar_busy` / `browser_busy` / `browser_session_lost`）：它们靠 reason 行拿到"重试、不计失败"，**不要把它们改写成 `sidecar_unavailable` 或 `script_step_failed`** —— 那会把"会自愈"错判成"装东西/改脚本才能好"。
+- **`captcha_required` → `model.StatusManual`**（不是 `StatusFailed`）。注意 `isFailure()` **包含 `StatusManual`**，所以"不计失败"必须靠 `reasonPolicies["captcha_required"] = RunPolicy{Notify: true}`（`CountFailure` 去掉）覆盖；**不要**为它改 `isFailure`/`countsAsTaskFailure`。
 
 **验收**：
 - 把 sidecar 返回的 html 改成"已签到"文案 → 任务状态变 `already`（证明判定没被篡权）；
 - 三条失败：白名单拦 → `host_not_allowed`；选择器错 → `script_step_failed/selector_timeout`；sidecar 没起来 → `sidecar_unavailable` + `EnvBlocked=true`；
-- 三条都**不触发三天自动停用**（查 `fail_days=0`、`enabled=true`）。
+- 三条都**不触发三天自动停用**（查 `fail_days=0`、`enabled=true`）；
+- **资源类专项**：人为把并发闸压到 1 并同时起 3 个任务 → 后两个产生 `sidecar_busy` → 断言 **`fail_days` 不增长**、且按策略会重试；
+- **超时的 `kind` 要区分**：整次执行超时（sidecar 未在预算内结束）应报 `kind=unclassified`（或省略），**不要复用 `nav_timeout`** —— 那是"导航超时"的细分，混用会让"按 kind 统计失败原因"把所有整次超时都算到导航上。
+- **captcha 专项**：`last_status=manual`、`fail_days` 不增长、**且进了通知队列**（"这个站要你去点一下"是该叫人的第三类）。
 
 ### T07 · 落库 + 通知（1.0 人日）
 
