@@ -2,97 +2,96 @@ id: qd-ai
 name: 边界AI
 category: tool
 icon: community
-summary: 每日任务
+summary: 每日签到（活动当前已结束，需人工确认）
 description: |
-  任务地址：https://ai1foo.com/api/v1/user/login
-  作用：调用该站点自己的任务接口完成每日任务。
+  站点：边界AI（ai1foo.com / api.ai1foo.com）。2026-12-01 用真实登录态实测重写，
+  本规则只做一步只读状态检查，不发起任何签到动作。
+
+  为什么 manual、为什么不 POST signin/do：
+  签到动作接口 POST https://api.ai1foo.com/api/v2/user/signin/do
+  实测恒返回 {"code":400,"msg":"活动已结束"}。这句话是服务端返回的 msg，
+  不是前端写死：签到页组件 index-CemJ-6N6.js 在失败分支直接
+  alert(`签到失败: ${t.msg||"未知错误"}`)，对「活动已结束」没有专门分支；
+  全站 245 个懒加载 chunk 里「活动已结束」只出现在两个倒计时组件
+  （VIP 活动到期文案），与签到无关。每天调一次只会稳定报 400 失败，
+  所以本规则不写这个动作。
+
+  但「活动已结束」不是全局结论，故保留状态检查、不删除本站点：
+  1) GET /api/v2/user/signin/info 仍返回 HTTP 200，data 里
+     today_signed:false、cont_day:0、total_day:0、total_award:0、
+     calendar（当月 31 天逐日 day_start/day_end/is_signed/award）、
+     signed_reward:{"3":5,"7":10,"15":15,"20":20,"25":25,"month_end":30}。
+     顶层没有任何活动周期字段（无 start / end / status / enable）。
+  2) v1 旧状态接口仍活：GET /api/v1/user/check.signin 返回
+     {"code":200,"msg":"success","data":{"today":"2026-12-01","signin":false}}；
+     /api/v1/user/signin.info 返回 7 天 gift 列表；
+     /api/v2/user/signin/ranking 里有用户 cont_day:52 / total_day:299。
+  3) 站点没有其它可自动化的每日任务：/api/v1/task/list、
+     /api/v2/user/task/list、/api/v1/lottery/info、/api/v1/activity/list
+     实测全部 {"code":400,"msg":"接口不存在或未部署。"}。
+
+  本规则唯一的步骤：
+    GET https://api.ai1foo.com/api/v1/user/check.signin
+      signin:true  → 今日已签（判 already）
+      signin:false → 判 manual（签到活动当前返回「活动已结束」，
+                      请到 https://ai1foo.com/signIn 人工确认是否已恢复）
+      仅 Cookie、不带 JWT 头 →
+      {"code":4005,"msg":"登录信息已过期，请重新登录 [x03]"} → notLogin
+
+  鉴权（2026-12-01 逐一实测，v1 比 v2 宽松，不要按 v2 的四头照抄）：
+    只带整串 Cookie                     → 4005
+    Cookie + app-name: bianjie          → 4005
+    只带 app-name                       → 4005
+    只带 uid + token                    → 4005
+    只带 access-token: <JWT>            → 200 ✅
+    只带 Authorization: Bearer <JWT>    → 200 ✅
+    app-name + access-token + uid + token（v2 那套四头）→ 200
+  即 v1 check.signin 只需要一个 JWT 头，实测不需要 uid，
+  所以本规则只要求填写 authorization 一个额外字段，不设 uid 字段。
+  Cookie 里的 app_user_storage 是 URL 编码的 JSON，解码后
+  state.authorization 就是 JWT、state.userInfo.uid 是用户号；
+  取值：F12 → Application → Cookies → 复制 app_user_storage 的值，
+  URL 解码后取 state.authorization（形如 eyJ0eXAiOiJKV1Qi...）。
+  整串 Cookie 仍保留用于维持站点会话。
+
+  奖励：info 里的 award.points:5、signed_reward 是日历/连签**配置值**，
+  前端「签到成功！」弹窗也是用 o.calendar.find(e=>e.is_today).award.points
+  拼出来的，不是接口返回的本次获得；本规则不执行签到，do 接口只有
+  「活动已结束」，拿不到「本次获得 X」原文。按全站审计
+  「网站显示什么就显示什么、不猜数值」原则，显式 reward: [] 禁止抽取，
+  避免引擎兜底把配置值或累计天数当本日收益显示成「+N 积分」。
+  带冒号的 JSON 字面量一律加 contains: 前缀。
 risk: none
-version: 1.0.0
-updatedAt: 2026-11-20
-allowedHosts: [ai1foo.com]
+version: 1.1.0
+updatedAt: '2026-12-01'
+allowedHosts:
+- api.ai1foo.com
 fields:
-  - key: access_token
-    label: access_token
-    type: text
-    required: false
-  - key: id
-    label: id
-    type: text
-    required: false
-  - key: password
-    label: password
-    type: password
-    required: false
-  - key: token
-    label: token
-    type: text
-    required: false
-  - key: username
-    label: username
-    type: text
-    required: false
-  - key: cookie
-    label: Cookie
-    type: password
-    required: true
+- key: cookie
+  label: Cookie
+  type: password
+  required: true
+  help: 浏览器登录 ai1foo.com 后复制整串 Cookie（含 app_user_storage）
+- key: authorization
+  label: authorization（JWT）
+  type: password
+  required: true
+  help: app_user_storage 是 URL 编码 JSON，解码后取 state.authorization
 steps:
-  - name: 任务
-    method: POST
-    url: "https://ai1foo.com/api/v1/user/login"
-    headers:
-      sec-ch-ua: "\"Chromium\";v=\"122\", \"Not(A:Brand\";v=\"24\", \"Google Chrome\";v=\"122\""
-      Content-Type: "application/json"
-      sec-ch-ua-mobile: "?0"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.95 Safari/537.36"
-      app-name: "bianjie"
-      sec-ch-ua-platform: "\"Windows\""
-      Accept: "*/*"
-      Origin: "https://ai1foo.com"
-      Sec-Fetch-Site: "same-origin"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Dest: "empty"
-      Referer: "https://ai1foo.com/login"
-      Accept-Language: "zh-CN,zh;q=0.9"
-  - name: 任务
-    method: POST
-    url: "https://api.ai1foo.com/api/v2/user/signin/do"
-    headers:
-      sec-ch-ua: "\"Chromium\";v=\"122\", \"Not(A:Brand\";v=\"24\", \"Google Chrome\";v=\"122\""
-      sec-ch-ua-mobile: "?0"
-      access-token: "{{access_token}}"
-      app-name: "bianjie"
-      Content-Type: "application/json"
-      Accept: "application/json, text/plain, */*"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.95 Safari/537.36"
-      uid: "{{id}}"
-      token: "{{token}}"
-      sec-ch-ua-platform: "\"Windows\""
-      Origin: "https://ai1foo.com"
-      Sec-Fetch-Site: "same-site"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Dest: "empty"
-      Referer: "https://ai1foo.com/signIn"
-      Accept-Language: "zh-CN,zh;q=0.9"
-  - name: 任务
-    method: POST
-    url: "https://api.ai1foo.com/api/v1/user/points"
-    headers:
-      sec-ch-ua: "\"Chromium\";v=\"122\", \"Not(A:Brand\";v=\"24\", \"Google Chrome\";v=\"122\""
-      sec-ch-ua-mobile: "?0"
-      access-token: "{{access_token}}"
-      app-name: "bianjie"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.6261.95 Safari/537.36"
-      Accept: "application/json, text/plain, */*"
-      uid: "{{id}}"
-      token: "{{token}}"
-      sec-ch-ua-platform: "\"Windows\""
-      Origin: "https://ai1foo.com"
-      Sec-Fetch-Site: "same-site"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Dest: "empty"
-      Referer: "https://ai1foo.com/console/pointslog"
-      Accept-Language: "zh-CN,zh;q=0.9"
+- name: 查询签到状态（v1 只读接口）
+  method: GET
+  url: https://api.ai1foo.com/api/v1/user/check.signin
+  headers:
+    accept: application/json, text/plain, */*
+    access-token: '{{authorization}}'
+    cookie: '{{cookie}}'
+    referer: https://ai1foo.com/signIn
 check:
-  notLogin: [请登录, 登录后方可]
-  already: [已签到, 已经签到, 今日已签到]
-  success: ["regex:ok"]
+  notLogin:
+  - 'contains:"code":4005'
+  manual:
+  - 'contains:"signin":false'
+  already:
+  - 'contains:"signin":true'
+  success: []
+  reward: []

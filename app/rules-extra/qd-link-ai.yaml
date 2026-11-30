@@ -2,57 +2,97 @@ id: qd-link-ai
 name: Link.AI_智能对话
 category: ai
 icon: community
-summary: 每日任务
+summary: 每日签到（需人工完成滑块验证）
 description: |
-  任务地址：https://link-ai.tech/api/login
-  作用：调用该站点自己的任务接口完成每日任务。
+  站点：Link.AI（link-ai.tech）。2026-12-01 用真实登录态实测重写，
+  本规则只查签到任务状态，不发起任何签到动作。
+
+  为什么 manual：
+  签到接口 GET /api/chat/web/app/user/sign/in 必须带 captchaVerification，
+  该值由站点 AJ-Captcha 滑块（前端 /js/877.b081d218.js 中
+  POST /api/captcha/get + /api/captcha/check）二次校验后生成，纯 HTTP 请求
+  生成不了。实测四种参数（无参、空 captchaVerification、无效 token、带 t=1）
+  一律返回
+    {"success":false,"code":870,"message":"签到失败","data":null}
+  870 不是「今日已签」也不是「活动未开放」：同一时刻
+  GET /api/chat/web/app/user/growth/task/list 的日常任务里
+    {"code":"SIGN","title":"每日签到","desc":"每天签到领取随机积分",
+     "rewardScore":0,"done":false,"repeatable":true}
+  —— 今日未签、任务存在且可重复。前端把任何 !success 兜底弹
+  「今日已签到，请明日再来！」，那只是 UI 文案，不能当判据；
+  app.js 里 b=[701,870,440] 是「不弹全局错误」白名单，登录组件里也有
+  870===e.code 触发 blockPuzzle 滑块，说明 870 属通用人机验证类错误码。
+  旧的 POST /api/login（无 body、Authorization: "Bearer" 裸值）已删除。
+
+  接口（2026-12-01 实测）：
+  1) GET /api/chat/web/app/user/growth/task/list
+     带 Authorization: Bearer <JWT> → HTTP 200，data.categories[].tasks[]
+     中 code=SIGN 那条的 done 就是今日签到状态：
+       done:true  → 今日已签（判 already）
+       done:false → 未完成（判 manual），请到
+       https://link-ai.tech/console/account 手工完成滑块并签到。
+     不带 Authorization → HTTP 401
+       {"code":401,"message":"Missing authorization header","success":false}
+     据此判「凭据已失效」。
+  2) 其余只读接口（供核对，本规则不调用）：
+     /api/chat/web/benefits/list 积分流水、
+     /api/chat/web/app/user/get/balance → {"score":1192,...}（累计积分）。
+     sign/in/info、sign/in/record、sign/status、sign/list 实测全部 404，
+     所以签到状态只能用 growth/task/list 的 SIGN.done。
+
+  鉴权（实测）：整串 Cookie 单独带上仍返回 401，必须额外带
+  Authorization: Bearer <JWT>；只带 Bearer 不带 Cookie 也能 200。
+  引擎不能从整串 Cookie 里抽字段，所以 token 字段要单独贴 JWT：
+  浏览器 F12 → Application → Cookies → 复制 TOKEN_KEY 的值
+  （形如 eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOi...），
+  或把整串 Cookie 里 TOKEN_KEY= 后面到分号的那一段单独复制。
+
+  ⚠ 判据为什么用 regex：这个接口返回 9 个任务、每个都有 done，
+  其中 SA_CREATE / SA_CHAT / BIND_PHONE / API_CALL 本来就是 done:true。
+  宽泛的 contains:"done":true 在今日**未签**的响应里实测也会命中，
+  会把没签的日子误报成已签。因此 already / manual 都限定在
+  "code":"SIGN" 那条记录内，用正则匹配到该记录自己的 done。
+  正则已用真实响应验证：done:false 响应只命中 done:false 正则，
+  done:true 变体只命中 done:true 正则。
+
+  奖励：只有签到成功时前端模板才是
+  「签到成功，恭喜你获得 ${data.score} 积分！」（随机积分）；本规则
+  不执行签到、接口恒返回 data:null，拿不到「本次获得」数值；
+  get/balance 的 score 是累计积分，不是本日收益。按全站审计
+  「网站显示什么就显示什么、不猜数值」原则，显式 reward: [] 禁止抽取。
+  带冒号的 JSON 字面量一律加 contains: / regex: 前缀
+  （引擎 matchAny 按第一个冒号切 kind:val，裸写会被静默丢弃）。
 risk: none
-version: 1.0.0
-updatedAt: 2026-11-20
-allowedHosts: [link-ai.tech]
+version: 1.1.0
+updatedAt: '2026-12-01'
+allowedHosts:
+- link-ai.tech
 fields:
-  - key: token
-    label: token
-    type: text
-    required: false
-  - key: cookie
-    label: Cookie
-    type: password
-    required: true
+- key: cookie
+  label: Cookie
+  type: password
+  required: true
+  help: 浏览器登录 link-ai.tech 后复制整串 Cookie（含 TOKEN_KEY）
+- key: token
+  label: TOKEN_KEY（JWT）
+  type: password
+  required: true
+  help: "单独复制 Cookie 里 TOKEN_KEY= 后面到分号的部分，用于 Authorization: Bearer 头"
 steps:
-  - name: 任务
-    method: POST
-    url: "https://link-ai.tech/api/login"
-    headers:
-      sec-ch-ua: "\"Chromium\";v=\"119\", \"Not?A_Brand\";v=\"24\""
-      Accept: "application/json, text/plain, */*"
-      Content-Type: "application/x-www-form-urlencoded;charset=UTF-8"
-      sec-ch-ua-mobile: "?0"
-      Authorization: "Bearer"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.6045.9 Safari/537.36"
-      sec-ch-ua-platform: "\"Windows\""
-      Origin: "https://link-ai.tech"
-      Sec-Fetch-Site: "same-origin"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Dest: "empty"
-      Referer: "https://link-ai.tech/home"
-      Accept-Language: "zh-CN,zh;q=0.9"
-  - name: 任务
-    method: GET
-    url: "https://link-ai.tech/api/chat/web/app/user/sign/in"
-    headers:
-      sec-ch-ua: "\"Chromium\";v=\"119\", \"Not?A_Brand\";v=\"24\""
-      Accept: "application/json, text/plain, */*"
-      sec-ch-ua-mobile: "?0"
-      Authorization: "Bearer {{token}}"
-      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.6045.9 Safari/537.36"
-      sec-ch-ua-platform: "\"Windows\""
-      Sec-Fetch-Site: "same-origin"
-      Sec-Fetch-Mode: "cors"
-      Sec-Fetch-Dest: "empty"
-      Referer: "https://link-ai.tech/home"
-      Accept-Language: "zh-CN,zh;q=0.9"
+- name: 查询每日签到任务状态
+  method: GET
+  url: https://link-ai.tech/api/chat/web/app/user/growth/task/list
+  headers:
+    accept: application/json, text/plain, */*
+    authorization: 'Bearer {{token}}'
+    cookie: '{{cookie}}'
+    referer: https://link-ai.tech/home
 check:
-  notLogin: [请登录, 登录后方可]
-  already: [已签到, 已经签到, 今日已签到]
-  success: [签到成功, 签到获得, 获得魔力, 获得积分]
+  notLogin:
+  - 'contains:"code":401'
+  manual:
+  - 'regex:"code":"SIGN"[^}]*"done":false'
+  already:
+  - 'regex:"code":"SIGN"[^}]*"done":true'
+  success: []
+  reward: []

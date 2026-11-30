@@ -23,6 +23,8 @@ var rewardMagicNames = map[string]string{
 	"springsunday": "茉莉",
 	"qd-tpl-51066": "金币", // 不移之火：奖励规则页原文「基础奖励: 1~2 枚金币」
 	"qd-invites-fun": "药丸", // invites.fun：money_name = "[money] 药丸"
+	"qd-33iq":      "学识",     // 33IQ：签到文案「获得 +N 学识奖励」，规则 reward 抠 score
+	"qd-mc":        "知识碎片", // MC百科：语言包「获得知识碎片 %s 个！」，规则 reward 抠 amount
 }
 
 // 文案末尾的数字（允许千分位和小数）："九零币 21" / "魔力值 1,090,966.2" / "70"
@@ -35,6 +37,7 @@ var knownRewardUnits = map[string]bool{
 	"魔力": true, "憨豆": true, "积分": true, "爆米花": true,
 	"金币": true, "论坛币": true, "九零币": true, "鸿鹄币": true, "经验": true,
 	"冰晶": true, "工分": true, "茉莉": true, "药丸": true,
+	"学识": true, "知识碎片": true,
 }
 
 var rewardAmountRe = regexp.MustCompile(`([0-9][0-9,]*(?:\.[0-9]+)?)\s*$`)
