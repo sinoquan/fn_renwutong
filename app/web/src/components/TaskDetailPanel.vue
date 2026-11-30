@@ -274,7 +274,7 @@ const latestIsOk = computed(() => {
 // 纯数字的在这里补上该站点的叫法，避免列表里全是没头没尾的数字。
 // 2026-11-30 全量审计过每个站点的页面原文：agsvpt 叫冰晶、ptlgs 叫工分、
 // springsunday 叫茉莉；其余裸数字站点的页面都是「魔力值」——默认魔力是对的。
-const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币', hhanclub: '憨豆', agsvpt: '冰晶', ptlgs: '工分', springsunday: '茉莉', 'qd-tpl-51066': '金币' }
+const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币', hhanclub: '憨豆', agsvpt: '冰晶', ptlgs: '工分', springsunday: '茉莉', 'qd-tpl-51066': '金币', 'qd-invites-fun': '药丸' }
 function rewardText(t) {
   const raw = String((t && t.lastReward) || '').trim()
   if (!raw) return ''

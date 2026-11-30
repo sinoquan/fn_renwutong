@@ -1,68 +1,76 @@
 id: qd-invites-fun
-name: invites.fun_每日任务
+name: invites.fun
 category: other
 icon: community
-summary: 每日任务
+summary: 每日签到
 description: |
-  任务地址：https://invites.fun/
-  作用：调用该站点自己的任务接口完成每日任务。
+  站点：Flarum 论坛 + primexcalibur-checkin-with-history 签到扩展。
+  接口（逆向 /assets/forum.js + 2026-12-01 逐一实测）：
+  1) GET /  取首页 boot JSON 里的 session.csrfToken
+  2) POST /api/checkin  无业务参数（body 空 JSON），带 X-CSRF-Token
+  3) GET /  复核（签到成功后 canCheckin 从 true 翻转为 false）
+  返回三态：
+  成功   200 JSON:API 用户对象
+  已签   422 validation_error「签到失败，日期 已有签到记录」
+         （detail 是 unicode 转义，中文词匹配不上，按 "status":"422" 判）
+  失效   400 csrf_token_mismatch（Cookie 过期/无效）
+  另：补签是 POST /api/supplement/checkin，历史是 GET /api/checkin/history。
+
+  奖励：论坛配置 forumCheckinRewardMoney=10，货币名来自
+  huoxin-money-with-history.money_name = "[money] 药丸" → 单位「药丸」。
+  但签到 API 不返回「本次获得」文案，配置值也可能与实际（连续签到加成）
+  不符；且引擎在「已签」状态同样会提取 reward，会误显示「获得 10」。
+  按全站审计「网站显示什么就显示什么、不猜数值」原则，显式 reward: []。
+
+  Cookie：整串 flarum_remember + flarum_session（浏览器复制），
+  csrf / uid 全部由规则自动取，无需手填。判据里含冒号的字面量必须加
+  contains: 前缀（引擎 matchAny 按第一个冒号切 kind:val）。
 risk: none
-version: 1.0.0
-updatedAt: 2026-11-20
-allowedHosts: [invites.fun]
+version: 1.1.0
+updatedAt: '2026-12-01'
+allowedHosts:
+- invites.fun
 fields:
-  - key: csrf
-    label: csrf
-    type: text
-    required: false
-  - key: remember
-    label: remember
-    type: text
-    required: false
-  - key: session
-    label: session
-    type: text
-    required: false
-  - key: uid
-    label: uid
-    type: text
-    required: false
-  - key: cookie
-    label: Cookie
-    type: password
-    required: true
-steps:
-  - name: 任务
+- key: cookie
+  label: Cookie
+  type: password
+  required: true
+defaultTask: checkin
+tasks:
+- key: checkin
+  name: 每日签到
+  type: checkin
+  description: 取 CSRF 后调用 Flarum 签到接口，再复核签到状态
+  steps:
+  - name: 签到页
     method: GET
-    url: "https://invites.fun/"
+    url: https://invites.fun/
     headers:
-      Cookie: "flarum_remember={{remember}}"
-      User-Agent: "{{ua|default('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36')}}"
-      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"
-      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
-  - name: 任务
+      cookie: '{{cookie}}'
+    capture:
+      csrf: '"csrfToken"\s*:\s*"([^"]+)"'
+  - name: 执行签到
     method: POST
-    url: "https://invites.fun/api/checkin"
+    url: https://invites.fun/api/checkin
+    body: '{}'
     headers:
-      Accept: "application/json, text/javascript, */*; q=0.01"
-      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
-      Cookie: "flarum_remember={{remember}}{% if session %}; flarum_session={{session}}{% endif %}"
-      Origin: "https://invites.fun"
-      Referer: "https://invites.fun/"
-      User-Agent: "{{ua|default('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36')}}"
-      X-CSRF-Token: "{{csrf}}"
-      X-Requested-With: "XMLHttpRequest"
-  - name: 任务
+      accept: application/json, text/plain, */*
+      content-type: application/json
+      cookie: '{{cookie}}'
+      origin: https://invites.fun
+      referer: https://invites.fun/
+      x-csrf-token: '{{csrf}}'
+      x-requested-with: XMLHttpRequest
+  - name: 复核状态
     method: GET
-    url: "https://invites.fun/api/users/{{uid}}"
+    url: https://invites.fun/
     headers:
-      Accept: "application/json, text/javascript, */*; q=0.01"
-      Accept-Language: "zh-CN,zh;q=0.9,en;q=0.8"
-      Cookie: "flarum_remember={{remember}}{% if session %}; flarum_session={{session}}{% endif %}"
-      Referer: "https://invites.fun/"
-      User-Agent: "{{ua|default('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36')}}"
-      X-Requested-With: "XMLHttpRequest"
-check:
-  notLogin: [请登录, 登录后方可]
-  already: [已签到, 已经签到, 今日已签到]
-  success: ["regex:\"userId\":[0-9]+"]
+      cookie: '{{cookie}}'
+  check:
+    notLogin:
+    - csrf_token_mismatch
+    already:
+    - contains:"status":"422"
+    success:
+    - contains:"canCheckin":false
+    reward: []

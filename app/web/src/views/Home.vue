@@ -187,7 +187,7 @@ const catRows = computed(() => {
 // 各站对"魔力"的叫法不同；后端有的返回带单位（"九零币 21"）、有的只返回裸数字（"70"）
 // 2026-11-30 全量审计：agsvpt=冰晶、ptlgs=工分、springsunday=茉莉（核对过页面原文），
 // 与后端 rewards.go 的 rewardMagicNames 保持一致。
-const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', hhanclub: '憨豆', 'qd-90wd': '九零币', agsvpt: '冰晶', ptlgs: '工分', springsunday: '茉莉', 'qd-tpl-51066': '金币' }
+const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', hhanclub: '憨豆', 'qd-90wd': '九零币', agsvpt: '冰晶', ptlgs: '工分', springsunday: '茉莉', 'qd-tpl-51066': '金币', 'qd-invites-fun': '药丸' }
 function parseReward(s, siteId) {
   const m = String(s || '').match(/^(.*?)\s*([\d,]+(?:\.\d+)?)\s*$/)
   if (!m) return null
