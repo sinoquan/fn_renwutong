@@ -2,86 +2,91 @@ id: qd-tpl-89910
 name: 冲上云霄
 category: airport
 icon: community
-summary: 每日签到（需人工输入图形验证码）
+summary: 每日签到（自动识别图形验证码）
 description: |
-  站点：冲上云霄（999865.xyz，GOBX 面板）。2026-12-01 实测重写。
-  本规则是「只读登录态检查 + manual 提醒」，不发起任何签到动作。
+  ⚠ 本规则需要应用 2.0.184 及以上（用到了规则步骤的 captureHeaders 能力：
+  从响应头取变量）。低于该版本时 captcha 取不到，签到会带空验证码而失败，
+  请先在应用中心升级。
 
-  为什么 manual、纯 HTTP 规则不可行：
-  前端 /assets/index-D1Bas8Zn.js 的签到调用链是
-    mv=async()=>$t("GET","/captcha",{auth:!1,query:{_:Date.now()}})
-       → 返回 {"img":"data:image/png;base64,..."}
-    j5=e=>re("GET","/api/user/sign",{query:{v:e}})
-  弹窗文案「输入图形验证码即可签到领取流量，每日 8 点重置。」，
-  输入框为空时直接提示「请输入验证码」，提交时把用户输入作为 v 参数，
-  失败（非「已签到」）会清空输入并重新拉验证码。
-  也就是说图形验证码每次必填，且站点 33 个 /api 路径里只有
-  /api/user/sign 一个签到路径；/api/user/checkin、/api/user/sign/info、
-  /api/user/sign/status、/api/user/signRecord 实测全部 404（返回面板首页 HTML），
-  没有服务端免验证码的旧接口，也没有服务端「已签」状态接口 ——
-  今日是否已签完全由前端 localStorage 的 sign 键判定：
-    function W4(){const e=localStorage.getItem("sign");...n.setHours(8,0,0,0);
-                  new Date<n&&n.setDate(n.getDate()-1);return t>=n}
-  因此旧规则里用户填不了的 yzm 占位符、random(0,1,16) 三参写法
-  （引擎只取前两参，恒为 0）、无 body 的 POST /api/user/login、以及
-  错配的 success 判据「regex:登录成功」全部删除；也不再请求
-  /captcha（它不是成功响应）。
+  站点：冲上云霄（999865.xyz，GOBX 面板）。2026-12-01 实测。
+  签到需要 2 位图形验证码，但**验证码明文就在 Set-Cookie 里**，不需要 OCR：
 
-  本规则唯一的步骤：
-    GET https://999865.xyz/api/user/stat —— 只用来区分两种情况：
-      {"message":"401","data":null,"status":0} → notLogin（Cookie / token 已失效，
-        请重新登录站点后更新凭据；2026-12-01 实测 Cookie 里的 JWT
-        payload={"uid":263555,"exp":1796066087} 已于 2026-11-30 19:14 UTC 过期，
-        cookie-only / Bearer / 不带凭据三种方式全部返回这个 401）
-      正常登录态 → 判 manual，请到 https://999865.xyz/dashboard
-        打开「每日签到」弹窗，看着图形验证码手工输入完成签到。
-  面板 JS 里 /api/user/stat 的返回值被读取 online_devices / device_limit /
-  credit 字段，故用 `"data":{` 与 online_devices 作为「有正常数据」的判据；
-  站点不提供服务端已签状态，所以 already 留空，不假报「今日已签」。
+  1) GET /captcha?_=<毫秒时间戳>
+     响应体只有 {"img":"data:image/png;base64,..."}（一张图片），
+     同时下发 Set-Cookie: vpnpn888=<V>。V 是 base64url，结构为
+       <时间戳>|<base64url gob>|<二进制签名>
+     把整个 V 做 base64url 解码，按 | 切段、跳过第 1 段（时间戳），
+     其余能解开的段各自 base64url 解码后拼接成 gob 字节，
+     **末尾 2 个字节就是验证码明文**（小写字母/数字；图片上可能显示成大写，
+     以 cookie 里的为准）。本规则用 captureHeaders 从 Set-Cookie 抠出这 2 个字符
+     写入 {{captcha}}，下一步直接用它签到，全程不需要 OCR。
+     query 里带 _=<ms> 是为了避免 CDN/网关缓存复用到过期的验证码会话。
 
-  鉴权：面板 $t() 从 localStorage 取 token 并加 Authorization: Bearer，
-  credentials: same-origin。引擎不能从整串 Cookie 里抽字段，所以除 Cookie 外
-  还要单独填 token（Cookie 里 token= 后面到分号的 JWT）。
+  2) GET /api/user/sign?v=<验证码>
+     需带 Cookie 与 Authorization: Bearer <token>。
+     三态原文（带冒号的 JSON 字面量一律用 contains: 前缀，
+     引擎 matchAny 按第一个冒号切 kind:val）：
+       成功   {"message":"签到成功","data":67108864,"status":1}
+              data 是本次获得的**流量字节数**（67108864 = 64 MiB）。
+       已签   {"message":"今日已签到，每日八点重置","data":null,"status":0}
+       未登录 {"message":"401","data":null,"status":0}
+              未登录也是 HTTP 200，401 在正文里，所以 notLogin 用正文判据。
+     判据刻意都用文案而不是 "status":0：已签和未登录的 status 都是 0，
+     只看 status 会把「未登录」误判成「已签」。already 用 contains:已签
+     （不带引号 —— 正文是「今日已签到」，里面没有独立的 "已签"），
+     notLogin 用 "message":"401"、success 用「签到成功」，三者互不重叠。
 
-  奖励文案：签到成功时前端提示原文是
-    `签到成功，获得 ${ti(Number(h)||0)} 流量`
-  其中 h 是 /api/user/sign 成功响应的 data（流量字节数），
-  ti() 把它格式化成 x.xx GB / x.x MB / x.x KB / x B，
-  单位词是「流量」。但本规则因为必须过图形验证码而不执行签到，
-  拿不到这个数值；按全站审计「网站显示什么就显示什么、不猜数值」原则，
-  显式 reward: [] 禁止抽取，绝不猜流量数值。
-  带冒号的 JSON 字面量一律加 contains: 前缀。
+  ⚠ 字段只填一个 **token**（JWT），不要把浏览器里整串 Cookie 粘进来：
+  - 面板从 localStorage 取 token 并加 Authorization: Bearer，
+    本规则另用 `Cookie: token=<JWT>` 作为会话凭据；
+  - 第一步 /captcha 下发的 vpnpn888 由引擎的 cookie jar 自动保存，
+    第二步请求时由 jar 自动补上，实际发出的是 `token=<JWT>; vpnpn888=<新值>`；
+  - 如果你把整串 Cookie（通常带着登录时的**旧 vpnpn888**）粘进来，
+    旧值会和新值同时出现，服务端取到旧值 → 验证码永远错误。
+    所以本规则刻意只留 token 一个字段；
+  - token 是 Cookie 里 token= 后面到分号的那段（一串 JWT，以 eyJ 开头）。
+
+  奖励：success 的 data 是本次获得的流量字节数。规则用 '"data":([0-9]+)'
+  抽出原始字节数，应用会把 qd-tpl-89910 的奖励按 1024 进制转成人类可读单位
+  （64 MB / 1.2 GB 等）显示，不与魔力/积分等其它币种加总。
+
+  本规则的 captureHeaders 只对 http 步骤生效（浏览器/sidecar 步骤拿不到响应头），
+  所以两步都必须是纯 http 步骤，不要改成浏览器/sidecar。
 risk: none
-version: 1.1.0
+version: 1.2.0
 updatedAt: '2026-12-01'
 allowedHosts:
 - 999865.xyz
 fields:
-- key: cookie
-  label: Cookie
-  type: password
-  required: true
-  help: 浏览器登录 999865.xyz 后复制整串 Cookie（含 token 与 vpnpn888）
 - key: token
-  label: token（JWT）
+  label: Token（JWT）
   type: password
   required: true
-  help: "单独复制 Cookie 里 token= 后面到分号的部分，用于 Authorization: Bearer 头"
+  help: "只填 Cookie 里 token= 后面到分号的那段（JWT，eyJ 开头）。不要把整串 Cookie 粘进来——里面的旧 vpnpn888 会覆盖引擎自动取到的新值，导致验证码永远错误。"
 steps:
-- name: 检查登录态
+- name: 取验证码会话
   method: GET
-  url: https://999865.xyz/api/user/stat
+  url: https://999865.xyz/captcha?_={{timestamp('ms')}}
   headers:
-    accept: application/json, text/plain, */*
-    authorization: 'Bearer {{token}}'
-    cookie: '{{cookie}}'
-    referer: https://999865.xyz/dashboard
+    Cookie: 'token={{token}}'
+  captureHeaders:
+    captcha:
+      cookie: vpnpn888
+      decode: base64url
+      split: '|'
+      regex: '([A-Za-z0-9]{2})$'
+- name: 签到
+  method: GET
+  url: https://999865.xyz/api/user/sign?v={{captcha}}
+  headers:
+    Cookie: 'token={{token}}'
+    Authorization: 'Bearer {{token}}'
 check:
   notLogin:
   - 'contains:"message":"401"'
-  manual:
-  - 'contains:"data":{'
-  - 'contains:"online_devices"'
-  already: []
-  success: []
-  reward: []
+  already:
+  - 'contains:已签'
+  success:
+  - 'contains:"签到成功"'
+  reward:
+  - '"data":([0-9]+)'

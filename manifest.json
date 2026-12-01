@@ -1,6 +1,6 @@
 {
  "version": "2026-12-01",
- "updatedAt": "2026-11-30T20:10:17Z",
+ "updatedAt": "2026-12-01T07:24:32Z",
  "rules": [
   {
    "id": "0dayfiles",
@@ -3015,9 +3015,9 @@
   {
    "id": "qd-tpl-89910",
    "name": "冲上云霄",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "file": "rules/qd-tpl-89910.yaml",
-   "sha256": "a649878ec0b811023a43c7e601e6eb16398cd3d89eebfcc9383cc96b5c504128"
+   "sha256": "c5c80de0eaff1d457a295f18f1d1a985b09f702eff9cfc700603adaaf21b9bfb"
   },
   {
    "id": "qd-tpl-90149",
