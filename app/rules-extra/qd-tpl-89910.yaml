@@ -83,7 +83,7 @@ check:
   notLogin:
   - 'contains:"message":"401"'
   already:
-  - 'contains:"已签"'
+  - 'contains:已签'
   success:
   - 'contains:"签到成功"'
   reward:
