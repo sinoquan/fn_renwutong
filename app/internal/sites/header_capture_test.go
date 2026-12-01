@@ -16,8 +16,8 @@ import (
 //	base64url 整值 → "<ts>|<b64>|<b64>|" → 跳过第 1 段（时间戳）
 //	→ 其余段 base64url 解码并拼接 → gob 字节，**末尾 2 字节 = 验证码明文**
 //
-// 6 行全部是真实站点下发的 Set-Cookie 值（不含任何账号凭据 token/JWT）：
-//   - real_3y：团队 2026-12-01 实测样本（图片上显示的字符，团队已核对为 3y）；
+// 10 行全部是真实站点下发的 Set-Cookie 值（不含任何账号凭据 token/JWT）：
+//   - real_3y/9n/x9/cp/a4：团队 2026-12-01 实测样本（图片字符已核对）；
 //   - real_ng/m7/cg/t5/n2：2026-12-01 从 GET https://999865.xyz/captcha?_=<ms>
 //     实时抓取的 5 条真实响应（该接口不登录也会下发 vpnpn888；取验证码不是签到，
 //     不消耗签到次数）。want 是按实测结构解出的末尾 2 字节。
@@ -28,6 +28,10 @@ func TestApplyHeaderCapture_Vpnpn888(t *testing.T) {
 		want string
 	}{
 		{"real_3y", "MTc5NjEwNzMyMXxEWDhFQVFMX2dBQUJFQUVRQUFBal80QUFBUVp6ZEhKcGJtY01DUUFIWTJGd2RHTm9ZUVp6ZEhKcGJtY01CQUFDTTNrPXygbjPhrcsLXsTGkEGz2urs3QrdprE5Rv9zvSt0YhWrug==", "3y"},
+		{"real_9n", "MTc5NjEwNzMyMXxEWDhFQVFMX2dBQUJFQUVRQUFBal80QUFBUVp6ZEhKcGJtY01DUUFIWTJGd2RHTm9ZUVp6ZEhKcGJtY01CQUFDT1c0PXwoIpCwalGYNAX7sN2YSAKxBZo1C0K7KqrREJSFmF26gQ==", "9n"},
+		{"real_x9", "MTc5NjEwNzMyMnxEWDhFQVFMX2dBQUJFQUVRQUFBal80QUFBUVp6ZEhKcGJtY01DUUFIWTJGd2RHTm9ZUVp6ZEhKcGJtY01CQUFDZURrPXy8i04-ZZh1gwWlefwI0kcxwK_A9QDyUjO3asxFfUQY3w==", "x9"},
+		{"real_cp", "MTc5NjEwNzMyM3xEWDhFQVFMX2dBQUJFQUVRQUFBal80QUFBUVp6ZEhKcGJtY01DUUFIWTJGd2RHTm9ZUVp6ZEhKcGJtY01CQUFDWTNBPXyhi2wciLqCMXL-aTU5PnRSeZAOG1Quzj0nfyk8NaNC5A==", "cp"},
+		{"real_a4", "MTc5NjEwNzMyM3xEWDhFQVFMX2dBQUJFQUVRQUFBal80QUFBUVp6ZEhKcGJtY01DUUFIWTJGd2RHTm9ZUVp6ZEhKcGJtY01CQUFDWVRRPXwGZNM8iSQLkAxfl6SxyVaG3daT3Wf094ImIx0OI4kXLA==", "a4"},
 		{"real_ng", "MTc5NjEwODEwNHxEWDhFQVFMX2dBQUJFQUVRQUFBal80QUFBUVp6ZEhKcGJtY01DUUFIWTJGd2RHTm9ZUVp6ZEhKcGJtY01CQUFDYm1jPXwYIhpwLtSYwtAzvRJ5fulUNhlQMGLiLqE2DTAcHDPFBA==", "ng"},
 		{"real_m7", "MTc5NjEwODEwNnxEWDhFQVFMX2dBQUJFQUVRQUFBal80QUFBUVp6ZEhKcGJtY01DUUFIWTJGd2RHTm9ZUVp6ZEhKcGJtY01CQUFDYlRjPXymIDPUtgzg2nW_3s5ZdenHsLAKXzpzhITcGopg8T0dRg==", "m7"},
 		{"real_cg", "MTc5NjEwODEwN3xEWDhFQVFMX2dBQUJFQUVRQUFBal80QUFBUVp6ZEhKcGJtY01DUUFIWTJGd2RHTm9ZUVp6ZEhKcGJtY01CQUFDWTJjPXw_WkFSgbzIg7KMS79lFvSXfVM3Jd_e-VL1cHDPYG2_kQ==", "cg"},

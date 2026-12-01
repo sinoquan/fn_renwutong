@@ -14,17 +14,16 @@ description: |
   1) GET /captcha?_=<毫秒时间戳>
      响应体只有 {"img":"data:image/png;base64,..."}（一张图片），
      同时下发 Set-Cookie: vpnpn888=<V>。V 是 base64url，结构为
-       <时间戳>|<base64url 段>|<base64url 段>|...
+       <时间戳>|<base64url gob>|<二进制签名>
      把整个 V 做 base64url 解码，按 | 切段、跳过第 1 段（时间戳），
-     其余每段各自 base64url 解码后拼接成 gob 字节，
+     其余能解开的段各自 base64url 解码后拼接成 gob 字节，
      **末尾 2 个字节就是验证码明文**（小写字母/数字；图片上可能显示成大写，
      以 cookie 里的为准）。本规则用 captureHeaders 从 Set-Cookie 抠出这 2 个字符
      写入 {{captcha}}，下一步直接用它签到，全程不需要 OCR。
-     query 里带 _=<ms> 是为了避免 CDN/网关缓存复用到过期的验证码会话；
-     vpnpn888 每次请求都会换新，验证码与本次会话绑定。
+     query 里带 _=<ms> 是为了避免 CDN/网关缓存复用到过期的验证码会话。
 
   2) GET /api/user/sign?v=<验证码>
-     需带 Cookie（含 token 与 vpnpn888）与 Authorization: Bearer <token>。
+     需带 Cookie 与 Authorization: Bearer <token>。
      三态原文（带冒号的 JSON 字面量一律用 contains: 前缀，
      引擎 matchAny 按第一个冒号切 kind:val）：
        成功   {"message":"签到成功","data":67108864,"status":1}
@@ -33,16 +32,24 @@ description: |
        未登录 {"message":"401","data":null,"status":0}
               未登录也是 HTTP 200，401 在正文里，所以 notLogin 用正文判据。
      判据刻意都用文案而不是 "status":0：已签和未登录的 status 都是 0，
-     只看 status 会把「未登录」误判成「已签」。already 用「已签」、
+     只看 status 会把「未登录」误判成「已签」。already 用 contains:已签
+     （不带引号 —— 正文是「今日已签到」，里面没有独立的 "已签"），
      notLogin 用 "message":"401"、success 用「签到成功」，三者互不重叠。
+
+  ⚠ 字段只填一个 **token**（JWT），不要把浏览器里整串 Cookie 粘进来：
+  - 面板从 localStorage 取 token 并加 Authorization: Bearer，
+    本规则另用 `Cookie: token=<JWT>` 作为会话凭据；
+  - 第一步 /captcha 下发的 vpnpn888 由引擎的 cookie jar 自动保存，
+    第二步请求时由 jar 自动补上，实际发出的是 `token=<JWT>; vpnpn888=<新值>`；
+  - 如果你把整串 Cookie（通常带着登录时的**旧 vpnpn888**）粘进来，
+    旧值会和新值同时出现，服务端取到旧值 → 验证码永远错误。
+    所以本规则刻意只留 token 一个字段；
+  - token 是 Cookie 里 token= 后面到分号的那段（一串 JWT，以 eyJ 开头）。
 
   奖励：success 的 data 是本次获得的流量字节数。规则用 '"data":([0-9]+)'
   抽出原始字节数，应用会把 qd-tpl-89910 的奖励按 1024 进制转成人类可读单位
   （64 MB / 1.2 GB 等）显示，不与魔力/积分等其它币种加总。
 
-  鉴权：面板从 localStorage 取 token 并加 Authorization: Bearer，
-  引擎不能从整串 Cookie 里抽字段，所以除 Cookie 外还要单独填 token
-  （Cookie 里 token= 后面到分号的 JWT）。
   本规则的 captureHeaders 只对 http 步骤生效（浏览器/sidecar 步骤拿不到响应头），
   所以两步都必须是纯 http 步骤，不要改成浏览器/sidecar。
 risk: none
@@ -51,22 +58,17 @@ updatedAt: '2026-12-01'
 allowedHosts:
 - 999865.xyz
 fields:
-- key: cookie
-  label: Cookie
-  type: password
-  required: true
-  help: 浏览器登录 999865.xyz 后复制整串 Cookie（含 token 与 vpnpn888）
 - key: token
-  label: token（JWT）
+  label: Token（JWT）
   type: password
   required: true
-  help: "单独复制 Cookie 里 token= 后面到分号的部分，用于 Authorization: Bearer 头"
+  help: "只填 Cookie 里 token= 后面到分号的那段（JWT，eyJ 开头）。不要把整串 Cookie 粘进来——里面的旧 vpnpn888 会覆盖引擎自动取到的新值，导致验证码永远错误。"
 steps:
 - name: 取验证码会话
   method: GET
   url: https://999865.xyz/captcha?_={{timestamp('ms')}}
   headers:
-    Cookie: '{{cookie}}'
+    Cookie: 'token={{token}}'
   captureHeaders:
     captcha:
       cookie: vpnpn888
@@ -77,7 +79,7 @@ steps:
   method: GET
   url: https://999865.xyz/api/user/sign?v={{captcha}}
   headers:
-    Cookie: '{{cookie}}'
+    Cookie: 'token={{token}}'
     Authorization: 'Bearer {{token}}'
 check:
   notLogin:
