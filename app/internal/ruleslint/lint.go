@@ -115,6 +115,13 @@ func lintSteps(file, taskKey string, steps []sites.StepSpec, baseKnown map[strin
 				known[name] = true
 			}
 		}
+		// captureHeaders 的 key 与 capture 一样是引擎写入的变量名，
+		// 不收集会把规则里合法的 {{captcha}} 记成 missing_var。
+		for name := range s.CaptureHeaders {
+			if strings.TrimSpace(name) != "" {
+				known[name] = true
+			}
+		}
 		// each 步骤的 {{as}} 是引擎在展开时注入的循环变量，不在 fields/capture 里。
 		// 不把它算已知会把 QD 规则里合法的 {{kw}} 记成 missing_var。
 		// as 缺省为 "item"，与 internal/sites/expandEachSteps 保持一致。

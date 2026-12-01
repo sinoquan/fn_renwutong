@@ -1,6 +1,7 @@
 package server
 
 import (
+	"math"
 	"net/http"
 	"regexp"
 	"sort"
@@ -14,17 +15,17 @@ import (
 // ptlgs 写「工分 [ 使用 ]:」、springsunday 写「[ 茉莉: 815.7K ]」；其余裸数字站点
 // 的页面都是「魔力值 …[签到已得N]」，落到默认的魔力。
 var rewardMagicNames = map[string]string{
-	"audiences":    "爆米花",
-	"dicmusic":     "积分",
-	"hhanclub":     "憨豆",
-	"qd-90wd":      "九零币",
-	"agsvpt":       "冰晶",
-	"ptlgs":        "工分",
-	"springsunday": "茉莉",
-	"qd-tpl-51066": "金币", // 不移之火：奖励规则页原文「基础奖励: 1~2 枚金币」
-	"qd-invites-fun": "药丸", // invites.fun：money_name = "[money] 药丸"
-	"qd-33iq":      "学识",     // 33IQ：签到文案「获得 +N 学识奖励」，规则 reward 抠 score
-	"qd-mc":        "知识碎片", // MC百科：语言包「获得知识碎片 %s 个！」，规则 reward 抠 amount
+	"audiences":      "爆米花",
+	"dicmusic":       "积分",
+	"hhanclub":       "憨豆",
+	"qd-90wd":        "九零币",
+	"agsvpt":         "冰晶",
+	"ptlgs":          "工分",
+	"springsunday":   "茉莉",
+	"qd-tpl-51066":   "金币",   // 不移之火：奖励规则页原文「基础奖励: 1~2 枚金币」
+	"qd-invites-fun": "药丸",   // invites.fun：money_name = "[money] 药丸"
+	"qd-33iq":        "学识",   // 33IQ：签到文案「获得 +N 学识奖励」，规则 reward 抠 score
+	"qd-mc":          "知识碎片", // MC百科：语言包「获得知识碎片 %s 个！」，规则 reward 抠 amount
 }
 
 // 文案末尾的数字（允许千分位和小数）："九零币 21" / "魔力值 1,090,966.2" / "70"
@@ -38,6 +39,10 @@ var knownRewardUnits = map[string]bool{
 	"金币": true, "论坛币": true, "九零币": true, "鸿鹄币": true, "经验": true,
 	"冰晶": true, "工分": true, "茉莉": true, "药丸": true,
 	"学识": true, "知识碎片": true,
+	// 流量站点（qd-tpl-89910）签到给的是流量字节数，parseRewardUnit 会按 1024 进制
+	// 换成 B/KB/MB/GB。聚合是按 unit 分组（dayUnit{day,unit}）的，流量单独成类、
+	// 不与魔力/积分相加，所以加进白名单不污染其它币种口径，还能在首页「今天到账」看到。
+	"B": true, "KB": true, "MB": true, "GB": true,
 }
 
 var rewardAmountRe = regexp.MustCompile(`([0-9][0-9,]*(?:\.[0-9]+)?)\s*$`)
@@ -60,6 +65,13 @@ func parseRewardUnit(reward, siteID string) (unit string, amount float64, ok boo
 	unit = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(txt[:len(txt)-len(m[0])]), "+"))
 	unit = strings.TrimSuffix(unit, "值") // 魔力值 → 魔力
 	if unit == "" {
+		// 流量站点：签到成功的 reward 是本次获得的流量字节数（{"data":67108864}），
+		// 直接显示「+67108864」没有意义。按 1024 进制换成 GB/MB/KB/B，
+		// 与前端 Tasks.vue / TaskDetailPanel.vue / Home.vue 的换算保持一致。
+		if siteID == "qd-tpl-89910" {
+			size, u := formatTrafficBytes(num)
+			return u, size, true
+		}
 		if v, hit := rewardMagicNames[siteID]; hit {
 			unit = v
 		} else if strings.HasPrefix(siteID, "qd-") {
@@ -70,6 +82,22 @@ func parseRewardUnit(reward, siteID string) (unit string, amount float64, ok boo
 		}
 	}
 	return unit, num, true
+}
+
+// formatTrafficBytes 把字节数按 1024 进制转成人类可读的数值 + 单位。
+// >=1 GiB→GB、>=1 MiB→MB、>=1 KiB→KB、否则 B；数值保留最多 2 位小数。
+// 与前端 Tasks.vue / TaskDetailPanel.vue / Home.vue 的换算保持同一取整规则。
+func formatTrafficBytes(n float64) (float64, string) {
+	switch {
+	case n >= 1<<30:
+		return math.Round(n/(1<<30)*100) / 100, "GB"
+	case n >= 1<<20:
+		return math.Round(n/(1<<20)*100) / 100, "MB"
+	case n >= 1<<10:
+		return math.Round(n/(1<<10)*100) / 100, "KB"
+	default:
+		return n, "B"
+	}
 }
 
 type rewardPoint struct {

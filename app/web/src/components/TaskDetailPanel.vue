@@ -275,11 +275,26 @@ const latestIsOk = computed(() => {
 // 2026-11-30 全量审计过每个站点的页面原文：agsvpt 叫冰晶、ptlgs 叫工分、
 // springsunday 叫茉莉；其余裸数字站点的页面都是「魔力值」——默认魔力是对的。
 const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', 'qd-90wd': '九零币', hhanclub: '憨豆', agsvpt: '冰晶', ptlgs: '工分', springsunday: '茉莉', 'qd-tpl-51066': '金币', 'qd-invites-fun': '药丸', 'qd-33iq': '学识', 'qd-mc': '知识碎片' }
+// 流量站点：lastReward 是本次获得的流量字节数，按 1024 进制转成人可读单位。
+// 与 Tasks.vue::fmtTrafficBytes、Home.vue::splitTraffic、后端 rewards.go::formatTrafficBytes 一致。
+const TRAFFIC_SITES = new Set(['qd-tpl-89910'])
+function fmtTrafficBytes(n) {
+  if (!Number.isFinite(n) || n < 0) return ''
+  if (n >= 1024 ** 3) return Math.round(n / 1024 ** 3 * 100) / 100 + ' GB'
+  if (n >= 1024 ** 2) return Math.round(n / 1024 ** 2 * 100) / 100 + ' MB'
+  if (n >= 1024) return Math.round(n / 1024 * 100) / 100 + ' KB'
+  return n + ' B'
+}
 function rewardText(t) {
   const raw = String((t && t.lastReward) || '').trim()
   if (!raw) return ''
   if (/[\u4e00-\u9fa5]/.test(raw)) return raw
   const siteId = String((t && t.siteId) || '')
+  // 流量站点：raw 是纯字节数，换成人可读的单位
+  if (TRAFFIC_SITES.has(siteId) && /^\d+$/.test(raw)) {
+    const s = fmtTrafficBytes(Number(raw))
+    if (s) return s
+  }
   // 论坛（qd-*）返回的是积分/经验，不是魔力——与 Home.vue、后端 stats 的规则保持一致
   const unit = MAGIC_NAME[siteId] || (siteId.startsWith('qd-') ? '积分' : '魔力')
   return raw + ' ' + unit

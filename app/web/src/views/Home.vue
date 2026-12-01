@@ -188,13 +188,23 @@ const catRows = computed(() => {
 // 2026-11-30 全量审计：agsvpt=冰晶、ptlgs=工分、springsunday=茉莉（核对过页面原文），
 // 与后端 rewards.go 的 rewardMagicNames 保持一致。
 const MAGIC_NAME = { audiences: '爆米花', dicmusic: '积分', hhanclub: '憨豆', 'qd-90wd': '九零币', agsvpt: '冰晶', ptlgs: '工分', springsunday: '茉莉', 'qd-tpl-51066': '金币', 'qd-invites-fun': '药丸', 'qd-33iq': '学识', 'qd-mc': '知识碎片' }
+// 流量站点：reward 是本次获得的流量字节数，按 1024 进制换成 GB/MB/KB/B。
+// 与 Tasks.vue / TaskDetailPanel.vue / 后端 rewards.go::formatTrafficBytes 保持同一取整规则。
+function splitTraffic(n) {
+  if (!Number.isFinite(n) || n < 0) return null
+  if (n >= 1024 ** 3) return { unit: 'GB', amount: Math.round(n / 1024 ** 3 * 100) / 100 }
+  if (n >= 1024 ** 2) return { unit: 'MB', amount: Math.round(n / 1024 ** 2 * 100) / 100 }
+  if (n >= 1024) return { unit: 'KB', amount: Math.round(n / 1024 * 100) / 100 }
+  return { unit: 'B', amount: n }
+}
 function parseReward(s, siteId) {
   const m = String(s || '').match(/^(.*?)\s*([\d,]+(?:\.\d+)?)\s*$/)
   if (!m) return null
   let unit = (m[1] || '').replace(/[+＋]\s*$/, '').trim()
   const amount = Number(m[2].replace(/,/g, ''))
   if (!Number.isFinite(amount)) return null
-  // 裸数字（PT 站最常见）：按站点补单位，补不到就当「魔力」
+  // 流量站点：裸数字是字节数，先换成人类可读单位（单独成类，不跨币种相加）
+  if (!unit && siteId === 'qd-tpl-89910') return splitTraffic(amount)
   // 裸数字（PT 站最常见）：按站点补单位。论坛（qd-*）返回的是积分/经验，不是魔力——
   // 这条规则后端也有，两边必须一致，否则前端算「魔力」、后端算「积分」，
   // 余额会挂错行（表现为「积分 +5,146 余额 3,287」这种今天赚的比余额还多的怪现象）。

@@ -87,6 +87,14 @@ type StepSpec struct {
 	// 从 HTML 里拿到 formhash / sign 令牌，再带令牌提交。令牌是按会话或按天变的，
 	// 无法写死在规则里，请求步骤不能是纯静态的。
 	Capture map[string]string `yaml:"capture"`
+	// CaptureHeaders 从这一步的响应头里取变量（与 Capture 互补）。
+	//
+	// 为什么需要：有些站点把图形验证码明文放在 Set-Cookie 里（值本身是 base64），
+	// 响应体只有一张图片，按响应体正则的 Capture 抠不到，只能从响应头取。
+	// 值类型见 HeaderCapture；**只对 http 步骤生效**（浏览器/sidecar 的产出
+	// 结构里没有真实响应头，runSteps 那两条路径不调用 applyHeaderCapture）。
+	// 现有 551 条规则一条都没写这个键 → 零值 → 老路径逐字不变。
+	CaptureHeaders map[string]HeaderCapture `yaml:"captureHeaders"`
 	// Transport 这一步怎么发出去："" / "http"（缺省，551 条老规则都是这种）、
 	// "browser"（P0 内置浏览器）或 "sidecar"（Node + Playwright，S2 起）。
 	//
@@ -863,6 +871,11 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 
 		lastBody = string(b)
 		applyCapture(step, lastBody, params)
+		// 响应头取值（captureHeaders）：图形验证码明文存在 Set-Cookie 里时，
+		// 响应体只有图片、capture 抠不到，只能从 header 取。
+		// **这是唯一调用点**：浏览器/sidecar 分支拿不到真实 http.Header
+		//（BrowserResult/SidecarResult 无响应头字段），那两条路径不调、也不造假 Header。
+		applyHeaderCapture(step, resp.Header, params)
 		bodies = append(bodies, lastBody)
 		lastCode = resp.StatusCode
 		if resp.Request != nil && resp.Request.URL != nil {
