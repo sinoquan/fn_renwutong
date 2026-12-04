@@ -9,7 +9,7 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import Sync from './views/Sync.vue'
 import About from './views/About.vue'
 import Verify from './views/Verify.vue'
-import AiExplore from './views/AiExplore.vue'
+import AiChat from './views/AiChat.vue'
 import RulesUpdateModal from './components/RulesUpdateModal.vue'
 import { api } from './api'
 import { clearTopbar, setTopbar, topbar, TOPBAR_KEY } from './topbar'
@@ -26,9 +26,9 @@ else mq.addListener(onMq)
 provide('isMobile', isMobile)
 const moreOpen = ref(false)
 
-// ai-explore 是流程页（不进侧栏菜单）：#/ai-explore/<任务id> 支持一级子路径，
-// 刷新或复制链接后还能回到同一条探索任务。
-const pages = ['home', 'tasks', 'sites', 'verify', 'live', 'sync', 'settings', 'about', 'ai-explore']
+// ai 是流程页（不进桌面侧栏外的隐藏页）：#/ai/<会话id> 支持一级子路径，
+// 刷新后按 localStorage 最近会话恢复回聊天。
+const pages = ['home', 'ai', 'tasks', 'sites', 'verify', 'live', 'sync', 'settings', 'about']
 function parseHash() {
   const seg = location.hash.replace(/^#\/?/, '').split('/')
   if (pages.includes(seg[0])) return { page: seg[0], param: seg.slice(1).join('/') }
@@ -38,9 +38,9 @@ const initRoute = parseHash()
 const current = ref(initRoute ? initRoute.page : 'home')
 const routeParam = ref(initRoute ? initRoute.param : '')
 watch([current, routeParam], () => {
-  // 只有 ai-explore 需要把 id 编进 hash，其余页面维持 #/page
+  // 只有 ai 需要把会话 id 编进 hash，其余页面维持 #/page
   location.hash = '#/' + current.value +
-    (current.value === 'ai-explore' && routeParam.value ? '/' + routeParam.value : '')
+    (current.value === 'ai' && routeParam.value ? '/' + routeParam.value : '')
 })
 // 双向同步：之前只写了 current → hash，没听 hashchange，
 // 结果浏览器后退/前进、以及手动改地址栏都不生效（URL 变了、页面不动）。
@@ -56,8 +56,8 @@ const pendingFilter = ref(null)
 const navSeq = ref(0)
 
 function onGo(page, taskId, filter) {
-  // ai-explore 的第二个参数是探索任务 id，写进 hash（其余页面沿用 pendingTask/filter）
-  if (page === 'ai-explore') routeParam.value = taskId || ''
+  // ai 的第二个参数是会话 id，写进 hash（其余页面沿用 pendingTask/filter）
+  if (page === 'ai') routeParam.value = taskId || ''
   else {
     pendingTask.value = taskId || null
     pendingFilter.value = filter || null
@@ -164,6 +164,7 @@ const groups = [
     title: '任务',
     items: [
       { key: 'home', label: '首页', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>' },
+      { key: 'ai', label: 'AI 助手', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5h16v10.5H9.5L5.5 20v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>' },
       { key: 'tasks', label: '我的任务', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>' },
       { key: 'sites', label: '任务大厅', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 2.5 14.1 0 17M12 3.5c-2.5 2.4-2.5 14.1 0 17"/></svg>' },
       { key: 'live', label: '实时日志', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4z"/><path d="m7 10 2.5 2L7 14"/><path d="M12.5 14H17"/></svg>' },
@@ -186,20 +187,20 @@ const groups = [
 
 const meta = {
   home: { title: '首页' },
+  ai: { title: 'AI 助手' },
   tasks: { title: '我的任务' },
   sites: { title: '任务大厅' },
   live: { title: '实时日志' },
   verify: { title: '站点体检' },
   sync: { title: '同步账号' },
   settings: { title: '设置' },
-  about: { title: '关于我们' },
-  'ai-explore': { title: 'AI 接入站点' }
+  about: { title: '关于我们' }
 }
 const title = computed(() => meta[current.value].title)
 
 // 手机端底部 4 个主入口 + 「更多」抽屉
 const MOBILE_PRIMARY = ['home', 'tasks', 'sites', 'live']
-const MOBILE_MORE = ['verify', 'sync', 'settings', 'about']
+const MOBILE_MORE = ['ai', 'verify', 'sync', 'settings', 'about']
 const allItems = computed(() => groups.reduce((out, g) => out.concat(g.items), []))
 const mobileTabs = computed(() => MOBILE_PRIMARY.map(k => allItems.value.find(n => n.key === k)).filter(Boolean))
 const moreTabs = computed(() => MOBILE_MORE.map(k => allItems.value.find(n => n.key === k)).filter(Boolean))
@@ -247,7 +248,7 @@ const moreTabs = computed(() => MOBILE_MORE.map(k => allItems.value.find(n => n.
           <Tasks v-else-if="current === 'tasks'" :focus-task="pendingTask"
                  :initial-filter="pendingFilter" :nav-seq="navSeq" @go="onGo" />
           <Sites v-else-if="current === 'sites'" @go="onGo" />
-          <AiExplore v-else-if="current === 'ai-explore'" :task-id="routeParam" @go="onGo" />
+          <AiChat v-else-if="current === 'ai'" :task-id="routeParam" @go="onGo" />
           <Live v-else-if="current === 'live'" />
             <Verify v-else-if="current === 'verify'" />
           <Sync v-else-if="current === 'sync'" />

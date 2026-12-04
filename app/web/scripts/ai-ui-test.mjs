@@ -1,5 +1,5 @@
-// 「AI 帮我接入」UI 端到端自测：jsdom 加载 dist 产物（真实构建包），
-// AI 接口走 aiMock 六个场景，断言五种规定状态 + 设置卡 + accept 置灰。
+// 「AI 助手」聊天页 UI 端到端自测：jsdom 加载 dist 产物（真实构建包），
+// AI 接口走 aiMock 场景，断言聊天全流程 + 409 冲突 + 失败重试 + 未配置横幅 + 自建标签。
 // 运行：node app/web/scripts/ai-ui-test.mjs  （先 npm run build，且根目录 npm i --no-save jsdom）
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,19 +34,11 @@ const dom = new JSDOM(html, {
   pretendToBeVisual: true,
   virtualConsole: vc,
   beforeParse(window) {
-    // App.vue 顶层 matchMedia；Tasks/Sites 可能用 scrollIntoView
+    // App.vue 顶层 matchMedia；聊天页/任务页可能用 scrollIntoView
     window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })
     window.HTMLElement.prototype.scrollIntoView = function () {}
     // 所有真实后端接口都回空对象；AI 接口在 api.js 里先被 aiMock 拦下，走不到这里
     window.fetch = (input) => Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({}) })
-    // Date 偏移：把探索任务的耗时瞬间推到完成点，避免真实等待 15 秒
-    const realNow = Date.now.bind(Date)
-    let skew = 0
-    window.__skew = (ms) => { skew = ms }
-    window.Date = class extends Date {
-      static now() { return realNow() + skew }
-      constructor(...a) { super(typeof a[0] === 'number' && a.length ? a[0] : realNow() + skew) }
-    }
   }
 })
 const { window } = dom
@@ -61,136 +53,169 @@ window.addEventListener('hashchange', () => console.log('    [hash] ->', window.
 
 window.eval(bundle)
 
-const sleep2 = sleep
 const text = () => doc.body.textContent
-const find = (re, sel = 'button, a') => [...doc.querySelectorAll(sel)].find(el => re.test((el.textContent || '').trim()))
-const byPlaceholder = (ph) => doc.querySelector(`input[placeholder="${ph}"]`)
+const find = (re, sel = 'button, a, span.chip') => [...doc.querySelectorAll(sel)].find(el => re.test((el.textContent || '').trim()))
 function setVal(el, v) {
   el.value = v
   el.dispatchEvent(new window.Event('input', { bubbles: true }))
 }
 const setScenario = (v) => window.localStorage.setItem('aiMock', v)
+const chatInput = () => doc.querySelector('.chat-input')
 async function nav(hash) {
   window.location.hash = hash
   await sleep(450)
 }
-async function startExplore(urlStr) {
-  window.__skew(0) // 上一场景的时间偏移必须清零，否则新任务的 t0 也是偏移过的
-  await nav('#/sites')
-  const btn = find(/^AI 帮我接入$/)
-  assert('入口按钮存在', !!btn)
-  btn.click()
-  await sleep(500)
-  assert('弹窗出现', !!find(/开始探索/))
-  setVal(byPlaceholder('https://example.com'), urlStr)
-  setVal(byPlaceholder('值'), 'cookie-value-1')
-  find(/^开始探索$/).click()
-  await sleep(150)
-  const startBtn = find(/开始探索|提交中/)
-  console.log('    [debug] btn label after click:', startBtn && startBtn.textContent.trim(), '| mask present:', !!doc.querySelector('.nc-pick-mask'))
-  await sleep(1050)
-  const startBtn2 = find(/开始探索|提交中/)
-  console.log('    [debug] btn label at +1.2s:', startBtn2 && startBtn2.textContent.trim(), '| mask present:', !!doc.querySelector('.nc-pick-mask'), '| err:', !!(doc.querySelector('.nc-pick-err')))
-  const errEl = doc.querySelector('.nc-pick-err')
-  if (errEl) console.log('    [debug] dialog err:', errEl.textContent.trim().slice(0, 120))
-  console.log('    [debug] hash after submit:', window.location.hash)
-  return window.location.hash
+async function typeAndSend(msg) {
+  setVal(chatInput(), msg)
+  await sleep(80) // 等 Vue 把「发送」按钮从禁用态刷出来，否则同步 click 会被吞
+  doc.querySelector('.chat-send').click()
+  await sleep(700)
 }
 
 async function main() {
   await sleep(700) // 等首次挂载
-  setScenario('running') // ①② 都用「已配置」的 mock 数据
+  window.localStorage.removeItem('aiChatLast')
 
-  // ---------- ① 设置页 AI 配置卡（已配置） ----------
-  await nav('#/settings')
-  assert('AI 配置卡片渲染', /AI 配置/.test(text()) && /已配置/.test(text()))
-  const pwd = doc.querySelector('input[type="password"]')
-  assert('hasKey=true 显示「已配置，留空不修改」', !!pwd && pwd.placeholder.includes('已配置，留空不修改'), pwd && pwd.placeholder)
-  assert('Base URL placeholder', !!byPlaceholder('https://api.deepseek.com/v1'))
-  assert('模型名 placeholder', !!byPlaceholder('deepseek-chat'))
-  find(/^测试连接$/).click()
-  await sleep(900)
-  assert('测试连接结果 ok+latency', /可用/.test(text()) && /421ms/.test(text()), text().slice(0, 120))
+  // ---------- ① 导航：AI 助手在「首页」之后第二位 ----------
+  const navItems = [...doc.querySelectorAll('.nav-item')]
+  assert('侧栏第二项是 AI 助手', navItems.length >= 2 && navItems[1].textContent.trim().includes('AI 助手'), navItems.slice(0, 3).map(n => n.textContent.trim()))
+  setScenario('chat-happy')
 
-  // ---------- ② running 中途（轮询持续，不推进） ----------
-  setScenario('running')
-  const h1 = await startExplore('https://site-running.example')
-  assert('提交后进入进度页 hash', /^#\/ai-explore\/.+/.test(h1), h1)
-  await sleep(600)
-  assert('running 状态头', /AI 正在探索这个站点/.test(text()))
-  assert('已完成步骤显示详情', /登录态有效/.test(text()))
-  assert('六步占位（待执行）', /产出报告/.test(text()))
-  await sleep2(2600)
-  assert('2s 后仍在轮询（未误判完成）', /AI 正在探索这个站点/.test(text()))
+  // ---------- ② 欢迎态 ----------
+  await nav('#/ai')
+  assert('欢迎态大字', /把网站地址丢给我，我来帮你接入签到/.test(text()), text().slice(0, 200))
+  assert('示例 chips', doc.querySelectorAll('.chat-chip').length === 3, doc.querySelectorAll('.chat-chip').length)
+  assert('欢迎提示', /也可以问我别的站怎么接/.test(text()))
 
-  // ---------- ③ 未配置引导态 ----------
-  setScenario('unconfigured')
-  await nav('#/sites')
-  find(/^AI 帮我接入$/).click()
-  await sleep(500)
-  assert('弹窗内引导态', /还没有配置 AI/.test(text()))
-  find(/去设置 AI 配置/).click()
-  await sleep(500)
-  assert('引导跳设置页', window.location.hash === '#/settings', window.location.hash)
-  // 进度页直接进入（无配置）也先引导
-  window.location.hash = '#/ai-explore/whatever'
-  await sleep(700)
-  assert('进度页引导态', /先配置 AI，再让它帮你接入站点/.test(text()), text().slice(0, 200))
+  // ---------- ③ 丢 URL → 开场引导 → 进度 ----------
+  await typeAndSend('帮我接入 https://site-happy.example 的签到')
+  assert('发起后进入会话 hash', /^#\/ai\/.+/.test(window.location.hash), window.location.hash)
+  assert('用户气泡在右侧', !!doc.querySelector('.chat-bubble.user'), '')
+  assert('AI 开场引导', /好嘞，我先去看看/.test(text()), text().slice(0, 300))
+  assert('进度窄条出现（访问站点）', !!doc.querySelector('.chat-progress') && /访问站点/.test(text()), '')
 
-  // ---------- ④ done + success（草稿/lint/试跑/加入任务库） ----------
-  setScenario('done-success')
-  await startExplore('https://site-ok.example')
-  await sleep(600)
-  assert('done 前仍在 running', /AI 正在探索这个站点/.test(text()))
-  window.__skew(16000)
-  await sleep2(2700)
-  assert('探索完成', /探索完成/.test(text()))
-  assert('YAML 草稿块', /规则草稿（YAML）/.test(text()) && /checkin/.test(text()))
-  const badLine = doc.querySelector('.ai-yaml-line.bad .ai-yaml-no')
-  assert('lint 错误行标红在第 7 行', !!badLine && badLine.textContent.trim() === '7', badLine && badLine.textContent)
+  // ---------- ④ waiting：贴凭据 ----------
+  await sleep(1900)
+  assert('waiting 提示', /AI 在等你贴凭据/.test(chatInput().placeholder), chatInput().placeholder)
+  assert('输入框可用', !chatInput().disabled)
+  const credBtn = [...doc.querySelectorAll('.chat-mode')].find(b => b.textContent.trim() === '凭据')
+  credBtn.click()
+  await sleep(200)
+  await typeAndSend('cookie=valid-cred-123')
+  assert('已贴凭据气泡', /已贴凭据/.test(text()), text().slice(0, 300))
+
+  // ---------- ⑤ 进度推进 → 草稿卡片 ----------
+  await sleep(3600)
+  assert('探测接口进度', /探测接口/.test(text()), '')
+  await sleep(3600)
+  assert('草稿卡片出现', !!doc.querySelector('.chat-draft') && /接入草稿/.test(text()), text().slice(0, 300))
+  assert('YAML 折叠态（前 4 行）', /site: example/.test(text()))
+  const foldBtn = find(/展开规则/)
+  assert('折叠可展开', !!foldBtn)
+  foldBtn.click()
+  await sleep(200)
+  const badNo = doc.querySelector('.ai-yaml-line.bad .ai-yaml-no')
+  assert('lint 错误行标红在第 7 行', !!badNo && badNo.textContent.trim() === '7', badNo && badNo.textContent)
   assert('lint 明细', /第 7 行/.test(text()) && /timeout/.test(text()))
   assert('试跑卡 success 绿', !!doc.querySelector('.ai-trial.ok') && /签到成功 · 获得 5 积分/.test(text()))
-  const acceptBtn = find(/^加入任务库$/)
-  assert('加入任务库按钮可用', !!acceptBtn && !acceptBtn.disabled)
-  acceptBtn.click()
-  await sleep(1100)
-  assert('加入成功 toast', /已加入任务库/.test(text()), text().slice(0, 150))
-  assert('加入后回我的任务', window.location.hash === '#/tasks', window.location.hash)
+  assert('草稿双按钮', !!find(/^加入我的任务$/) && !!find(/^生成投稿$/))
 
-  // ---------- ⑤ done + manual ----------
-  setScenario('done-manual')
-  await startExplore('https://site-manual.example')
-  window.__skew(16000)
-  await sleep2(2700)
-  assert('manual 试跑卡（黄色）', !!doc.querySelector('.ai-trial.manual'))
-  assert('manual 文案', /只能人工签到/.test(text()) && /未执行自动签到试跑/.test(text()))
-  assert('manual 无 lint 显示「无提示」', /lint 检查无提示/.test(text()))
+  // ---------- ⑥ accept 成功 → 确认消息 + 跳转链接 ----------
+  find(/^加入我的任务$/).click()
+  await sleep(1000)
+  assert('确认气泡', !!doc.querySelector('.chat-confirm') && /已加入「我的任务」/.test(text()), text().slice(0, 400))
+  assert('确认气泡带去我的任务链接', !!doc.querySelector('.cc-link'))
+  assert('加入后「加入我的任务」消失', !find(/^加入我的任务$/))
+  assert('加入后仍可生成投稿', !!find(/^生成投稿$/))
 
-  // ---------- ⑥ failed ----------
-  setScenario('failed')
-  await startExplore('https://site-fail.example')
-  window.__skew(8000)
-  await sleep2(2700)
-  assert('failed 状态头（平静呈现）', /这次没能自动接入/.test(text()))
-  assert('失败原因明文', /失败原因/.test(text()) && /Cloudflare/.test(text()))
-  assert('失败出路按钮', !!find(/返回任务大厅/))
-
-  // ---------- ⑦ accept 未实现：置灰 + tooltip ----------
-  setScenario('accept-unsupported')
-  await startExplore('https://site-unsup.example')
-  window.__skew(16000)
-  await sleep2(2700)
-  const btn2 = find(/^加入任务库$/)
-  assert('草稿正常产出', /探索完成/.test(text()))
-  btn2.click()
+  // ---------- ⑦ contribute：投稿内容可复制 ----------
+  find(/^生成投稿$/).click()
   await sleep(900)
-  const btn3 = find(/^加入任务库$/)
-  assert('点击后置灰', !!btn3 && btn3.disabled === true)
-  assert('tooltip 说明', /后端还没有开放/.test(btn3.title || ''), btn3 && btn3.title)
+  assert('投稿弹窗', !!doc.querySelector('.chat-contrib-box'), '')
+  const contrib = doc.querySelector('.chat-contrib-text')
+  assert('投稿内容', !!contrib && /任务通投稿/.test(contrib.value), contrib && String(contrib.value).slice(0, 80))
+  assert('复制按钮', !!find(/复制全文/))
+  find(/^关闭$/).click()
+  await sleep(300)
+
+  // ---------- ⑧ 确认链接跳我的任务 + 会话恢复 ----------
+  doc.querySelector('.cc-link').click()
+  await sleep(600)
+  assert('确认链接跳我的任务', window.location.hash === '#/tasks', window.location.hash)
+  await nav('#/ai') // 无参数：按 localStorage 最近会话恢复
+  await sleep(900)
+  assert('刷新后回到最近会话 hash', /^#\/ai\/chat/.test(window.location.hash), window.location.hash)
+  assert('历史消息完整渲染', /好嘞，我先去看看|接入草稿/.test(text()), text().slice(0, 200))
+  assert('已加入状态不再显示加入按钮', !find(/^加入我的任务$/))
+
+  // ---------- ⑨ 409：已有会话进行中 ----------
+  window.localStorage.removeItem('aiChatLast')
+  setScenario('chat-409')
+  await nav('#/ai')
+  await sleep(400)
+  await typeAndSend('帮我接入 https://conflict.example 的签到')
+  assert('409 冲突横幅', /已有会话进行中/.test(text()), text().slice(0, 200))
+  const resumeBtn = find(/继续那个会话/)
+  assert('继续那个会话按钮', !!resumeBtn)
+  resumeBtn.click()
+  await sleep(1000)
+  assert('跳到进行中的会话', /^#\/ai\/chat/.test(window.location.hash) && window.location.hash !== '#/ai', window.location.hash)
+  assert('进行中会话的消息渲染', /好嘞，我先去看看|访问站点/.test(text()), text().slice(0, 200))
+
+  // ---------- ⑩ failed + 重试 ----------
+  window.localStorage.removeItem('aiChatLast')
+  setScenario('chat-failed')
+  await nav('#/ai')
+  await sleep(400)
+  const chip = [...doc.querySelectorAll('.chat-chip')][0]
+  chip.click()
+  await sleep(1000)
+  assert('chip 点击即发送', /^#\/ai\/chat/.test(window.location.hash), window.location.hash)
+  await sleep(1600)
+  assert('waiting 等凭据', /AI 在等你贴凭据/.test(chatInput().placeholder), chatInput().placeholder)
+  ;[...doc.querySelectorAll('.chat-mode')].find(b => b.textContent.trim() === '凭据').click()
+  await sleep(200)
+  await typeAndSend('cookie=will-fail')
+  await sleep(7000)
+  assert('失败卡平静呈现', /这次没能自动接入/.test(text()) && /Cloudflare/.test(text()), text().slice(0, 300))
+  const retryBtn = find(/^重试$/)
+  assert('重试按钮', !!retryBtn)
+  retryBtn.click()
+  await sleep(7000)
+  assert('重试后产出草稿', !!doc.querySelector('.chat-draft') && !!find(/^加入我的任务$/), text().slice(0, 200))
+
+  // ---------- ⑪ 未配置引导态 ----------
+  window.localStorage.removeItem('aiChatLast')
+  setScenario('unconfigured')
+  await nav('#/ai')
+  await sleep(400)
+  assert('未配置横幅', /先配置 AI 再开始/.test(text()), text().slice(0, 200))
+  assert('横幅去设置按钮', !!find(/去设置 AI 配置/))
+  assert('未配置输入框禁用', chatInput().disabled === true)
+  assert('未配置 chips 禁用', doc.querySelector('.chat-chip').disabled === true)
+  find(/去设置 AI 配置/).click()
+  await sleep(600)
+  assert('引导跳设置页', window.location.hash === '#/settings', window.location.hash)
+
+  // ---------- ⑫ 任务大厅「自建」标签 ----------
+  setScenario('sites-userai')
+  await nav('#/sites')
+  const selfChip = find(/^自建/)
+  assert('自建 chip 存在（分类最后）', !!selfChip, text().slice(0, 200))
+  assert('自建 chip 计数', selfChip && selfChip.textContent.includes('2'), selfChip && selfChip.textContent)
+  selfChip.click()
+  await sleep(500)
+  assert('自建筛选只显示 user_ai 站点', /AI 接入的示例站/.test(text()) && !/内置示例论坛/.test(text()) && !/规则库同步站/.test(text()), text().slice(0, 300))
+  assert('共 2 个站点', /共 2 个站点/.test(text()))
+
+  // ---------- ⑬ 我的任务：自建任务徽标 ----------
+  await nav('#/tasks')
+  await sleep(700)
+  const vb = doc.querySelector('.vbadge')
+  assert('自建任务徽标（待验证·橙）', !!vb && vb.classList.contains('warn') && /待验证/.test(vb.textContent), vb && vb.textContent)
+  assert('非自建无徽标（只有一枚）', doc.querySelectorAll('.vbadge').length === 1, doc.querySelectorAll('.vbadge').length)
 
   // ---------- 全局：无未捕获异常 ----------
-  // 「Cannot access 'X' before initialization」是 HEAD 上就有的既有问题
-  // （Settings.vue 里 watch 源引用了尚未声明的 notifyData），Vue 捕获后页面照常工作，不算本次改动引入。
   const real = windowErrors.filter(e => !/Not implemented|Could not parse CSS|not implemented|before initialization/i.test(e))
   assert('无未捕获运行时错误', real.length === 0, real.join(' | ').slice(0, 500))
 

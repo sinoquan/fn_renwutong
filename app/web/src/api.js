@@ -71,15 +71,21 @@ export const api = {
   verifyRun: (payload) => req('POST', '/api/verify/run', payload),
   settings: () => req('GET', '/api/settings'),
   saveSettings: (payload) => req('PUT', '/api/settings', payload),
-  // ---- AI 帮我接入（字段名以后端契约为准，不许改动） ----
+  // ---- AI 助手（字段名以后端契约为准，不许改动） ----
   aiSettings: () => req('GET', '/api/settings/ai'),
   // apiKey 传空串 = 不修改已存值
   aiSaveSettings: (payload) => req('PUT', '/api/settings/ai', payload),
   aiTest: (payload) => req('POST', '/api/settings/ai/test', payload),
-  aiExploreStart: (payload) => req('POST', '/api/agent/explore', payload),
-  aiExploreGet: (id) => req('GET', `/api/agent/explore/${id}`),
-  // P0 可能未实现：404/501 时前端把按钮置灰并提示
-  aiExploreAccept: (id) => req('POST', `/api/agent/explore/${id}/accept`, {})
+  // 发起会话：{text} -> {id}；409 = 已有会话进行中（body 带那个会话的 id）
+  chatStart: (payload) => req('POST', '/api/agent/chat', payload),
+  // {status, stage, messages: [{role, text, at, kind?, step?, draft?}], error?}
+  chatGet: (id) => req('GET', `/api/agent/chat/${id}`),
+  // {text, credentials?} -> {ok}；贴凭据时 credentials: {value}
+  chatReply: (id, payload) => req('POST', `/api/agent/chat/${id}/reply`, payload),
+  // -> {ok, taskId}
+  chatAccept: (id) => req('POST', `/api/agent/chat/${id}/accept`, {}),
+  // -> {ok, content}
+  chatContribute: (id) => req('POST', `/api/agent/chat/${id}/contribute`, {})
 }
 
 export function fmtTime(ts) {

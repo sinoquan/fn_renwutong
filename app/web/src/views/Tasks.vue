@@ -12,7 +12,6 @@ import TaskDetailPanel from '../components/TaskDetailPanel.vue'
 import TaskInlinePanel from '../components/TaskInlinePanel.vue'
 import EditTaskDrawer from '../components/EditTaskDrawer.vue'
 import SiteDrawer from '../components/SiteDrawer.vue'
-import AiExploreDialog from '../components/AiExploreDialog.vue'
 import { askConfirm } from '../confirm'
 import { useTopbar } from '../topbar'
 
@@ -500,16 +499,7 @@ const selectedCategory = computed(() => {
   return (specIndex.value[t.siteId] || {}).categoryText || CAT_LABEL[t.category] || ''
 })
 
-// ---------- AI 帮我接入 ----------
-const aiOpen = ref(false)
-function onAiSubmitted(id) {
-  aiOpen.value = false
-  emit('go', 'ai-explore', id)
-}
-function goAiSettings() {
-  aiOpen.value = false
-  emit('go', 'settings')
-}
+// ---------- AI 帮我接入（旧弹窗入口已下线，统一走侧栏「AI 助手」聊天页） ----------
 
 // ---------- 顶栏 ----------
 const failedCount = computed(() => tasks.value.filter(t => t.enabled && t.lastStatus === 'failed').length)
@@ -1276,12 +1266,6 @@ function onEmptyGo() { emit('go', 'sites') }
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn" @click="aiOpen = true">
-          <span style="display:inline-flex;align-items:center;gap:5px">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6z"/></svg>
-            AI 帮我接入
-          </span>
-        </button>
         <button class="btn primary" :disabled="runAllBusy" @click="runAll">
           <span v-if="runAllBusy" class="spin-sm"></span>
           <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
@@ -1379,6 +1363,11 @@ function onEmptyGo() { emit('go', 'sites') }
                     <span class="chip-dot" :class="'dot-' + toneClass(t)"></span>
                     <span class="type">{{ specName(t) }}</span>
                     <span class="st" :class="toneClass(t)" :title="statusOfTask(t).title">{{ statusOfTask(t).text }}</span>
+                    <!-- 自建任务（AI 助手接入）的验证状态徽标；非自建不显示 -->
+                    <span v-if="t.source === 'user_ai'" class="vbadge" :class="t.verified ? 'ok' : 'warn'"
+                          :title="t.verified ? '这条 AI 生成的规则已连续正常执行' : 'AI 生成的规则还在观察期，执行稳定后自动转为已验证'">
+                      {{ t.verified ? '已验证' : '待验证' }}
+                    </span>
                     <span class="counts" :title="`累计成功 ${t.okCount || 0} 次，失败 ${t.badCount || 0} 次`">
                       <b>{{ t.okCount || 0 }}</b>/<i>{{ t.badCount || 0 }}</i>
                     </span>
@@ -1569,10 +1558,6 @@ function onEmptyGo() { emit('go', 'sites') }
                     @close="editing = null" @saved="onEditSaved" />
     <SiteDrawer v-if="addingSiteId" :prefill-site-id="addingSiteId"
                 @close="addingSiteId = ''" @saved="onAccountSaved" />
-    <AiExploreDialog v-if="aiOpen"
-                     @close="aiOpen = false"
-                     @go-settings="goAiSettings"
-                     @submitted="onAiSubmitted" />
   </div>
 </template>
 

@@ -32,97 +32,118 @@ const { mockReq } = sandbox.__m
 let pass = 0, failCount = 0
 function assert(name, cond, extra) {
   if (cond) { pass++; console.log('  ok -', name) }
-  else { failCount++; console.log('  FAIL -', name, extra !== undefined ? JSON.stringify(extra) : '') }
+  else { failCount++; console.log('  FAIL -', name, extra !== undefined ? JSON.stringify(extra).slice(0, 300) : '') }
 }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms))
 
 async function main() {
-  // ---- 场景：running ----
-  store.set('aiMock', 'running')
+  // ---- AI 设置（沿用旧契约） ----
+  store.set('aiMock', 'chat-happy')
   let r = await mockReq('GET', '/api/settings/ai')
   assert('settings GET 字段', 'baseUrl' in r && 'model' in r && r.hasKey === true, r)
 
   r = await mockReq('PUT', '/api/settings/ai', { baseUrl: 'https://x/v1', apiKey: '', model: 'm1' })
   const after = await mockReq('GET', '/api/settings/ai')
-  assert('PUT apiKey 空串不覆盖', after.baseUrl === 'https://x/v1' && after.hasKey === true, after)
+  assert('PUT apiKey 空串不覆盖', after.hasKey === true && after.baseUrl === 'https://x/v1', after)
 
   r = await mockReq('POST', '/api/settings/ai/test', { baseUrl: 'https://x/v1', apiKey: 'k', model: 'm1' })
   assert('test ok 字段', r.ok === true && typeof r.message === 'string' && typeof r.latencyMs === 'number', r)
 
-  r = await mockReq('POST', '/api/agent/explore', { url: 'https://a.com', credentials: { cookie: 'c1' }, note: '' })
-  const id = r.id
-  assert('explore start 返回 id', typeof id === 'string' && !!id, r)
+  // ---- 聊天全流程：发起 → running → waiting → 贴凭据 → 进度 → 草稿 ----
+  r = await mockReq('POST', '/api/agent/chat', { text: '帮我接入 https://a.com 的签到' })
+  assert('chat start 返回 id', typeof r.id === 'string' && r.id.length > 0, r)
+  const cid = r.id
 
-  // running 场景里已有任务在跑：再发一条必须 409，且 data 带回进行中任务的 id
-  try { await mockReq('POST', '/api/agent/explore', { url: 'https://b.com', credentials: {} }); assert('409 应 reject', false) }
-  catch (e) { assert('409 带 status/data.id', e.status === 409 && !!e.data.id, e.status) }
+  r = await mockReq('GET', `/api/agent/chat/${cid}`)
+  assert('会话字段 status/stage/messages', r.status === 'running' && typeof r.stage === 'string' && Array.isArray(r.messages), r)
+  assert('消息字段 role/text/at', r.messages.length >= 2 && r.messages[0].role === 'user' && typeof r.messages[0].text === 'string' && typeof r.messages[0].at === 'number', r.messages && r.messages[0])
 
-  r = await mockReq('GET', `/api/agent/explore/${id}`)
-  assert('进度 running + steps', r.status === 'running' && Array.isArray(r.steps) && r.steps.length === 3, r)
-  assert('steps 字段名', r.steps.every(s => 'name' in s && 'status' in s && 'detail' in s && 'at' in s), r.steps)
-  await sleep(1200)
-  const r2 = await mockReq('GET', `/api/agent/explore/${id}`)
-  assert('running 场景持续轮询不推进', r2.status === 'running' && r2.steps.length === 3, r2.steps && r2.steps.length)
+  await sleep(2100) // el 按秒 floor，真实 >2s 才到 waiting
+  r = await mockReq('GET', `/api/agent/chat/${cid}`)
+  assert('等凭据 waiting', r.status === 'waiting' && r.stage === 'credentials', r.status)
+  const prog = r.messages.find(m => m.kind === 'progress')
+  assert('进度窄条消息 kind/step/text', !!prog && typeof prog.step === 'string' && typeof prog.text === 'string', prog)
+  assert('AI 引导贴凭据', r.messages.some(m => m.role === 'ai' && /凭据|Cookie/.test(m.text || '')))
 
-  // ---- 场景：done-success ----
-  store.set('aiMock', 'done-success')
-  r = await mockReq('POST', '/api/agent/explore', { url: 'https://c.com', credentials: { cookie: 'c' } })
-  const id2 = r.id
-  await sleep(400)
-  let mid = await mockReq('GET', `/api/agent/explore/${id2}`)
-  assert('中途 running（部分步骤）', mid.status === 'running' && mid.steps.length < 6, mid.steps && mid.steps.length)
-  await sleep(16000)
-  mid = await mockReq('GET', `/api/agent/explore/${id2}`)
-  assert('最终 done + 六步', mid.status === 'done' && mid.steps.length === 6, mid.status)
-  assert('draft 字段', mid.draft && typeof mid.draft.yaml === 'string' && Array.isArray(mid.draft.lint), mid.draft && Object.keys(mid.draft))
-  assert('trial.status=success', mid.draft.trial && mid.draft.trial.status === 'success', mid.draft.trial)
-  assert('lint 行号存在', mid.draft.lint.every(l => typeof l.line === 'number' && typeof l.message === 'string'), mid.draft.lint)
-  r = await mockReq('POST', `/api/agent/explore/${id2}/accept`)
-  assert('accept 成功', r && r.ok === true, r)
+  r = await mockReq('POST', `/api/agent/chat/${cid}/reply`, { text: '', credentials: { value: 'cookie=abc123' } })
+  assert('reply 返回 ok', r && r.ok === true, r)
+  r = await mockReq('GET', `/api/agent/chat/${cid}`)
+  assert('贴凭据后 running（探测接口）', r.status === 'running' && r.messages.some(m => m.kind === 'progress' && m.step === '探测接口'), r.status)
 
-  // ---- 场景：done-manual ----
-  store.set('aiMock', 'done-manual')
-  r = await mockReq('POST', '/api/agent/explore', { url: 'https://d.com', credentials: {} })
-  const id3 = r.id
-  await sleep(17000) // el 按秒 floor，真实流逝需 ≥15~16s，余量留 1s+ 防偶发
-  r = await mockReq('GET', `/api/agent/explore/${id3}`)
-  assert('manual 场景 done + trial manual', r.status === 'done' && r.draft.trial.status === 'manual', r.draft && r.draft.trial)
+  await sleep(2600)
+  r = await mockReq('GET', `/api/agent/chat/${cid}`)
+  assert('进度推进到生成规则草稿', r.status === 'running' && r.messages.some(m => m.kind === 'progress' && m.step === '生成规则草稿'), r.messages && r.messages.map(m => m.step))
 
-  // ---- 场景：failed ----
-  store.set('aiMock', 'failed')
-  r = await mockReq('POST', '/api/agent/explore', { url: 'https://e.com', credentials: {} })
-  const id4 = r.id
-  await sleep(400)
-  r = await mockReq('GET', `/api/agent/explore/${id4}`)
-  assert('failed 场景先 running', r.status === 'running', r.status)
-  await sleep(7000)
-  r = await mockReq('GET', `/api/agent/explore/${id4}`)
-  assert('failed 终态 + error 明文', r.status === 'failed' && typeof r.error === 'string' && r.error.length > 10, r)
-  assert('failed 步骤带 failed 状态', r.steps.some(s => s.status === 'failed'), r.steps)
+  await sleep(1800)
+  r = await mockReq('GET', `/api/agent/chat/${cid}`)
+  const dm = r.messages.find(m => m.kind === 'draft')
+  assert('草稿卡消息 ready', r.status === 'ready' && !!dm, r.status)
+  assert('draft 字段 yaml/lint/trial', !!dm && typeof dm.draft.yaml === 'string' && Array.isArray(dm.draft.lint) && !!dm.draft.trial, dm && Object.keys(dm.draft || {}))
+  assert('lint 行号 + 试跑 success', dm && dm.draft.lint[0].line === 7 && dm.draft.trial.status === 'success', dm && dm.draft.lint)
 
-  // ---- 场景：accept-unsupported ----
-  store.set('aiMock', 'accept-unsupported')
-  r = await mockReq('POST', '/api/agent/explore', { url: 'https://f.com', credentials: {} })
-  const id5 = r.id
-  await sleep(17000) // 同上，防 el 按 floor 的偶发不足
-  r = await mockReq('GET', `/api/agent/explore/${id5}`)
-  assert('accept-unsupported 也是 done+success 草稿', r.status === 'done' && r.draft.trial.status === 'success', r.status)
-  try { await mockReq('POST', `/api/agent/explore/${id5}/accept`); assert('accept 501 应 reject', false) }
-  catch (e) { assert('accept 501', e.status === 501, e.status) }
+  r = await mockReq('POST', `/api/agent/chat/${cid}/accept`, {})
+  assert('accept 返回 ok+taskId', r.ok === true && typeof r.taskId === 'string' && r.taskId.length > 0, r)
+  r = await mockReq('GET', `/api/agent/chat/${cid}`)
+  assert('accept 后会话 accepted', r.status === 'accepted', r.status)
 
-  // ---- 场景：unconfigured ----
+  r = await mockReq('POST', `/api/agent/chat/${cid}/contribute`, {})
+  assert('contribute 返回 ok+content', r.ok === true && typeof r.content === 'string' && r.content.length > 20, r)
+
+  // ---- chat-failed：失败平静呈现 + 重试恢复 ----
+  store.set('aiMock', 'chat-failed')
+  r = await mockReq('POST', '/api/agent/chat', { text: '帮我接入 https://b.com 的签到' })
+  const fid = r.id
+  await sleep(2100)
+  await mockReq('POST', `/api/agent/chat/${fid}/reply`, { credentials: { value: 'cookie=x' } })
+  await sleep(4600)
+  r = await mockReq('GET', `/api/agent/chat/${fid}`)
+  assert('failed 终态 + error 明文', r.status === 'failed' && typeof r.error === 'string' && /Cloudflare/.test(r.error), r.status)
+  await mockReq('POST', `/api/agent/chat/${fid}/reply`, { text: '重试' })
+  await sleep(4600)
+  r = await mockReq('GET', `/api/agent/chat/${fid}`)
+  assert('重试后出草稿（ready）', r.status === 'ready' && r.messages.some(m => m.kind === 'draft'), r.status)
+
+  // ---- chat-409：已有会话进行中 ----
+  store.set('aiMock', 'chat-409')
+  let err409 = null
+  try { await mockReq('POST', '/api/agent/chat', { text: '帮我接入 https://c.com 的签到' }) }
+  catch (e) { err409 = e }
+  assert('409 带 status/data.id', !!err409 && err409.status === 409 && typeof err409.data.id === 'string', err409 && err409.status)
+  r = await mockReq('GET', `/api/agent/chat/${err409.data.id}`)
+  assert('继续那个会话可打开', Array.isArray(r.messages) && ['running', 'waiting'].includes(r.status), r.status)
+
+  // ---- 开场白（无 URL）→ 补 URL 进入流程 ----
+  store.set('aiMock', 'chat-happy')
+  r = await mockReq('POST', '/api/agent/chat', { text: '这个站要怎么接入？' })
+  const qid = r.id
+  r = await mockReq('GET', `/api/agent/chat/${qid}`)
+  assert('开场白引导补 URL', r.status === 'ready' && r.messages.some(m => m.role === 'ai' && /网站地址/.test(m.text || '')), r.status)
+  await mockReq('POST', `/api/agent/chat/${qid}/reply`, { text: '帮我接入 https://d.com 的签到' })
+  r = await mockReq('GET', `/api/agent/chat/${qid}`)
+  assert('补 URL 后进入探索流程', r.status === 'running' && Array.isArray(r.messages), r.status)
+
+  // ---- 未配置 ----
   store.set('aiMock', 'unconfigured')
   r = await mockReq('GET', '/api/settings/ai')
   assert('未配置 hasKey=false', r.hasKey === false && r.baseUrl === '' && r.model === '', r)
-  r = await mockReq('POST', '/api/settings/ai/test', { baseUrl: '', apiKey: '', model: '' })
-  assert('未配置 test 返回 ok:false', r.ok === false && typeof r.message === 'string', r)
 
-  // ---- mock 关闭 ----
+  // ---- 自建站点/任务（source + verified） ----
+  store.set('aiMock', 'sites-userai')
+  r = await mockReq('GET', '/api/sites')
+  const ua = (r.sites || []).filter(s => s.source === 'user_ai')
+  assert('sites 带 source 字段', (r.sites || []).every(s => ['builtin', 'rulesync', 'user_ai'].includes(s.source)), r.sites && r.sites.map(s => s.source))
+  assert('自建站点 verified 两态', ua.length === 2 && ua.some(s => s.verified === false) && ua.some(s => s.verified === true), ua.map(s => s.verified))
+  r = await mockReq('GET', '/api/tasks')
+  const t1 = (r.tasks || [])[0] || {}
+  assert('tasks 带 source/verified', t1.source === 'user_ai' && t1.verified === false, t1)
+
+  // ---- 关闭 mock：其它请求返回 null 走真实接口 ----
   store.delete('aiMock')
-  r = mockReq('GET', '/api/settings/ai')
+  r = await mockReq('GET', '/api/agent/chat/whatever')
   assert('关闭 mock 返回 null（走真实接口）', r === null, r)
 
   console.log(`\n${pass} passed, ${failCount} failed`)
   process.exit(failCount ? 1 : 0)
 }
-main().catch(e => { console.error('test crashed:', e); process.exit(1) })
+
+main().catch(e => { console.error('mock test crashed:', e); process.exit(1) })

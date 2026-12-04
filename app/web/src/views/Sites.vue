@@ -3,7 +3,6 @@ import { computed, inject, onMounted, onUnmounted, ref, watch, watchEffect } fro
 import { api } from '../api'
 import SiteAvatar from '../components/SiteAvatar.vue'
 import SiteDrawer from '../components/SiteDrawer.vue'
-import AiExploreDialog from '../components/AiExploreDialog.vue'
 import { checkManual, clearChanged, hasChanged, rulesState } from '../rulesAuto'
 import { useTopbar } from '../topbar'
 
@@ -85,7 +84,12 @@ function hostOf(u) {
 const filtered = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
   return sites.value.filter(s => {
-    if (activeCat.value !== 'all' && s.category !== activeCat.value) return false
+    if (activeCat.value === 'user_ai') {
+      // 「自建」标签：只看 AI 助手接入的站点
+      if (s.source !== 'user_ai') return false
+    } else if (activeCat.value !== 'all' && s.category !== activeCat.value) {
+      return false
+    }
     if (onlyMissing.value && s.hasTask) return false
     if (!kw) return true
     return (s.name + ' ' + hostOf(s.url) + ' ' + (s.id || '')).toLowerCase().includes(kw)
@@ -135,7 +139,9 @@ function toggleExpand(key) {
 }
 
 function chipCount(key) {
-  return key === 'all' ? sites.value.length : sites.value.filter(s => s.category === key).length
+  if (key === 'all') return sites.value.length
+  if (key === 'user_ai') return sites.value.filter(s => s.source === 'user_ai').length
+  return sites.value.filter(s => s.category === key).length
 }
 
 const GROUP_ICON = {
@@ -174,17 +180,6 @@ function dotClass(t) {
 
 function openSite(s) { drawerSite.value = s }
 
-// ---------- AI 帮我接入 ----------
-const aiOpen = ref(false)
-function onAiSubmitted(id) {
-  aiOpen.value = false
-  emit('go', 'ai-explore', id)
-}
-function goAiSettings() {
-  aiOpen.value = false
-  emit('go', 'settings')
-}
-
 function onSaved() {
   drawerSite.value = null
   load()
@@ -202,14 +197,12 @@ function onSaved() {
               @click="activeCat = c.key">
           <span>{{ c.label }}</span><span class="chip-n">{{ chipCount(c.key) }}</span>
         </span>
+        <!-- 「自建」：AI 助手接入的站点（source=user_ai），位置放分类最后 -->
+        <span class="chip" :class="{ active: activeCat === 'user_ai' }" @click="activeCat = 'user_ai'">
+          <span>自建</span><span class="chip-n">{{ chipCount('user_ai') }}</span>
+        </span>
       </div>
       <div class="toolbar-right">
-        <button class="btn sm primary" @click="aiOpen = true">
-          <span style="display:inline-flex;align-items:center;gap:5px">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6z"/></svg>
-            AI 帮我接入
-          </span>
-        </button>
         <input ref="searchInput" class="input" style="width:210px" v-model="keyword" :placeholder="isMobile ? '搜索站点' : '搜索站点或域名'" />
         <label class="check-lite">
           <input type="checkbox" v-model="onlyMissing" />
@@ -271,10 +264,5 @@ function onSaved() {
           @saved="onSaved"
           @go="(...a) => emit('go', ...a)"
     />
-
-    <AiExploreDialog v-if="aiOpen"
-                     @close="aiOpen = false"
-                     @go-settings="goAiSettings"
-                     @submitted="onAiSubmitted" />
   </div>
 </template>

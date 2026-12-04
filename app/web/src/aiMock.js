@@ -1,25 +1,31 @@
-// AI 接入功能的 mock 数据层（后端并行开发期间，前端用它自测五种状态）。
+// AI 助手聊天页的 mock 数据层（后端并行开发期间，前端用它自测）。
 //
-// 用法：浏览器控制台执行下面任意一行后刷新页面：
-//   localStorage.setItem('aiMock', 'unconfigured')       // 设置未配置（引导态）
-//   localStorage.setItem('aiMock', 'running')            // 探索中途（永远停在第三步，测持续轮询 + 409）
-//   localStorage.setItem('aiMock', 'done-success')       // 完成 + 试跑 success
-//   localStorage.setItem('aiMock', 'done-manual')        // 完成 + 试跑 manual（只能人工）
-//   localStorage.setItem('aiMock', 'failed')             // 探索 failed（带 error 明文）
-//   localStorage.setItem('aiMock', 'accept-unsupported') // 完成 + 「加入任务库」后端未实现（501）
-//   localStorage.removeItem('aiMock')                    // 关闭 mock，恢复真实接口
+// 用法：浏览器控制台执行下面任意一行后刷新页面（或 URL 加 ?aiMock=<场景>）：
+//   localStorage.setItem('aiMock', 'chat-happy')  // 全流程：丢 URL→引导→贴凭据→进度→草稿→accept/contribute
+//   localStorage.setItem('aiMock', 'chat-failed') // 贴凭据后失败（平静呈现 + 重试可用）
+//   localStorage.setItem('aiMock', 'chat-409')    // 发起时 409：已有会话进行中
+//   localStorage.setItem('aiMock', 'unconfigured')// AI 未配置（页面横幅引导）
+//   localStorage.setItem('aiMock', 'sites-userai')// 任务大厅/我的任务：自建站点与任务（source/verified）
+//   localStorage.removeItem('aiMock')             // 关闭 mock，恢复真实接口
 //
 // 字段名与 API 契约一一对应，不许有任何出入：
 //   GET  /api/settings/ai            -> {baseUrl, model, hasKey}
 //   PUT  /api/settings/ai            body {baseUrl, apiKey, model}（apiKey 空串 = 不修改已存值）
 //   POST /api/settings/ai/test       -> {ok, message, latencyMs}
-//   POST /api/agent/explore          body {url, credentials: {name: value}, note?} -> {id}（409 = 已有任务在跑）
-//   GET  /api/agent/explore/:id      -> {status, steps, draft?, error?}
-//   POST /api/agent/explore/:id/accept
+//   POST /api/agent/chat             body {text} -> {id}（409 带运行中会话 id）
+//   GET  /api/agent/chat/:id         -> {status, stage, messages, error?}
+//   POST /api/agent/chat/:id/reply   body {text, credentials?} -> {ok}
+//   POST /api/agent/chat/:id/accept  -> {ok, taskId}
+//   POST /api/agent/chat/:id/contribute -> {ok, content}
+//
+// messages 元素：{role:'user'|'ai', text, at, kind?, step?, draft?}
+//   kind=progress：进度窄条（step=步骤名，text=该步说明）
+//   kind=draft：草稿卡（draft={yaml, lint, trial}）
 //
 // 后端就绪后：删掉本文件，并去掉 api.js 顶部对 mockReq 的引用即可。
 
 const KEY = 'aiMock'
+const LAST_CHAT_KEY = 'aiChatLast' // 聊天页「刷新回到最近会话」用的 localStorage 键，与 AiChat.vue 一致
 
 function scenarioOf() {
   // 场景两个入口：URL 查询参数 ?aiMock=<场景>（便于自动化测试），或 localStorage['aiMock']
@@ -69,27 +75,9 @@ function connTest(b = {}) {
   return { ok: true, message: `模型 ${b.model || aiCfg.model} 可用`, latencyMs: 421 }
 }
 
-// ---------------- 探索任务 ----------------
-const CANON = ['访问站点', '分析页面', '探测接口', '生成规则草稿', '验证草稿', '产出报告'] // 与后端 types.go Step* 一致
-
-const DETAIL = {
-  ok: [
-    'GET 站点首页返回 200，用时 1.1s',
-    '登录态有效；识别到签到入口在 /user 页',
-    '找到候选接口 POST /api/checkin（响应里有积分字段）',
-    '规则草稿 v1 已生成：1 个请求步骤 + 积分采集',
-    '试跑一次签到：返回 success，积分 +5',
-    '草稿与试跑结论已就绪，请在下方确认'
-  ],
-  manual: [
-    'GET 站点首页返回 200，用时 1.4s',
-    '签到按钮由 JS 渲染，静态 HTML 里没有直接接口',
-    '未找到可安全重放的签到接口（防重放 token 一次性）',
-    '生成提醒型草稿：每天定时提醒手动签到',
-    '试跑：成功打开页面，确认登录态有效',
-    '结论：本站暂时只能人工签到，草稿已就绪'
-  ]
-}
+// ---------------- 聊天会话 ----------------
+// 步骤名与后端 app/internal/agent/types.go 的 Step* 常量保持一致
+const CANON = ['访问站点', '分析页面', '探测接口', '生成规则草稿', '验证草稿', '产出报告']
 
 const DRAFT_OK = {
   yaml: `# AI 生成的接入规则草稿（加入任务库后可在「我的任务」里调整）
@@ -117,109 +105,224 @@ reward:
   }
 }
 
-const DRAFT_MANUAL = {
-  yaml: `# AI 生成的提醒型草稿（本站暂无法全自动签到）
+const CONTRIBUTE_CONTENT = `【任务通投稿】Example 每日签到规则
+
+# 由 AI 助手生成并试跑通过的接入规则
 site: example
-name: Example 签到提醒
+name: Example 每日签到
 category: forum
-capability: remind
+capability: checkin
 steps:
-  - open: "https://example.com/user"
-  - check:
-      selector: ".checkin-btn"
-      note: "按钮由 JS 渲染，无固定接口"
-notify:
-  - event: manual
-    text: "记得去 Example 点一下签到"`,
-  lint: [],
-  trial: {
-    status: 'manual',
-    checkResult: '未执行自动签到试跑',
-    detail: '签到按钮带一次性防重放 token，自动重放会被站点记为异常操作。已生成提醒型任务：每天在固定时间提醒你手动签到。'
-  }
+  - request:
+      method: POST
+      url: "https://example.com/api/checkin"
+      headers:
+        cookie: "{{ credential.cookie }}"
+      expect:
+        status: 200
+        body_contains: "success"
+reward:
+  - capture: "{{ $.data.points }}"
+    as: 积分
+
+说明：POST /api/checkin 即签到接口，响应 body 含 success 字段；
+积分字段在 data.points。已在 2026-12 验证可用。`
+
+// 从用户第一句话里抠出 URL（没有就用示例站）
+function urlOf(text) {
+  const m = String(text || '').match(/https?:\/\/[^\s，。,]+/i)
+  return m ? m[0] : 'https://example.com'
 }
 
-let tasks = {}
-let seq = 0
+const chats = {}
+let chatSeq = 0
+let runningExistId = '' // chat-409 场景里预置的「进行中」会话
 
-function startExplore(b = {}) {
-  const sc = scenarioOf()
-  // 「running」场景里保留一个永远跑不完的任务：既能测持续轮询，也能测 409（再发一条就撞上）
-  if (sc === 'running') {
-    for (const id of Object.keys(tasks)) {
-      if (tasks[id].scenario === 'running') return fail(409, '已有探索任务在跑，等它结束再发新的', { id })
+function newChat(text) {
+  const id = 'chat' + (++chatSeq) + '-' + (Date.now() % 100000)
+  const now = Math.floor(Date.now() / 1000)
+  chats[id] = {
+    id,
+    scenario: scenarioOf(), // 创建时刻的场景；之后切场景不影响已存在的会话
+    url: urlOf(text),
+    t0: now,
+    creds: false,
+    replyAt: 0,
+    retried: false,
+    accepted: false,
+    fixed: null // 开场白会话的一次性问答
+  }
+  return chats[id]
+}
+
+// 第一阶段（还没贴凭据）：1.5s 内 running，之后 waiting 等凭据
+function chatMsgsBeforeCreds(c, now) {
+  const el = now - c.t0
+  const msgs = [
+    { role: 'user', text: `帮我接入 ${c.url} 的签到`, at: c.t0 },
+  ]
+  if (el < 1.5) {
+    msgs.push({ role: 'ai', text: `好嘞，我先去看看 ${c.url} 的页面结构…`, at: c.t0 + 1 })
+    msgs.push({ role: 'ai', kind: 'progress', step: CANON[0], text: '进行中…', at: c.t0 + 1 })
+    return { status: 'running', stage: 'visit', msgs }
+  }
+  msgs.push({ role: 'ai', text: `好嘞，我先去看看 ${c.url} 的页面结构…`, at: c.t0 + 1 })
+  msgs.push({ role: 'ai', kind: 'progress', step: CANON[0], text: '返回 200，用时 1.1s', at: c.t0 + 2 })
+  msgs.push({ role: 'ai', kind: 'progress', step: CANON[1], text: '识别到登录页与签到入口在 /user 页', at: c.t0 + 3 })
+  msgs.push({
+    role: 'ai',
+    text: '需要这个站的登录凭据才能继续：把 Cookie 或账号密码贴到下面的输入框发我（选「凭据」模式），我来试登录并探测签到接口。',
+    at: c.t0 + 4
+  })
+  return { status: 'waiting', stage: 'credentials', msgs }
+}
+
+// 第二阶段（贴过凭据）：2s 探测接口 → 4s 出草稿（ready）
+// chat-failed 场景在 4s 时转 failed；点重试（reply）后按 happy 流程重跑
+function chatMsgsAfterCreds(c, now) {
+  const el2 = now - c.replyAt
+  const base = chatMsgsBeforeCreds(c, c.t0 + 9).msgs // waiting 阶段的消息全部保留在前
+  base.push({ role: 'user', text: c.credNote || '（已贴凭据：cookie）', at: c.replyAt })
+  if (c.scenario === 'chat-failed' && el2 >= 4 && !c.retried) {
+    base.push({ role: 'ai', text: '收到，正在试登录并探测签到接口…', at: c.replyAt + 1 })
+    base.push({ role: 'ai', kind: 'progress', step: CANON[2], text: '防护页拿不到真实内容，无法继续分析', at: c.replyAt + 3 })
+    return {
+      status: 'failed',
+      stage: 'probe',
+      msgs: base,
+      error: '站点被 Cloudflare 防护拦截（HTTP 403），AI 无法读取页面内容。建议：在「设置 → 连接」里配置代理后再试；或换个时段重试。'
     }
   }
-  const id = 'exp' + (++seq) + '-' + (Date.now() % 100000)
-  tasks[id] = {
-    id,
-    scenario: sc,
-    url: (b.url || 'https://example.com').trim(),
-    t0: Math.floor(Date.now() / 1000)
+  base.push({ role: 'ai', text: '收到，正在试登录并探测签到接口…', at: c.replyAt + 1 })
+  if (el2 < 2) {
+    base.push({ role: 'ai', kind: 'progress', step: CANON[2], text: '进行中…', at: c.replyAt + 1 })
+    return { status: 'running', stage: 'probe', msgs: base }
   }
-  return ok({ id }, 260)
+  if (el2 < 4) {
+    base.push({ role: 'ai', kind: 'progress', step: CANON[2], text: '找到候选接口 POST /api/checkin（响应里有积分字段）', at: c.replyAt + 2 })
+    base.push({ role: 'ai', kind: 'progress', step: CANON[3], text: '规则草稿 v1 已生成：1 个请求步骤 + 积分采集', at: c.replyAt + 3 })
+    return { status: 'running', stage: 'draft', msgs: base }
+  }
+  base.push({ role: 'ai', kind: 'progress', step: CANON[2], text: '找到候选接口 POST /api/checkin（响应里有积分字段）', at: c.replyAt + 2 })
+  base.push({ role: 'ai', kind: 'progress', step: CANON[3], text: '规则草稿 v1 已生成：1 个请求步骤 + 积分采集', at: c.replyAt + 3 })
+  base.push({ role: 'ai', text: '草稿出来了，AI 的判断不一定全对，检查下面的规则和试跑结果再决定。', at: c.replyAt + 4 })
+  base.push({ role: 'ai', kind: 'draft', draft: DRAFT_OK, at: c.replyAt + 4 })
+  return { status: 'ready', stage: 'done', msgs: base }
 }
 
-function stepAt(t, i) { return t.t0 + 2 + i * 2 }
-
-function exploreGet(id) {
-  const t = tasks[id]
-  if (!t) return fail(404, '探索任务不存在或已过期')
-  const el = Math.floor(Date.now() / 1000) - t.t0
-
-  // running：永远停在第三步「探测接口」
-  if (t.scenario === 'running') {
-    return ok({
-      status: 'running',
-      steps: [
-        { name: CANON[0], status: 'done', detail: `GET ${t.url} 返回 200，用时 1.1s`, at: stepAt(t, 0) },
-        { name: CANON[1], status: 'done', detail: '登录态有效；识别到签到入口在 /user 页面', at: stepAt(t, 1) },
-        { name: CANON[2], status: 'running', detail: '正在比对 3 个候选接口的响应特征…', at: stepAt(t, 2) }
-      ]
-    }, 120)
+function chatGet(id) {
+  const c = chats[id]
+  if (!c) return fail(404, '会话不存在或已过期')
+  if (c.accepted) {
+    const d = chatMsgsAfterCreds(c, c.replyAt + 10)
+    return ok({ status: 'accepted', stage: 'accepted', messages: d.msgs }, 120)
   }
-
-  // failed：约 6 秒后失败，error 用明文说清原因与建议
-  if (t.scenario === 'failed') {
-    if (el < 3) return ok({ status: 'running', steps: [{ name: CANON[0], status: 'running', detail: `GET ${t.url} …`, at: stepAt(t, 0) }] }, 120)
-    if (el < 6) return ok({
-      status: 'running',
-      steps: [
-        { name: CANON[0], status: 'done', detail: `GET ${t.url} 返回 403（Cloudflare 防护页）`, at: stepAt(t, 0) },
-        { name: CANON[1], status: 'running', detail: '尝试从防护页里提取真实内容…', at: stepAt(t, 1) }
-      ]
-    }, 120)
-    return ok({
-      status: 'failed',
-      steps: [
-        { name: CANON[0], status: 'done', detail: `GET ${t.url} 返回 403（Cloudflare 防护页）`, at: stepAt(t, 0) },
-        { name: CANON[1], status: 'failed', detail: '防护页拿不到真实内容，无法继续分析', at: stepAt(t, 1) }
-      ],
-      error: '站点被 Cloudflare 防护拦截（HTTP 403），AI 无法读取页面内容。建议：在「设置 → 连接」里配置代理后再试；或换个时段重试。'
-    }, 120)
-  }
-
-  // done-success / done-manual / accept-unsupported：约 15 秒内逐步推进到完成
-  const kind = t.scenario === 'done-manual' ? 'manual' : 'ok'
-  const phase = Math.min(6, Math.floor(el / 2.5))
-  if (phase < 6) {
-    const steps = []
-    for (let i = 0; i < phase; i++) steps.push({ name: CANON[i], status: 'done', detail: DETAIL[kind][i], at: stepAt(t, i) })
-    steps.push({ name: CANON[phase], status: 'running', detail: '进行中…', at: stepAt(t, phase) })
-    return ok({ status: 'running', steps }, 120)
-  }
-  return ok({
-    status: 'done',
-    steps: CANON.map((n, i) => ({ name: n, status: 'done', detail: DETAIL[kind][i], at: stepAt(t, i) })),
-    draft: kind === 'manual' ? DRAFT_MANUAL : DRAFT_OK
-  }, 120)
+  if (c.fixed) return ok({ status: c.fixed.status, stage: 'answer', messages: c.fixed.messages }, 120)
+  const now = Math.floor(Date.now() / 1000)
+  const d = c.creds ? chatMsgsAfterCreds(c, now) : chatMsgsBeforeCreds(c, now)
+  return ok({ status: d.status, stage: d.stage, messages: d.msgs, error: d.error }, 120)
 }
 
-function acceptExplore(id) {
-  const t = tasks[id]
-  if (!t) return fail(404, '探索任务不存在或已过期')
-  if (t.scenario === 'accept-unsupported') return fail(501, '「加入任务库」还没有开放，等下个版本')
-  return ok({ ok: true }, 300)
+function chatStart(b = {}) {
+  const sc = scenarioOf()
+  if (sc === 'chat-409') {
+    // 预置一个进行中的会话，409 body 带它的 id，「继续那个会话」要能打开
+    if (!runningExistId) runningExistId = newChat('帮我接入 https://example.com 的签到').id
+    return fail(409, '已有会话进行中', { id: runningExistId })
+  }
+  const text = String(b.text || '').trim()
+  if (!text) return fail(400, '消息不能为空')
+  const c = newChat(text)
+  // 没有 URL 的开场白：AI 回一句引导就停，等用户贴 URL
+  if (!/https?:\/\//i.test(text)) {
+    const now = Math.floor(Date.now() / 1000)
+    c.fixed = {
+      status: 'ready',
+      messages: [
+        { role: 'user', text, at: now },
+        { role: 'ai', text: '把网站地址发我（https:// 开头），再告诉我你想干什么——签到、领积分还是保活。我会自己分析页面、找接口、生成接入规则，你只需要贴一次凭据。', at: now + 1 }
+      ]
+    }
+  }
+  return ok({ id: c.id }, 260)
+}
+
+function chatReply(id, b = {}) {
+  const c = chats[id]
+  if (!c) return fail(404, '会话不存在或已过期')
+  const now = Math.floor(Date.now() / 1000)
+  const credVal = b.credentials && (b.credentials.value || b.credentials.cookie || b.credentials.token)
+  const text = String(b.text || '').trim()
+  const combined = (text + ' ' + (credVal || '')).trim()
+  if (c.fixed) {
+    // 开场白会话：用户补了 URL 就转入正常探索流程；否则追问一次引导
+    if (/https?:\/\//i.test(combined)) {
+      c.fixed = null
+      c.url = urlOf(combined)
+      c.t0 = now
+      return ok({ ok: true }, 200)
+    }
+    c.fixed.messages.push(
+      { role: 'user', text: text || '（已贴凭据）', at: now },
+      { role: 'ai', text: '还差一个网站地址：把 https:// 开头的站点链接发我就可以开始了。', at: now + 1 }
+    )
+    return ok({ ok: true }, 200)
+  }
+  if (!c.creds) {
+    c.creds = true
+    c.replyAt = now
+    c.credNote = credVal ? `（已贴凭据：${String(credVal).slice(0, 24)}…）` : (text || '（已贴凭据）')
+  } else {
+    // 重试 / 追问：重跑第二阶段
+    c.replyAt = now
+    c.retried = true
+  }
+  return ok({ ok: true }, 200)
+}
+
+function chatAccept(id) {
+  const c = chats[id]
+  if (!c) return fail(404, '会话不存在或已过期')
+  c.accepted = true
+  return ok({ ok: true, taskId: 'task-mock-' + id.slice(-4) }, 300)
+}
+
+function chatContribute(id) {
+  const c = chats[id]
+  if (!c) return fail(404, '会话不存在或已过期')
+  return ok({ ok: true, content: CONTRIBUTE_CONTENT }, 300)
+}
+
+// ---------------- 任务大厅：自建站点/任务（source + verified 字段） ----------------
+function sitesList() {
+  if (scenarioOf() !== 'sites-userai') return null // 只有这个场景才拦 /api/sites
+  const now = Math.floor(Date.now() / 1000)
+  return {
+    sites: [
+      { id: 'mock-userai-1', name: 'AI 接入的示例站', url: 'https://example.com', category: 'forum', categoryText: '论坛', hasTask: true, multiTask: false, source: 'user_ai', verified: false, lastStatus: 'success', lastMessage: 'AI 生成的任务第一次执行成功' },
+      { id: 'mock-userai-2', name: 'AI 接入的已验证站', url: 'https://demo.example.org', category: 'forum', categoryText: '论坛', hasTask: true, multiTask: false, source: 'user_ai', verified: true, lastStatus: 'success', lastMessage: '已连续 7 天执行成功' },
+      { id: 'mock-builtin-1', name: '内置示例论坛', url: 'https://bbs.example.net', category: 'forum', categoryText: '论坛', hasTask: true, multiTask: true, source: 'builtin', lastStatus: 'already', lastMessage: '' },
+      { id: 'mock-rulesync-1', name: '规则库同步站', url: 'https://sync.example.io', category: 'other', categoryText: '其他', hasTask: false, multiTask: false, source: 'rulesync' }
+    ],
+    categories: [
+      { key: 'forum', label: '论坛' },
+      { key: 'other', label: '其他' }
+    ],
+    ts: now
+  }
+}
+
+// 「我的任务」的自建任务（带 source/verified，前端据此渲染待验证/已验证徽标）
+function tasksList() {
+  if (scenarioOf() !== 'sites-userai') return null
+  const now = Math.floor(Date.now() / 1000)
+  return {
+    tasks: [
+      { id: 't-userai-1', siteId: 'mock-userai-1', taskKey: '每日签到', taskKind: 'checkin', name: 'AI 接入的示例站',
+        enabled: true, lastStatus: 'success', okCount: 3, badCount: 0, nextRunAt: now + 3600, createdAt: now - 86400,
+        lastMessage: 'AI 生成的任务第一次执行成功', source: 'user_ai', verified: false }
+    ]
+  }
 }
 
 // ---------------- 统一入口：api.js 的 req 最先问这里 ----------------
@@ -231,10 +334,25 @@ export function mockReq(method, path, body) {
     if (method === 'PUT') return ok(settingsPut(body), 200)
   }
   if (p === '/api/settings/ai/test' && method === 'POST') return ok(connTest(body), 500)
-  if (p === '/api/agent/explore' && method === 'POST') return startExplore(body)
-  let m = p.match(/^\/api\/agent\/explore\/([^/]+)\/accept$/)
-  if (m && method === 'POST') return acceptExplore(m[1])
-  m = p.match(/^\/api\/agent\/explore\/([^/]+)$/)
-  if (m && method === 'GET') return exploreGet(m[1])
+  if (p === '/api/agent/chat' && method === 'POST') return chatStart(body)
+  let m = p.match(/^\/api\/agent\/chat\/([^/]+)\/reply$/)
+  if (m && method === 'POST') return chatReply(m[1], body)
+  m = p.match(/^\/api\/agent\/chat\/([^/]+)\/accept$/)
+  if (m && method === 'POST') return chatAccept(m[1])
+  m = p.match(/^\/api\/agent\/chat\/([^/]+)\/contribute$/)
+  if (m && method === 'POST') return chatContribute(m[1])
+  m = p.match(/^\/api\/agent\/chat\/([^/]+)$/)
+  if (m && method === 'GET') return chatGet(m[1])
+  if (p === '/api/sites' && method === 'GET') {
+    const d = sitesList()
+    if (d) return ok(d, 120)
+  }
+  if (p === '/api/tasks' && method === 'GET') {
+    const d = tasksList()
+    if (d) return ok(d, 120)
+  }
   return null // 其它路径不拦，继续走真实请求
 }
+
+// 导出给 Node 单测：真实 localStorage/location 不可用时也能驱动场景切换
+export const __internals = { scenarioOf, LAST_CHAT_KEY }
