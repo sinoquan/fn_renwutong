@@ -608,32 +608,26 @@ func (s *Service) chatActionTurn(ctx context.Context, sess *ChatSession, set AIS
 	history := s.chatHistoryForLLM(sess)
 	history = append(history, ai.Message{Role: ChatRoleUser, Content: userText})
 
-	raw, err := llm.Chat(ctx, ai.ChatRequest{
+	raw, err := ai.ChatJSON(ctx, llm, ai.ChatRequest{
 		System:      chatSystemPrompt(sess),
 		Messages:    history,
 		Temperature: 0.3,
-		MaxTokens:   1200,
+		MaxTokens:   2000,
+	}, func(raw string) error {
+		_, perr := ParseChatTurn(raw)
+		return perr
 	})
 	if err != nil {
-		// LLM 挂了不判死会话：如实回一句，用户可以再发。
+		// 网络故障或两次解析都失败：如实回一句，响应片段在错误里，用户可以再发。
 		s.chatAppend(sess, ChatRoleAI, ChatKindText,
-			"AI 暂时没连上（"+shortMsg(err.Error())+"）。请稍后再发一次。")
+			"这条回复出了问题（"+shortMsg(err.Error())+"）。请再发一次。")
 		s.chatEndRound(sess, prevStatus, "")
 		return
 	}
-	turn, perr := ParseChatTurn(raw)
-	reply := ""
-	if perr != nil {
-		// 解析失败：把原文裁剪后当回复兜底 —— 绝不静默吞掉模型的话。
-		reply = truncateRunes(strings.TrimSpace(raw), 1200)
-		if reply == "" {
-			reply = "（AI 返回了无法解析的内容，请再发一次）"
-		}
-	} else {
-		reply = strings.TrimSpace(turn.Reply)
-		if reply == "" {
-			reply = "好的。"
-		}
+	turn, _ := ParseChatTurn(raw)
+	reply := strings.TrimSpace(turn.Reply)
+	if reply == "" {
+		reply = "好的。"
 	}
 
 	// 凭据提取：LLM 返回的凭据 + 文本脱敏判定。

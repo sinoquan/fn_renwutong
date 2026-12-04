@@ -140,32 +140,24 @@ func fetchPage(ctx context.Context, nc *netx.Client, rawURL string, allowed []st
 	return page{status: resp.StatusCode, body: string(b), url: final}, nil
 }
 
-// analyzePage 调 LLM 分析页面。解析/调用失败重试一次（模型偶尔不听话），
-// 两次都失败就放弃 —— 不硬编造分析结果。
+// analyzePage 调 LLM 分析页面。ChatJSON 内部失败自动纠错重试一次
+// （模型偶尔无视 JSON 指令，原样重发等于重复失败），两次都失败就
+// 放弃 —— 不硬编造分析结果。
 func (s *Service) analyzePage(ctx context.Context, llm ai.Client, run *Run, html string) (Analysis, error) {
-	var lastErr error
-	for attempt := 0; attempt < 2; attempt++ {
-		raw, err := llm.Chat(ctx, ai.ChatRequest{
-			System:      analyzeSystemPrompt(),
-			Messages:    []ai.Message{{Role: "user", Content: analyzeUserPrompt(run.URL, run.Note, html)}},
-			Temperature: 0.2,
-			MaxTokens:   2000,
-		})
-		if err != nil {
-			lastErr = err
-			continue
-		}
-		an, perr := ParseAnalysis(raw)
-		if perr != nil {
-			lastErr = fmt.Errorf("AI 返回无法解析：%w", perr)
-			continue
-		}
-		return an, nil
+	raw, err := ai.ChatJSON(ctx, llm, ai.ChatRequest{
+		System:      analyzeSystemPrompt(),
+		Messages:    []ai.Message{{Role: "user", Content: analyzeUserPrompt(run.URL, run.Note, html)}},
+		Temperature: 0.2,
+		MaxTokens:   4000,
+	}, func(raw string) error {
+		_, perr := ParseAnalysis(raw)
+		return perr
+	})
+	if err != nil {
+		return Analysis{}, err
 	}
-	if lastErr == nil {
-		lastErr = errors.New("分析失败")
-	}
-	return Analysis{}, lastErr
+	an, _ := ParseAnalysis(raw)
+	return an, nil
 }
 
 // probeHints 逐个探测分析给出的入口。只允许站点主域（netx.EnsureHost 把关），
@@ -245,7 +237,7 @@ func (s *Service) draftCore(ctx context.Context, llm ai.Client, run *Run,
 		System:      draftSystemPrompt(),
 		Messages:    []ai.Message{{Role: "user", Content: user}},
 		Temperature: 0.1,
-		MaxTokens:   4096,
+		MaxTokens:   8192,
 	})
 	if err != nil {
 		return "", err
