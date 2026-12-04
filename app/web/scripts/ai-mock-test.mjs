@@ -84,7 +84,7 @@ async function main() {
   store.set('aiMock', 'done-manual')
   r = await mockReq('POST', '/api/agent/explore', { url: 'https://d.com', credentials: {} })
   const id3 = r.id
-  await sleep(14500)
+  await sleep(17000) // el 按秒 floor，真实流逝需 ≥15~16s，余量留 1s+ 防偶发
   r = await mockReq('GET', `/api/agent/explore/${id3}`)
   assert('manual 场景 done + trial manual', r.status === 'done' && r.draft.trial.status === 'manual', r.draft && r.draft.trial)
 
@@ -104,7 +104,7 @@ async function main() {
   store.set('aiMock', 'accept-unsupported')
   r = await mockReq('POST', '/api/agent/explore', { url: 'https://f.com', credentials: {} })
   const id5 = r.id
-  await sleep(14500)
+  await sleep(17000) // 同上，防 el 按 floor 的偶发不足
   r = await mockReq('GET', `/api/agent/explore/${id5}`)
   assert('accept-unsupported 也是 done+success 草稿', r.status === 'done' && r.draft.trial.status === 'success', r.status)
   try { await mockReq('POST', `/api/agent/explore/${id5}/accept`); assert('accept 501 应 reject', false) }

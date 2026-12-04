@@ -17,7 +17,9 @@ const props = defineProps({
 const emit = defineEmits(['go'])
 const toast = inject('toast')
 
-const CANON = ['访问站点', '分析页面', '探测接口', '生成草稿', '试跑验证', '产出报告']
+// 步骤名与后端 app/internal/agent/types.go 的 Step* 常量保持一致，
+// 否则 running 期间占位名与已完成步骤的真实名会两套文案并存。
+const CANON = ['访问站点', '分析页面', '探测接口', '生成规则草稿', '验证草稿', '产出报告']
 
 const loading = ref(true)
 const st = ref(null)            // 最近一次 GET /api/agent/explore/:id 的响应
