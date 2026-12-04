@@ -86,6 +86,9 @@ type chatResponse struct {
 	Choices []struct {
 		Message struct {
 			Content string `json:"content"`
+			// ReasoningContent 是推理型模型（DeepSeek-R1 类）的思考链字段。
+			// 部分网关只填它、content 留空 —— 空回参会让上层全部判「无 JSON」。
+			ReasoningContent string `json:"reasoning_content"`
 		} `json:"message"`
 	} `json:"choices"`
 	Error *struct {
@@ -143,7 +146,14 @@ func (c *OpenAICompat) Chat(ctx context.Context, req ChatRequest) (string, error
 	if len(cr.Choices) == 0 {
 		return "", fmt.Errorf("AI 响应缺少 choices：%s", bodySummary(body, 200))
 	}
-	return cr.Choices[0].Message.Content, nil
+	msg := cr.Choices[0].Message
+	if strings.TrimSpace(msg.Content) == "" && strings.TrimSpace(msg.ReasoningContent) != "" {
+		// content 空、思考链非空：推理型模型的答案大概率混在思考链尾部
+		// （ExtractJSON/ExtractYAML 是宽松提取，能救回来）；救不回来时
+		// 错误信息里的片段也让用户看到模型真实输出了什么。
+		return msg.ReasoningContent, nil
+	}
+	return msg.Content, nil
 }
 
 // bodySummary 生成单行摘要并控制长度。只用于错误信息，apiKey 不在响应体里。
