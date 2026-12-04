@@ -224,12 +224,26 @@ func (s *Service) probeHints(ctx context.Context, run *Run, allowed []string,
 	return out
 }
 
-// generateDraft 调 LLM 产出规则 YAML。围栏/杂质容忍见 ai.ExtractYAML。
+// generateDraft 调 LLM 产出规则 YAML（explore 路径的薄封装，无用户反馈）。
+// 围栏/杂质容忍见 ai.ExtractYAML。
 func (s *Service) generateDraft(ctx context.Context, llm ai.Client, run *Run,
 	an *Analysis, probes []ProbeResult) (string, error) {
+	return s.draftCore(ctx, llm, run, an, probes, "")
+}
+
+// draftCore 是生成草稿的可复用内核（explore 与 chat 共用）。
+// feedback 非空表示这是用户反馈驱动的重试：把上一稿的问题随 prompt 送给模型。
+func (s *Service) draftCore(ctx context.Context, llm ai.Client, run *Run,
+	an *Analysis, probes []ProbeResult, feedback string) (string, error) {
+	user := draftUserPrompt(run, an, probes, s.now().Format("2006-01-02"))
+	if strings.TrimSpace(feedback) != "" {
+		user += "\n\n## 用户反馈（上一稿的问题，这次必须修正）\n" +
+			truncateRunes(strings.TrimSpace(feedback), 2000) +
+			"\n\n请输出修正后的完整规则 YAML。"
+	}
 	raw, err := llm.Chat(ctx, ai.ChatRequest{
 		System:      draftSystemPrompt(),
-		Messages:    []ai.Message{{Role: "user", Content: draftUserPrompt(run, an, probes, s.now().Format("2006-01-02"))}},
+		Messages:    []ai.Message{{Role: "user", Content: user}},
 		Temperature: 0.1,
 		MaxTokens:   4096,
 	})
@@ -243,14 +257,22 @@ func (s *Service) generateDraft(ctx context.Context, llm ai.Client, run *Run,
 	return y, nil
 }
 
-// verifyDraft 验证草稿：YAML 语法 → lint → 加载成 RuleSite 真带凭据试跑（走现有 runSteps）。
-// P0 只有 HTTP：不注入浏览器/sidecar 执行器，草稿若声明 browser/sidecar 步骤
-// 会如实得到 browser_unavailable / sidecar_unavailable，而不是假成功。
+// verifyDraft 验证草稿（explore 路径的薄封装：草稿写进任务自己的目录）。
 func (s *Service) verifyDraft(ctx context.Context, run *Run, yamlText, mainHost string) *Draft {
+	return s.verifyDraftIn(ctx, run.Credentials, s.runDir(run.ID), yamlText, mainHost)
+}
+
+// verifyDraftIn 是验证草稿的可复用内核（explore 与 chat 共用）：
+// YAML 语法 → lint → 加载成 RuleSite 真带凭据试跑（走现有 runSteps）。
+// dir 是草稿落盘目录（哪怕验证没过，用户也能看到 AI 到底写了什么）；
+// creds 是试跑凭据。P0 只有 HTTP：不注入浏览器/sidecar 执行器，草稿若声明
+// browser/sidecar 步骤会如实得到 browser_unavailable / sidecar_unavailable，
+// 而不是假成功。
+func (s *Service) verifyDraftIn(ctx context.Context, creds map[string]string,
+	dir, yamlText, mainHost string) *Draft {
 	d := &Draft{YAML: yamlText, Lint: []LintItem{}}
-	// 草稿永远先落盘：哪怕验证没过，用户也能看到 AI 到底写了什么。
-	_ = os.MkdirAll(s.runDir(run.ID), 0o700)
-	_ = os.WriteFile(filepath.Join(s.runDir(run.ID), "draft.yaml"), []byte(yamlText), 0o600)
+	_ = os.MkdirAll(dir, 0o700)
+	_ = os.WriteFile(filepath.Join(dir, "draft.yaml"), []byte(yamlText), 0o600)
 
 	var pack sites.RulePack
 	if err := yaml.Unmarshal([]byte(yamlText), &pack); err != nil {
@@ -258,7 +280,7 @@ func (s *Service) verifyDraft(ctx context.Context, run *Run, yamlText, mainHost 
 		d.Trial = Trial{Status: model.StatusFailed, CheckResult: "未通过检查", Detail: "草稿存在 lint 问题，未进行试跑"}
 		return d
 	}
-	d.Lint = lintDraft(yamlText, s.runDir(run.ID), mainHost)
+	d.Lint = lintDraft(yamlText, dir, mainHost)
 	if len(d.Lint) > 0 {
 		d.Trial = Trial{Status: model.StatusFailed, CheckResult: "未通过检查", Detail: "草稿存在 lint 问题，未进行试跑"}
 		return d
@@ -266,7 +288,7 @@ func (s *Service) verifyDraft(ctx context.Context, run *Run, yamlText, mainHost 
 	rs := sites.NewRuleSite(pack, s.nc)
 	tctx, cancel := context.WithTimeout(ctx, trialTimeout)
 	defer cancel()
-	res, err := sites.RunTask(tctx, rs, "", run.Credentials)
+	res, err := sites.RunTask(tctx, rs, "", creds)
 	if err != nil {
 		d.Trial = Trial{Status: model.StatusFailed, CheckResult: "执行出错", Detail: shortMsg(err.Error())}
 		return d
@@ -407,10 +429,12 @@ func shortMsg(s string) string {
 	return clipBody(s, 200)
 }
 
-// firstNonEmpty 返回第一个非空串。
-func firstNonEmpty(a, b string) string {
-	if a != "" {
-		return a
+// firstNonEmpty 返回第一个非空串（变参：两个以上候选也直接可用）。
+func firstNonEmpty(ss ...string) string {
+	for _, s := range ss {
+		if s != "" {
+			return s
+		}
 	}
-	return b
+	return ""
 }

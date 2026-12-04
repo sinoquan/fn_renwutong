@@ -25,11 +25,18 @@ func TestMigrateFreshToV3(t *testing.T) {
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&v); err != nil {
 		t.Fatal(err)
 	}
-	if v != 3 {
-		t.Fatalf("新库的 user_version 应为 3，实际 %d", v)
+	// v4（AI 任务 source/verified 列）随 v3 一起执行；新库永远升到最新版本。
+	if v != 4 {
+		t.Fatalf("新库的 user_version 应为 4，实际 %d", v)
 	}
 	// 四个新列必须真实存在（ALTER 在 schema 之后执行）
 	for _, col := range []string{"task_key", "task_kind", "account_fp", "rule_state"} {
+		if !columnExists(t, s, col) {
+			t.Fatalf("tasks 缺少列 %s", col)
+		}
+	}
+	// v4 的两个新列同样必须存在。
+	for _, col := range []string{"source", "verified"} {
 		if !columnExists(t, s, col) {
 			t.Fatalf("tasks 缺少列 %s", col)
 		}

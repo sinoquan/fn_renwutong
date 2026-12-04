@@ -293,6 +293,16 @@ func (s *Scheduler) runTask(ctx context.Context, task *model.Task, trigger strin
 			if task.Attempt > 0 {
 				_ = s.st.SetAttempt(task.ID, 0)
 			}
+			// 「已验证」位：任务首次定时执行 success/already 即置真。
+			// AI 生成的任务靠它从「试跑通过」升级成「真跑通过」；内置/在线规则的
+			// 任务同样适用（用用户自己的账号跑通 = 对用户而言已验证）。置失败只记日志。
+			if result.Status == model.StatusSuccess || result.Status == model.StatusAlready {
+				if !task.Verified {
+					if err := s.st.SetTaskVerified(task.ID, true); err != nil {
+						slog.Warn("标记任务已验证失败", "task", task.ID, "err", err)
+					}
+				}
+			}
 		}
 	} else {
 		// 手动执行不推进计划、不写幂等键、不计入成功率。

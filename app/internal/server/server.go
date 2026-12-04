@@ -163,6 +163,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/agent/explore", s.handleAgentExplore)
 	mux.HandleFunc("GET /api/agent/explore/{id}", s.handleAgentExploreStatus)
 	mux.HandleFunc("POST /api/agent/explore/{id}/accept", s.handleAgentAccept)
+	// P0.1 对话式接入：chat 会话（explore 接口保留，前端切换后自然退役）
+	mux.HandleFunc("POST /api/agent/chat", s.handleChatStart)
+	mux.HandleFunc("GET /api/agent/chat/{id}", s.handleChatStatus)
+	mux.HandleFunc("POST /api/agent/chat/{id}/reply", s.handleChatReply)
+	mux.HandleFunc("POST /api/agent/chat/{id}/accept", s.handleChatAccept)
+	mux.HandleFunc("POST /api/agent/chat/{id}/contribute", s.handleChatContribute)
 	mux.HandleFunc("POST /api/proxy/test", s.handleProxyTest)
 	mux.HandleFunc("GET /api/update/check", s.handleUpdateCheck)
 	mux.HandleFunc("POST /api/update/apply", s.handleUpdateApply)
@@ -505,6 +511,10 @@ func (s *Server) handleSites(w http.ResponseWriter, r *http.Request) {
 	out := make([]item, 0, len(all))
 	for _, site := range all {
 		info := site.Info()
+		// 来源缺省 builtin：Go 内核站点与老规则都没标，前端不用判空。
+		if info.Source == "" {
+			info.Source = "builtin"
+		}
 		it := item{SiteInfo: info, Fields: site.Fields(), CategoryTxt: sites.CategoryLabel(info.Category)}
 		specs := specsFor(site)
 		if specs == nil {

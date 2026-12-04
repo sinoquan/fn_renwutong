@@ -84,6 +84,10 @@ func (s *Server) buildTaskViews(tasks []*model.Task) []*model.Task {
 		}
 		// 账号短标识：前端按它把"一个号的 N 条任务"合成一行
 		tc.AccountKey = accountKeyOf(tc.AccountFP)
+		// 来源缺省 builtin：历史任务/手动创建的都没标，前端不用判空。
+		if tc.Source == "" {
+			tc.Source = "builtin"
+		}
 
 		site, hasSite := s.reg.Get(t.SiteID)
 		if hasSite {

@@ -106,8 +106,32 @@ func (s *Server) reloadRules() {
 		}
 		s.reg.Register(site)
 	}
+	// 用户 AI 生成规则（user_rules/）最后注册：优先级最高，
+	// 覆盖同名内置/在线规则（与 cmd/main.go 的启动加载顺序逐字一致）。
+	s.registerUserRules()
 	if rebound, refreshed := s.SyncTaskBindings(); rebound > 0 || refreshed > 0 {
 		slog.Info("任务绑定同步完成", "rebound", rebound, "refreshed", refreshed)
+	}
+}
+
+// registerUserRules 把数据目录 user_rules/ 下的规则注册进注册表。
+// 用户 AI 生成规则优先级最高：在所有内置/在线规则之后注册（后注册覆盖先注册），
+// 同 id 冲突时覆盖既有规则并打警告 —— 那是用户亲自确认过的草稿。
+// 目录不存在/为空时零开销返回（LoadRuleDir 对缺失目录返回空切片）。
+func (s *Server) registerUserRules() {
+	for _, site := range sites.LoadRuleDir(s.userRulesDir(), s.client) {
+		if rs, ok := site.(*sites.RuleSite); ok {
+			rs.SetSource("user_ai")
+			if s.ruleSetup != nil {
+				s.ruleSetup(rs)
+			}
+		}
+		if old, exists := s.reg.Get(site.Info().ID); exists {
+			if prev := old.Info(); prev.Source != "user_ai" {
+				slog.Warn("user_rules 规则覆盖既有规则", "rule", site.Info().ID, "prevSource", prev.Source)
+			}
+		}
+		s.reg.Register(site)
 	}
 }
 

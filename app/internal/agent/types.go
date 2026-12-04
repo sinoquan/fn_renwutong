@@ -102,9 +102,11 @@ type SettingsProvider interface {
 type ClientFactory func(s AISettings) ai.Client
 
 // Service 级错误。server 层按错误类型映射 HTTP 状态码：
-// ErrBusy → 409，ErrNoSettings / 其他 → 400，ErrNotFound → 404，ErrAcceptNotSupported → 501。
+// ErrBusy / ErrChatBusy → 409，ErrNoSettings / 其他 → 400，ErrNotFound → 404，
+// ErrAcceptNotSupported → 501（explore 的 accept 仍是占位）。
 var (
 	ErrBusy               = errors.New("已有探索任务在运行，请等待完成后再发起")
+	ErrChatBusy           = errors.New("已有会话在处理中，请等待当前会话结束后再操作")
 	ErrNoSettings         = errors.New("AI 未配置：请先在设置里填写 Base URL、API Key 与模型名")
 	ErrNotFound           = errors.New("探索任务不存在")
 	ErrAcceptNotSupported = errors.New("草稿确认入库将在后续版本提供：请先复制 YAML 自行验证")

@@ -17,6 +17,7 @@ import (
 	"renwutong/internal/ai"
 	"renwutong/internal/crypto"
 	"renwutong/internal/netx"
+	"renwutong/internal/rulesync"
 	"renwutong/internal/sites"
 	"renwutong/internal/store"
 )
@@ -35,7 +36,10 @@ func newAITestServer(t *testing.T) *Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return New(st, sites.NewRegistry(), nil, key, nil, netx.New(), dir, "", "test", nil)
+	// rulesync 用真实实例（progDir 也指临时目录，避免加载到仓库自带规则）：
+	// chat accept 与 user_rules 测试要走 reloadRules，它内部会调 LocalRulesDir。
+	return New(st, sites.NewRegistry(), nil, key, nil, netx.New(), dir, "", "test",
+		rulesync.New(netx.New(), dir, dir))
 }
 
 // callHandler 直调 handler 并断言状态码，返回解码后的 JSON 响应。

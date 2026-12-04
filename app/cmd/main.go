@@ -300,6 +300,22 @@ func main() {
 	if len(updatedRules) > 0 {
 		slog.Info("已加载在线更新的规则", "count", len(updatedRules))
 	}
+	// 用户 AI 生成的规则（user_rules/）优先级最高：最后注册，覆盖内置与在线规则。
+	// 同 id 冲突打警告 —— 那是用户亲自确认过的草稿。热加载（reloadRules）
+	// 按同样的顺序注册（server/rules.go registerUserRules），两条路径保持一致。
+	userRules := sites.LoadRuleDir(filepath.Join(*dataDir, "user_rules"), client)
+	for _, s := range userRules {
+		if rs, ok := s.(*sites.RuleSite); ok {
+			rs.SetSource("user_ai")
+		}
+		if _, exists := reg.Get(s.Info().ID); exists {
+			slog.Warn("user_rules 规则覆盖既有规则", "rule", s.Info().ID)
+		}
+		reg.Register(s)
+	}
+	if len(userRules) > 0 {
+		slog.Info("已加载用户 AI 生成的规则", "count", len(userRules))
+	}
 	// Rousi（PeerGo）用 Go 内核实现覆盖规则库里的同名站点：规则版打 /attendance.php，
 	// 而 PeerGo 是 SPA、该路径只返回骨架页，规则版本身跑不通。
 	// 必须放在规则加载之后注册 —— Registry 是 map 赋值，后注册的覆盖先注册的。

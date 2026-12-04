@@ -30,26 +30,34 @@ type Service struct {
 	mu        sync.Mutex
 	runs      map[string]*Run
 	runningID string
-	dir       string // agent_runs 目录
-	prov      SettingsProvider
-	factory   ClientFactory
-	nc        *netx.Client
-	now       func() time.Time
+	// chats 是对话式会话（P0.1）。与 runs 并存：explore 接口保留，前端切到
+	// chat 后自然退役。单并发闸门是 chatRunningID（与 runningID 互不干扰）。
+	chats         map[string]*ChatSession
+	chatRunningID string
+	dir           string // agent_runs 目录
+	chatsDir      string // agent_chats 目录（每会话一个 <id>.json）
+	prov          SettingsProvider
+	factory       ClientFactory
+	nc            *netx.Client
+	now           func() time.Time
 }
 
 // NewService 构造服务并恢复历史任务。
 func NewService(dataDir string, prov SettingsProvider, nc *netx.Client) *Service {
 	s := &Service{
-		runs: map[string]*Run{},
-		dir:  filepath.Join(dataDir, "agent_runs"),
-		prov: prov,
-		nc:   nc,
-		now:  time.Now,
+		runs:     map[string]*Run{},
+		chats:    map[string]*ChatSession{},
+		dir:      filepath.Join(dataDir, "agent_runs"),
+		chatsDir: filepath.Join(dataDir, "agent_chats"),
+		prov:     prov,
+		nc:       nc,
+		now:      time.Now,
 	}
 	s.factory = func(a AISettings) ai.Client {
 		return ai.NewOpenAICompat(a.BaseURL, a.APIKey, a.Model)
 	}
 	s.recoverRuns()
+	s.recoverChats()
 	return s
 }
 

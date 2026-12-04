@@ -31,18 +31,18 @@ import (
 // v2.0.2 起多了一种写法：站点可以声明 tasks[]，一个站点挂多条任务。
 // 有 tasks[] 时站点级 Steps/Check 被忽略（PRD §3.1 行 2），不报错。
 type RulePack struct {
-	ID           string      `yaml:"id"`
-	Name         string      `yaml:"name"`
-	Aliases      []string    `yaml:"aliases"`
-	Category     string      `yaml:"category"`
-	Icon         string      `yaml:"icon"`
-	Summary      string      `yaml:"summary"`
-	Description  string      `yaml:"description"`
-	Risk         string      `yaml:"risk"`
-	RiskNote     string      `yaml:"riskNote"`
-	Version      string      `yaml:"version"`
-	UpdatedAt    string      `yaml:"updatedAt"`
-	AllowedHosts []string    `yaml:"allowedHosts"`
+	ID           string   `yaml:"id"`
+	Name         string   `yaml:"name"`
+	Aliases      []string `yaml:"aliases"`
+	Category     string   `yaml:"category"`
+	Icon         string   `yaml:"icon"`
+	Summary      string   `yaml:"summary"`
+	Description  string   `yaml:"description"`
+	Risk         string   `yaml:"risk"`
+	RiskNote     string   `yaml:"riskNote"`
+	Version      string   `yaml:"version"`
+	UpdatedAt    string   `yaml:"updatedAt"`
+	AllowedHosts []string `yaml:"allowedHosts"`
 	// CredDomains 是「用户凭据允许发往的主域集合」的显式声明（eTLD+1 级别，
 	// 如 PT 站镜像场景填 [m-team.cc, m-team.io]）。凭据域集合 =
 	// allowedHosts 推导的公共主域 ∪ credDomains（见 credhost.go）。
@@ -51,8 +51,8 @@ type RulePack struct {
 	//（internal/agent 的 prompt + lint 双闸），公共库投稿由人工审核。
 	CredDomains []string    `yaml:"credDomains"`
 	Fields      []FieldSpec `yaml:"fields"`
-	Steps        []StepSpec  `yaml:"steps"`
-	Check        CheckSpec   `yaml:"check"`
+	Steps       []StepSpec  `yaml:"steps"`
+	Check       CheckSpec   `yaml:"check"`
 	// Tasks 规则 v2：站点声明的多条任务。
 	Tasks []RuleTask `yaml:"tasks"`
 	// DefaultTask 指定哪条任务作为默认（老任务、站点卡片、验证页走这条）。
@@ -202,6 +202,9 @@ type RuleSite struct {
 	// nil = 未注入 → 按开启处理（设置项默认就是 true）；显式注入时以返回值决定。
 	// 用函数而不是 bool：设置页改完要立刻生效，不能等重启或重新加载规则。
 	autoFallback func() bool
+	// source 是规则来源标记：''（内置/在线，读方按 builtin 处理）| user_ai。
+	// 只有 user_rules/ 目录加载的规则会标 user_ai（见 server.registerUserRules）。
+	source string
 }
 
 // SetBrowserRunner 注入浏览器执行器。传 nil 表示"本机不支持浏览器步骤"。
@@ -216,6 +219,10 @@ func (r *RuleSite) SetAutoFallbackBrowser(fn func() bool) { r.autoFallback = fn 
 // SetSidecarRunner 注入 sidecar 执行器。传 nil 表示"本机不支持 sidecar 步骤"。
 // 形状与 SetBrowserRunner 完全一致 —— 注入方式不要为第二个执行器发明第二种。
 func (r *RuleSite) SetSidecarRunner(sc SidecarRunner) { r.sc = sc }
+
+// SetSource 标记规则来源（目前只有 user_rules/ 目录加载时标 "user_ai"）。
+// 必须在 Register 之前调用：Info() 是读方，注册后再改就来不及了。
+func (r *RuleSite) SetSource(source string) { r.source = source }
 
 func NewRuleSite(p RulePack, c *netx.Client) *RuleSite {
 	tasks, defKey, warns := resolveTasks(p)
@@ -267,6 +274,8 @@ func (r *RuleSite) Info() model.SiteInfo {
 		RiskLevel: defaultStr(r.pack.Risk, "none"), RiskNote: r.pack.RiskNote,
 		Version: defaultStr(r.pack.Version, "1.0.0"), UpdatedAt: at,
 		Kind: "rule", AllowedHosts: r.pack.AllowedHosts,
+		// 来源缺省 builtin：老规则/在线规则都没标，前端不用判空。
+		Source:     defaultStr(r.source, "builtin"),
 		Capability: cap, VerifyStatus: vs, VerifyNote: vn,
 	}
 }

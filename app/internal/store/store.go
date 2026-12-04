@@ -167,6 +167,20 @@ func (s *Store) migrate() error {
 	if v < 3 {
 		_, _ = s.db.Exec("PRAGMA user_version = 3")
 	}
+
+	// v4：AI 生成任务（P0.1「对话式接入 + 真实入库」）。
+	// source 标任务来源（''=历史/手动，user_ai=AI 会话确认入库）；
+	// verified 标「已验证」（accept 试跑成功或首次定时执行成功时置真）。
+	// ADD COLUMN 重复执行会报错，忽略即可 —— 与上面各段的模式一致。
+	for _, ddl := range []string{
+		"ALTER TABLE tasks ADD COLUMN source TEXT NOT NULL DEFAULT ''",
+		"ALTER TABLE tasks ADD COLUMN verified INTEGER NOT NULL DEFAULT 0",
+	} {
+		_, _ = s.db.Exec(ddl)
+	}
+	if v < 4 {
+		_, _ = s.db.Exec("PRAGMA user_version = 4")
+	}
 	return nil
 }
 
@@ -243,25 +257,26 @@ func createTask(e execer, siteID, name, taskKey, taskKind, accountFP string,
 const taskCols = `id, site_id, name, runs_per_day, simulate_login, cron_expr, window_start, window_end,
 	fields_enc, enabled, state, next_run_at, schedule_day, last_status, last_message, last_run_at,
 	success_days, fail_days, last_fail_day, attempt, created_at, updated_at,
-	task_key, task_kind, account_fp, rule_state`
+	task_key, task_kind, account_fp, rule_state, source, verified`
 
 func scanTask(sc interface {
 	Scan(dest ...any) error
 }) (*model.Task, error) {
 	var t model.Task
-	var enabled, simulate int
+	var enabled, simulate, verified int
 	var fieldsEnc string
 	err := sc.Scan(&t.ID, &t.SiteID, &t.Name, &t.RunsPerDay, &simulate, &t.CronExpr,
 		&t.WindowStart, &t.WindowEnd, &fieldsEnc,
 		&enabled, &t.State, &t.NextRunAt, &t.ScheduleDay, &t.LastStatus, &t.LastMessage,
 		&t.LastRunAt, &t.SuccessDays, &t.FailDays, &t.LastFailDay, &t.Attempt,
 		&t.CreatedAt, &t.UpdatedAt,
-		&t.TaskKey, &t.TaskKind, &t.AccountFP, &t.RuleState)
+		&t.TaskKey, &t.TaskKind, &t.AccountFP, &t.RuleState, &t.Source, &verified)
 	if err != nil {
 		return nil, err
 	}
 	t.Enabled = enabled == 1
 	t.SimulateLogin = simulate == 1
+	t.Verified = verified == 1
 	if t.RunsPerDay <= 0 {
 		t.RunsPerDay = 1
 	}
@@ -309,6 +324,24 @@ func (s *Store) UpdateTaskFieldsTx(tx *sql.Tx, id int64, fields map[string]strin
 
 func updateTaskFields(e execer, id int64, fields map[string]string) error {
 	_, err := e.Exec("UPDATE tasks SET fields_enc=?, updated_at=? WHERE id=?", encodeFields(fields), now(), id)
+	return err
+}
+
+// SetTaskSource 写任务来源标记。仅 AI 会话 accept 入库建任务时调用（source=user_ai），
+// 历史与手动创建的任务保持缺省空串（读方按 builtin 处理），不回填历史数据。
+func (s *Store) SetTaskSource(id int64, source string) error {
+	_, err := s.db.Exec("UPDATE tasks SET source=?, updated_at=? WHERE id=?", source, now(), id)
+	return err
+}
+
+// SetTaskVerified 置/清「已验证」位。两个调用点：AI accept 入库试跑成功时、
+// 调度器首次定时执行 success/already 时。失败只由调用方记日志（标记位不阻塞主流程）。
+func (s *Store) SetTaskVerified(id int64, verified bool) error {
+	v := 0
+	if verified {
+		v = 1
+	}
+	_, err := s.db.Exec("UPDATE tasks SET verified=?, updated_at=? WHERE id=?", v, now(), id)
 	return err
 }
 

@@ -49,20 +49,23 @@ type FormField struct {
 
 // SiteInfo 站点元数据。
 type SiteInfo struct {
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	URL          string    `json:"url,omitempty"`
-	Aliases      []string  `json:"aliases,omitempty"`
-	Category     Category  `json:"category"`
-	Icon         string    `json:"icon"`
-	Summary      string    `json:"summary"`
-	Description  string    `json:"description"`
-	RiskLevel    string    `json:"riskLevel"` // none | low | high
-	RiskNote     string    `json:"riskNote,omitempty"`
-	Version      string    `json:"version"`
-	UpdatedAt    time.Time `json:"updatedAt"`
-	Kind         string    `json:"kind"` // go | rule
-	AllowedHosts []string  `json:"allowedHosts,omitempty"`
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	URL         string    `json:"url,omitempty"`
+	Aliases     []string  `json:"aliases,omitempty"`
+	Category    Category  `json:"category"`
+	Icon        string    `json:"icon"`
+	Summary     string    `json:"summary"`
+	Description string    `json:"description"`
+	RiskLevel   string    `json:"riskLevel"` // none | low | high
+	RiskNote    string    `json:"riskNote,omitempty"`
+	Version     string    `json:"version"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+	Kind        string    `json:"kind"` // go | rule
+	// Source 是规则来源：builtin（内置/导入）| rulesync（在线规则库）| user_ai（AI 会话生成、用户已确认）。
+	// 缺省空串由读方（handleSites/buildTaskViews）兜底成 builtin，前端不用判空。
+	Source       string   `json:"source"`
+	AllowedHosts []string `json:"allowedHosts,omitempty"`
 	// Capability 是站点能力：checkin（有任务接口）| keepalive（只能访问页面保活）
 	Capability string `json:"capability"`
 	// VerifyStatus 是验证状态：verified | pending | blocked
@@ -218,6 +221,11 @@ type Task struct {
 	AccountKey string `json:"accountKey"`
 	// SpecName 规则里 tasks[].name（如「每日签到」），规则已下架时为空，前端回落 taskKindLabel。
 	SpecName string `json:"specName"`
+	// Source 任务来源：''（历史/手动创建，读方按 builtin 处理）| user_ai（AI 会话确认入库）。
+	Source string `json:"source"`
+	// Verified 已验证：accept 入库时试跑 success/already 置真；
+	// 其余任务在首次定时执行 success/already 后也自动置真（调度器写状态处）。
+	Verified bool `json:"verified"`
 	// RuleState 兼容保留（'' | 'missing'），运行时判定不依赖它
 	RuleState string `json:"-"`
 	// Primary 列表行内展示的主数值，取最近一次成功的 primary 字段；无则 nil
