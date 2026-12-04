@@ -13,6 +13,9 @@ risk: high
 version: 1.1.1
 updatedAt: 2026-11-21
 allowedHosts: [www.yzyy.org, bbs.yzyy.asia]
+credDomains:
+- yzyy.asia
+- yzyy.org
 fields:
   - key: cookie
     label: Cookie

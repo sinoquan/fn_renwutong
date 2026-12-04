@@ -12,6 +12,9 @@ risk: high
 version: 1.1.1
 updatedAt: 2026-11-21
 allowedHosts: [www.musopia.vip, pt.xzt.me]
+credDomains:
+- musopia.vip
+- xzt.me
 fields:
   - key: cookie
     label: Cookie

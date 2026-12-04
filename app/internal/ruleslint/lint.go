@@ -92,6 +92,24 @@ func lintPack(file string, pack *sites.RulePack) []Violation {
 
 	var out []Violation
 
+	// credDomains 是「凭据可发往的主域」的显式声明（凭据只发站点主域硬约束的
+	// 声明通道，见 sites/credhost.go）。声明错了的后果是凭据被拦、任务归 manual，
+	// 所以形状必须在写规则时就拦下：每项要么是 {{模板}}（运行时展开，放行，
+	// 引擎侧还有形状兜底），要么必须长得像域名 —— 不含协议/路径/端口/通配符。
+	for _, d := range pack.CredDomains {
+		item := strings.TrimSpace(d)
+		if item == "" || placeholderRe.MatchString(item) {
+			continue
+		}
+		if !credDomainRe.MatchString(strings.ToLower(item)) {
+			out = append(out, Violation{
+				File: file, Task: "-", Step: "",
+				Where: "credDomains", Var: item, Raw: item,
+				Kind: "cred_domain_bad",
+			})
+		}
+	}
+
 	if len(pack.Tasks) > 0 {
 		for _, t := range pack.Tasks {
 			out = append(out, lintSteps(file, t.Key, t.Steps, known)...)
@@ -215,6 +233,11 @@ func isEngineExpr(expr string) bool {
 
 // sliceExprRe 匹配「变量 + 数字切片」，如 ts_us[:13]、token[0:35]。
 var sliceExprRe = regexp.MustCompile(`^[A-Za-z_$][\w$.]*\s*\[\s*\d*\s*:\s*\d*\s*\]$`)
+
+// credDomainRe 合法凭据域声明：普通域名（多段、字母数字连字符、TLD≥2 字母）
+// 或 IPv4 字面量。端口/协议/路径/通配符都不在该有的形状里 —— credDomains 是
+// eTLD+1 级别的声明，带端口或路径的条目只会说明规则写错了。
+var credDomainRe = regexp.MustCompile(`^((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}|\d{1,3}(?:\.\d{1,3}){3})$`)
 
 // isArrayIndexExpr 判断是否是「数组下标」写法（下标不是数字切片），
 // 例如 author_uids[int(loop_index0)]。这类需要数组变量 + 循环，引擎本期不支持。

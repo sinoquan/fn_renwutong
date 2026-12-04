@@ -20,6 +20,9 @@ updatedAt: '2026-11-25'
 allowedHosts:
 - xdypt.vip
 - pt.1ctrl.cn
+credDomains:
+- 1ctrl.cn
+- xdypt.vip
 fields:
 - key: cookie
   label: Cookie

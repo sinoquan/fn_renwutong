@@ -20,6 +20,9 @@ updatedAt: '2026-11-25'
 allowedHosts:
 - torrenting.com
 - torrenting.me
+credDomains:
+- torrenting.com
+- torrenting.me
 fields:
 - key: cookie
   label: Cookie

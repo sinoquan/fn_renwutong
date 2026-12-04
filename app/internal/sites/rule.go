@@ -43,7 +43,14 @@ type RulePack struct {
 	Version      string      `yaml:"version"`
 	UpdatedAt    string      `yaml:"updatedAt"`
 	AllowedHosts []string    `yaml:"allowedHosts"`
-	Fields       []FieldSpec `yaml:"fields"`
+	// CredDomains 是「用户凭据允许发往的主域集合」的显式声明（eTLD+1 级别，
+	// 如 PT 站镜像场景填 [m-team.cc, m-team.io]）。凭据域集合 =
+	// allowedHosts 推导的公共主域 ∪ credDomains（见 credhost.go）。
+	// 它**不是**请求白名单：请求能不能发仍由 allowedHosts（EnsureHost）管，
+	// credDomains 只放宽"凭据可以去哪"。AI 生成的草稿不允许声明该字段
+	//（internal/agent 的 prompt + lint 双闸），公共库投稿由人工审核。
+	CredDomains []string    `yaml:"credDomains"`
+	Fields      []FieldSpec `yaml:"fields"`
 	Steps        []StepSpec  `yaml:"steps"`
 	Check        CheckSpec   `yaml:"check"`
 	// Tasks 规则 v2：站点声明的多条任务。
@@ -443,16 +450,24 @@ func expandRandom(expr string) string {
 	return strconv.Itoa(lo + rand.Intn(hi-lo))
 }
 
-// hostsFor 把 allowedHosts 里的变量展开成真实域名。
-// 有些规则写成 [{{domain}}]，用户填了 domain 才可执行；展开不出结果就退回原样。
-func (r *RuleSite) hostsFor(p map[string]string) []string {
-	out := make([]string, 0, len(r.pack.AllowedHosts))
-	for _, h := range r.pack.AllowedHosts {
+// expandHostList 把域名列表里的变量展开成真实域名；展开不出（残留 {{）的条目丢弃。
+// hostsFor 与 credDomains 的展开共用这一套 —— allowedHosts 与 credDomains 必须
+// 对"什么样的条目算可用"有一致的口径。
+func expandHostList(list []string, p map[string]string) []string {
+	out := make([]string, 0, len(list))
+	for _, h := range list {
 		e := strings.TrimSpace(expand(h, p))
 		if e != "" && !strings.Contains(e, "{{") {
 			out = append(out, e)
 		}
 	}
+	return out
+}
+
+// hostsFor 把 allowedHosts 里的变量展开成真实域名。
+// 有些规则写成 [{{domain}}]，用户填了 domain 才可执行；展开不出结果就退回原样。
+func (r *RuleSite) hostsFor(p map[string]string) []string {
+	out := expandHostList(r.pack.AllowedHosts, p)
 	if len(out) == 0 {
 		return r.pack.AllowedHosts
 	}
@@ -682,11 +697,12 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 	}
 	jar, _ := cookiejar.New(nil)
 	hosts := r.hostsFor(p)
-	// 凭据外发硬约束（安全前置，见 credhost.go）：凭据域集合由 allowedHosts 全部
-	// host 的公共主域推导一次；用户凭据值也在循环外取好 —— capture 抠出来的
-	// 会话令牌（formhash/sign）不是用户凭据，不参与检查。credDomains 为空表示
-	// 规则声明跨主域（或全是未展开模板），没有任何域可以接收凭据。
-	credDomains := CredentialDomains(hosts)
+	// 凭据外发硬约束（安全前置，见 credhost.go）：凭据域集合 = allowedHosts 全部
+	// host 的公共主域 ∪ credDomains 显式声明域（声明项同样支持模板展开，展开不出
+	// 的条目丢弃）。credDomains 不声明时集合与上一版完全一致（向后兼容）。
+	// 用户凭据值也在循环外取好 —— capture 抠出来的会话令牌（formhash/sign）
+	// 不是用户凭据，不参与检查。credDomains 为空表示没有任何域可以接收凭据。
+	credDomains := CredentialDomainSet(hosts, expandHostList(r.pack.CredDomains, p))
 	credValues := credentialValues(p)
 	var lastBody string
 	var lastURL string

@@ -22,6 +22,9 @@ allowedHosts:
 - zp.m-team.io
 - ob.m-team.cc
 - h5.m-team.cc
+credDomains:
+- m-team.cc
+- m-team.io
 fields:
 - key: cookie
   label: Cookie

@@ -20,6 +20,9 @@ updatedAt: '2026-11-25'
 allowedHosts:
 - www.ptskit.com
 - www.ptskit.org
+credDomains:
+- ptskit.com
+- ptskit.org
 fields:
 - key: cookie
   label: Cookie

@@ -22,6 +22,10 @@ allowedHosts:
 - www.qingwapt.org
 - www.qingwa.pro
 - qingwapt.com
+credDomains:
+- qingwa.pro
+- qingwapt.com
+- qingwapt.org
 fields:
 - key: cookie
   label: Cookie

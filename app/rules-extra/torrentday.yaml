@@ -32,6 +32,15 @@ allowedHosts:
 - tday.findnemo.net
 - tday.getcrazy.me
 - tday.workisboring.net
+credDomains:
+- findnemo.net
+- getcrazy.me
+- tday.love
+- torrentday.com
+- torrentday.cool
+- torrentday.it
+- torrentday.me
+- workisboring.net
 fields:
 - key: cookie
   label: Cookie

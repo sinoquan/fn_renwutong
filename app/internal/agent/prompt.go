@@ -118,6 +118,8 @@ summary: 一句话简介。
 version: "1.0.0"
 updatedAt: 今天，格式 2006-01-02（用户消息里会给）。
 allowedHosts: 只写站点主域一个元素，例如 [example.com]。不要列一堆子域。
+credDomains: 【禁止生成】不要输出这个字段 —— 用户凭据只允许发往站点主域，
+  声明了主域之外的凭据域会被引擎直接拒绝；站点确需多主域走公共库人工审核。
 fields: 站点需要的凭据声明（数组），例如：
   - key: cookie
     label: Cookie

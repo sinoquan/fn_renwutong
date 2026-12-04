@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"renwutong/internal/ruleslint"
+	"renwutong/internal/sites"
 
 	"gopkg.in/yaml.v3"
 )
@@ -95,6 +96,26 @@ func structuralChecks(yamlText, mainHost string) []LintItem {
 		}
 		if !found {
 			add(hostsNode.Line, "allowedHosts 必须包含主域 %s", mainHost)
+		}
+	}
+
+	// credDomains：AI 草稿一律不生成（system prompt 已明令禁止）。万一模型输出
+	// 了，只容忍与主域一致的声明 —— 超出主域的声明会让「凭据只发站点主域」的
+	// 硬约束在 AI 生成的规则上打开缺口，必须报错拦下。模板条目无法静态判定
+	// 归属，同样按越界处理；公共库的合法多主域声明走人工审核，不经过 AI。
+	if credNode := mapValue(top, "credDomains"); credNode != nil && len(credNode.Content) > 0 {
+		mainBase := ""
+		if mainHost != "" {
+			mainBase = sites.BaseDomain(mainHost)
+		}
+		for _, c := range credNode.Content {
+			d := strings.ToLower(strings.TrimSpace(c.Value))
+			if d == "" {
+				continue
+			}
+			if strings.Contains(d, "{{") || mainBase == "" || sites.BaseDomain(d) != mainBase {
+				add(credNode.Line, "credDomains 越界：AI 草稿只允许声明主域 %s（声明了 %s）", mainHost, d)
+			}
 		}
 	}
 

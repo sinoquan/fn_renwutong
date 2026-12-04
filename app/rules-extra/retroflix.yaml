@@ -20,6 +20,9 @@ updatedAt: '2026-11-25'
 allowedHosts:
 - retroflix.net
 - retroflix.club
+credDomains:
+- retroflix.club
+- retroflix.net
 fields:
 - key: cookie
   label: Cookie

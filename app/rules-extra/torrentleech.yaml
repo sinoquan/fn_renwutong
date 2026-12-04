@@ -23,6 +23,12 @@ allowedHosts:
 - www.torrentleech.me
 - www.tleechreload.org
 - www.tlgetin.cc
+credDomains:
+- tleechreload.org
+- tlgetin.cc
+- torrentleech.cc
+- torrentleech.me
+- torrentleech.org
 fields:
 - key: cookie
   label: Cookie

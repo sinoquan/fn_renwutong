@@ -20,6 +20,9 @@ updatedAt: '2026-11-25'
 allowedHosts:
 - longpt.org
 - wiiii.dpdns.org
+credDomains:
+- dpdns.org
+- longpt.org
 fields:
 - key: cookie
   label: Cookie

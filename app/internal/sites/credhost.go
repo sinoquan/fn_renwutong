@@ -94,6 +94,10 @@ func stripPortBestEffort(host string) string {
 //     子域通过 BaseDomain 相等天然覆盖，IP/localhost 由调用方精确匹配；
 //   - host 间没有公共主域（规则声明跨主域）或全是未展开的模板变量：nil，
 //     即**没有任何域可以接收凭据** —— 硬约束的最严档位，不做部分放行。
+//
+// 规则需要"同一站点多主域"（PT 站镜像、备用域名）时，用 credDomains 显式
+// 声明（见 CredentialDomainSet）；本函数保持"只看 allowedHosts"的推导语义，
+// 供推导项与声明项合并前的独立计算使用。
 func CredentialDomains(hosts []string) []string {
 	seen := make(map[string]bool, len(hosts))
 	var bases []string
@@ -116,6 +120,66 @@ func CredentialDomains(hosts []string) []string {
 		return bases
 	}
 	return nil
+}
+
+// CredentialDomainSet 合成凭据域集合：allowedHosts 推导的公共主域 ∪ credDomains 显式声明域。
+//
+// declared 是规则 credDomains 字段展开后的列表（规则作者按 eTLD+1 级别声明，
+// 如 PT 站镜像场景填 [m-team.cc, m-team.io]）。每项经形状检查 + BaseDomain 归一：
+//   - 含模板（{{）或形状不像域名的条目静默丢弃 —— 坏声明只会让集合变窄
+//     （凭据被拦、归 manual），不会让集合意外变宽，方向安全；
+//   - 合法条目归一到主域级别，与 HostAllowedForCredentials 的匹配口径一致。
+//
+// 规则不声明 credDomains 时，本函数返回值与 CredentialDomains(hosts) 完全一致
+//（向后兼容）；注意声明域**不是**请求白名单 —— 它只放宽"凭据可以去哪"，
+// 请求本身能不能发出去仍由 allowedHosts（EnsureHost）管。
+func CredentialDomainSet(hosts, declared []string) []string {
+	seen := make(map[string]bool, len(hosts)+len(declared))
+	var out []string
+	add := func(b string) {
+		if b == "" || seen[b] {
+			return
+		}
+		seen[b] = true
+		out = append(out, b)
+	}
+	for _, b := range CredentialDomains(hosts) {
+		add(b)
+	}
+	for _, d := range declared {
+		d = strings.ToLower(strings.TrimSpace(strings.TrimSuffix(d, ".")))
+		// 展开残留的模板 / 形状不像域名的条目：丢弃（见上，方向安全）。
+		if d == "" || strings.Contains(d, "{{") || !looksLikeDomain(d) {
+			continue
+		}
+		add(BaseDomain(stripPortBestEffort(d)))
+	}
+	return out
+}
+
+// looksLikeDomain 声明域的基本形状检查：不含协议/路径/空白/通配符/端口/@，
+// 各段只含字母数字连字符且不以连字符开头结尾，至少两段（IP 字面量天然满足，
+// 单标签 localhost 会被拒 —— 凭据域声明没有"单标签"这个概念）。
+// ruleslint 是第一道闸（写规则时就能看到），这里是加载侧的第二道兜底。
+func looksLikeDomain(d string) bool {
+	if d == "" || strings.ContainsAny(d, ":/\\ \t*?@#") {
+		return false
+	}
+	segs := strings.Split(d, ".")
+	if len(segs) < 2 {
+		return false
+	}
+	for _, seg := range segs {
+		if seg == "" || seg[0] == '-' || seg[len(seg)-1] == '-' {
+			return false
+		}
+		for _, r := range seg {
+			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // HostAllowedForCredentials 判断 host 是否可以接收用户凭据。

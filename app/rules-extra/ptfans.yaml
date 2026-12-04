@@ -20,6 +20,9 @@ updatedAt: '2026-11-25'
 allowedHosts:
 - ptfans.cc
 - cusat.win
+credDomains:
+- cusat.win
+- ptfans.cc
 fields:
 - key: cookie
   label: Cookie

@@ -21,6 +21,10 @@ allowedHosts:
 - cspt.top
 - cspt.cc
 - cspt.date
+credDomains:
+- cspt.cc
+- cspt.date
+- cspt.top
 fields:
 - key: cookie
   label: Cookie
