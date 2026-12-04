@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 · 3 版重构 · 索引</title>
+<style>
+  :root{
+    --bg:#F3F3F3;--card:#fff;--line:rgba(28,28,31,.08);
+    --text:#1C1C1F;--text-1:rgba(28,28,31,.75);--text-2:rgba(28,28,31,.5);
+    --brand:#0063ff;--ok:#009E61;--bad:#DB382C;--violet:#7a5af8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1440px;margin:0 auto;padding:40px 40px 48px}
+  .eyebrow{font-size:11px;letter-spacing:2px;color:var(--text-2)}
+  h1{font-size:28px;font-weight:600;letter-spacing:-.4px;margin:8px 0 6px}
+  .sub{font-size:13.5px;color:var(--text-1);max-width:980px;margin:0}
+  .sub b{color:var(--text);font-weight:600}
+  .facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .facts span{font-size:12px;color:var(--text-1);background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+  .facts b{color:var(--brand);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(3,440px);gap:20px;margin-top:26px;justify-content:center}
+  .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:border-color .15s,box-shadow .15s,transform .15s}
+  .card:hover{border-color:rgba(0,99,255,.4);box-shadow:0 12px 32px rgba(28,28,31,.1);transform:translateY(-2px)}
+  .thumb{position:relative;width:440px;height:275px;overflow:hidden;background:#fff;border-bottom:1px solid var(--line)}
+  .thumb iframe{width:1440px;height:900px;border:0;transform:scale(.3055556);transform-origin:0 0;pointer-events:none;display:block}
+  .open{position:absolute;right:10px;bottom:10px;font-size:11.5px;color:var(--brand);background:rgba(255,255,255,.95);border:1px solid rgba(0,99,255,.28);border-radius:6px;padding:4px 8px;opacity:.9}
+  .card:hover .open{opacity:1}
+  .meta{display:flex;align-items:flex-start;gap:10px;padding:13px 14px 15px}
+  .letter{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:0 0 auto;margin-top:1px}
+  .letter.a{background:var(--brand)}.letter.b{background:var(--ok)}.letter.c{background:var(--violet)}
+  .t{font-size:14.5px;font-weight:600;letter-spacing:.1px}
+  .d{font-size:12px;color:var(--text-1);margin-top:2px;line-height:1.55}
+  .d b{color:var(--text);font-weight:600}
+  .foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--text-2);line-height:1.8}
+  .foot b{color:var(--text-1);font-weight:600}
+  @media(max-width:1423px){.grid{grid-template-columns:440px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">任务通 · v2.0.20 · 首页</div>
+  <h1>首页 · 3 版整体重构</h1>
+  <p class="sub">用户要的是：打开首页，一眼看清<b>今天整体什么状态、魔力/积分/憨豆赚了多少、哪类站出了问题</b>。三版用同一套真实数据，只换信息组织方式——A 先看 KPI，B 读一份日报，C 按分类平铺。</p>
+  <div class="facts"><span><b>54</b> 个站点</span><span>PT 36 · 论坛 13 · 其他 5</span><span><b>71</b> 条任务</span><span>63 成功 · 8 失败</span><span><b>88.7%</b> 成功率</span><span>3 站待处理</span><span><b>+1,815</b> 魔力</span></div>
+
+  <div class="grid">
+    <a class="card" href="home-v2-a-dashboard.html" target="_blank" rel="noopener">
+      <div class="thumb"><iframe src="home-v2-a-dashboard.html" title="A 仪表盘" scrolling="no" tabindex="-1"></iframe><span class="open">打开完整版 →</span></div>
+      <div class="meta"><span class="letter a">A</span><div><div class="t">仪表盘</div><div class="d">5 个 KPI + 分类成功率 + 收益汇总 + 异常/最近执行。适合<b>每天先扫一眼总量，再定位哪类出问题</b>。</div></div></div>
+    </a>
+
+    <a class="card" href="home-v2-b-report.html" target="_blank" rel="noopener">
+      <div class="thumb"><iframe src="home-v2-b-report.html" title="B 健康报告" scrolling="no" tabindex="-1"></iframe><span class="open">打开完整版 →</span></div>
+      <div class="meta"><span class="letter b">B</span><div><div class="t">健康报告</div><div class="d">叙述式日报：63/71 成功总分、各类体检表、收益 ledger、3 个待修站。适合<b>想读一份完整报告</b>。</div></div></div>
+    </a>
+
+    <a class="card" href="home-v2-c-matrix.html" target="_blank" rel="noopener">
+      <div class="thumb"><iframe src="home-v2-c-matrix.html" title="C 分类矩阵" scrolling="no" tabindex="-1"></iframe><span class="open">打开完整版 →</span></div>
+      <div class="meta"><span class="letter c">C</span><div><div class="t">分类矩阵</div><div class="d">PT / 论坛 / 其他 三列平铺，每列成功率、收益、异常。适合<b>按类排查、比较三类站谁拖后腿</b>。</div></div></div>
+    </a>
+  </div>
+
+  <div class="foot">
+    <b>数字口径：</b>54 站 = PT 36 + 论坛 13 + 其他 5；71 任务 = PT 50 + 论坛 15 + 其他 6；63 成功 + 8 失败 = 71；成功率 88.7% / 90.0% / 86.7% / 83.3%；站点健康 51 正常 + 3 待处理 = 54；今日收益 魔力 1,815 + 憨豆 125 + 论坛币 2,026 + 金币 20 + 九零币 30 + 鸿鹄币 9。<br>
+    缩略图用本地 iframe 实时渲染，点卡片打开完整版；三版都是单文件内联 CSS/SVG，按 1440×900 设计。
+  </div>
+</div>
+</body>
+</html>

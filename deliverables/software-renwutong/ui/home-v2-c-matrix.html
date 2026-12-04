@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 · 分类矩阵（v2-C）</title>
+<style>
+  :root{
+    --shell:#F3F3F3;--bg:#fff;--line:rgba(28,28,31,.08);--line-2:rgba(28,28,31,.16);
+    --text:#1C1C1F;--text-1:rgba(28,28,31,.75);--text-2:rgba(28,28,31,.5);
+    --fill-0:rgba(28,28,31,.04);--fill-1:rgba(28,28,31,.06);
+    --brand:#0063ff;--ok:#009E61;--warn:#FFA100;--warn-ink:#B87400;--bad:#DB382C;--muted:#8A8F99;
+    --violet:#7a5af8;--gray:#B9BEC7;--r:6px;--r-lg:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--shell);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{display:flex;height:100vh;overflow:hidden;background:var(--shell)}
+  .sidebar{width:180px;flex:0 0 180px;display:flex;flex-direction:column;padding:16px 8px 10px 10px;background:var(--shell)}
+  .nav{display:flex;flex-direction:column}
+  .nav-group{margin-bottom:15px}.nav-group:last-child{margin-bottom:0}
+  .nav-group-title{font-size:11.5px;color:var(--text-2);padding:0 10px 6px;font-weight:500;user-select:none}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:var(--text-1);font-size:14px;cursor:pointer;user-select:none;white-space:nowrap;transition:background .12s,color .12s}
+  .nav-item svg{flex:0 0 auto;opacity:.7}
+  .nav-item:hover{background:var(--fill-0)}
+  .nav-item.active{background:rgba(0,99,255,.08);color:var(--brand);font-weight:500}
+  .nav-item.active svg{opacity:1}
+  .sidebar-foot{margin-top:auto;padding:10px 10px 0;border-top:1px solid var(--line);font-size:11px;color:var(--text-2);display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .up{font-size:10px;line-height:16px;color:var(--brand);background:rgba(0,99,255,.08);border-radius:3px;padding:0 5px;cursor:pointer;white-space:nowrap}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--shell)}
+  .topbar{flex:0 0 auto;height:56px;display:flex;align-items:center;padding:0 24px;background:var(--shell);border-bottom:1px solid var(--line)}
+  .page-title{font-size:20px;font-weight:600;letter-spacing:.2px;color:var(--text)}
+
+  .content{flex:1;min-height:0;overflow-y:auto;background:var(--bg);padding:18px 24px 28px}
+  .content::-webkit-scrollbar{width:10px}
+  .content::-webkit-scrollbar-thumb{background:rgba(28,28,31,.16);border-radius:5px;border:3px solid #fff}
+  .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .ph-title{font-size:22px;font-weight:600;letter-spacing:-.2px}
+  .ph-sub{font-size:12px;color:var(--text-2);margin-top:4px}
+  .btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line-2);background:#fff;color:var(--text);font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:#0052d9;color:#fff}
+
+  .summary{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 16px;margin-top:14px}
+  .sum-item{font-size:12.5px;color:var(--text-2);white-space:nowrap}
+  .sum-item b{font-size:16px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+  .sum-bar{flex:1;min-width:180px;height:8px;border-radius:4px;overflow:hidden;background:var(--fill-1);display:flex}
+  .sum-bar i{display:block;height:100%}
+  .sum-bar .ok{background:var(--ok)}
+  .sum-bar .bad{background:var(--bad)}
+  .sum-rate{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sum-pending{font-size:12px;color:var(--bad);font-weight:500;white-space:nowrap}
+
+  .matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;align-items:start}
+  .cat{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+  .cat-bar{height:3px}
+  .cat-head{display:flex;align-items:center;gap:8px;padding:14px 16px 0}
+  .cat-name{font-size:16px;font-weight:600;letter-spacing:.2px}
+  .cat-sites{font-size:11.5px;color:var(--text-2);white-space:nowrap}
+  .cat-link{margin-left:auto;font-size:11.5px;color:var(--brand);text-decoration:none;white-space:nowrap}
+  .cat-link:hover{text-decoration:underline}
+  .cat-body{padding:12px 16px 16px}
+  .rate{display:flex;align-items:baseline;gap:8px}
+  .rate b{font-size:38px;font-weight:600;line-height:1;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
+  .rate span{font-size:11.5px;color:var(--text-2)}
+  .rate-bar{height:8px;border-radius:4px;overflow:hidden;background:var(--fill-1);display:flex;margin-top:9px}
+  .rate-bar i{display:block;height:100%}
+  .rate-bar .ok{background:var(--ok)}
+  .rate-bar .bad{background:var(--bad)}
+  .cat-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--text-2)}
+  .cat-stats b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+  .cat-stats .bad-t{color:var(--bad)}
+  .cat-stats .ok-t{color:var(--ok)}
+  .sec-label{font-size:10.5px;letter-spacing:1.2px;color:var(--text-2);margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+  .yield-big{font-size:25px;font-weight:600;color:var(--ok);line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
+  .yield-big small{font-size:11.5px;color:var(--text-2);font-weight:400;margin-left:5px}
+  .yield-sub{font-size:11.5px;color:var(--text-2);margin-top:4px;line-height:1.65}
+  .yield-sub b{color:var(--text-1);font-weight:500}
+  .yield-none{font-size:18px;color:var(--text-2);margin-top:4px}
+  .anom{padding:9px 0;border-top:1px solid var(--line)}
+  .anom:first-of-type{border-top:0;padding-top:2px}
+  .anom-top{display:flex;align-items:center;gap:7px;min-width:0}
+  .anom-site{font-size:12.5px;font-weight:600;color:var(--text);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .anom-site:hover{color:var(--brand)}
+  .anom-tag{font-size:9.5px;line-height:16px;padding:0 4px;border-radius:3px;background:var(--fill-0);color:var(--text-2);flex:0 0 auto}
+  .anom-reason{font-size:11px;color:var(--text-2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .anom-go{font-size:11px;color:var(--bad);text-decoration:none;white-space:nowrap;flex:0 0 auto}
+  .anom-go:hover{text-decoration:underline}
+  .anom-row{display:flex;gap:8px;align-items:flex-start}
+  .anom-row .main{flex:1;min-width:0}
+  .empty-ok{font-size:12px;color:var(--ok);padding:8px 0;display:flex;align-items:center;gap:5px}
+  .site-names{font-size:11.5px;color:var(--text-2);line-height:1.75;margin-top:4px}
+
+  .recent-panel{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .panel-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .panel-title{font-size:14px;font-weight:600}
+  .panel-hint{font-size:11.5px;color:var(--text-2)}
+  .panel-right{margin-left:auto;font-size:11.5px;color:var(--text-2)}
+  .panel-right a{color:var(--brand);text-decoration:none}
+  .panel-right a:hover{text-decoration:underline}
+  .recent-table{width:100%;border-collapse:collapse;table-layout:fixed}
+  .recent-table th{height:30px;padding:0 8px;text-align:left;font-size:11.5px;font-weight:500;color:var(--text-2);background:var(--fill-0);border-bottom:1px solid var(--line)}
+  .recent-table td{height:30px;padding:0 8px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .recent-table tr:last-child td{border-bottom:0}
+  .recent-table tbody tr:hover{background:rgba(28,28,31,.02)}
+  .rec-site{font-weight:500;color:var(--text);text-decoration:none}
+  .rec-site:hover{color:var(--brand)}
+  .rec-msg{color:var(--text-2)}
+  .rec-time{color:var(--text-2);font-variant-numeric:tabular-nums}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:18px;padding:0 6px;border-radius:3px;white-space:nowrap;font-weight:500}
+  .badge .bd{width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  .badge.ok{color:var(--ok);background:rgba(0,158,97,.1)}
+  .badge.warn{color:var(--warn-ink);background:rgba(255,161,0,.14)}
+  .badge.bad{color:var(--bad);background:rgba(219,56,44,.1)}
+  .foot{margin-top:14px;font-size:11px;color:var(--text-2);display:flex;gap:14px;flex-wrap:wrap}
+  .foot b{color:var(--text-1);font-weight:500}
+
+  @media(max-width:1150px){.matrix{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <nav class="nav">
+      <div class="nav-group"><div class="nav-group-title">任务</div>
+        <div class="nav-item active"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg><span>首页</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>我的任务</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4z"/><path d="m7 10 2.5 2L7 14"/><path d="M12.5 14H17"/></svg><span>实时日志</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 2.5 14.1 0 17M12 3.5c-2.5 2.4-2.5 14.1 0 17"/></svg><span>任务中心</span></div>
+      </div>
+      <div class="nav-group"><div class="nav-group-title">账号</div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17 3.5V8h-4.5M7 20.5V16h4.5"/></svg><span>同步账号</span></div>
+      </div>
+      <div class="nav-group"><div class="nav-group-title">其他</div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg><span>关于我们</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>设置</span></div>
+      </div>
+    </nav>
+    <div class="sidebar-foot"><span>v2.0.20 · 本地运行</span><span class="up">可升级</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar"><div class="page-title">首页</div></header>
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <div class="ph-title">按分类看今天</div>
+          <div class="ph-sub">2026-11-25 周三 · 数据更新于 19:11 · 规则 2026-11-25</div>
+        </div>
+        <button class="btn primary"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>执行全部</button>
+      </div>
+
+      <div class="summary">
+        <div class="sum-item"><b>54</b> 个站 · <b>71</b> 条任务</div>
+        <div class="sum-bar"><i class="ok" style="width:88.7%"></i><i class="bad" style="width:11.3%"></i></div>
+        <div class="sum-rate">88.7%</div>
+        <div class="sum-item">63 成功 · 8 失败 · 0 未执行</div>
+        <div class="sum-pending">3 站待处理</div>
+      </div>
+
+      <div class="matrix">
+        <section class="cat" style="border-top:3px solid var(--brand)">
+          <div class="cat-head"><span class="cat-name">PT</span><span class="cat-sites">36 个站</span><a class="cat-link" href="#">查看站点 →</a></div>
+          <div class="cat-body">
+            <div class="rate"><b>90.0%</b><span>45 / 50 任务成功</span></div>
+            <div class="rate-bar"><i class="ok" style="width:90%"></i><i class="bad" style="width:10%"></i></div>
+            <div class="cat-stats"><span>成功 <b class="ok-t">45</b></span><span>失败 <b class="bad-t">5</b></span><span>站点 <b>34 正常</b> · <b class="bad-t">2 待处理</b></span></div>
+
+            <div class="sec-label">今日收益</div>
+            <div class="yield-big">1,815<small>魔力</small></div>
+            <div class="yield-sub">憨豆 <b>125</b>（憨憨 · 余额 1,719,360）</div>
+
+            <div class="sec-label">待处理 2</div>
+            <div class="anom">
+              <div class="anom-row"><div class="main"><div class="anom-top"><a class="anom-site" href="#">M-Team</a><span class="anom-tag">PT</span></div><div class="anom-reason">签到要 JS 渲染，需要人工</div></div><a class="anom-go" href="#">去处理 →</a></div>
+            </div>
+            <div class="anom">
+              <div class="anom-row"><div class="main"><div class="anom-top"><a class="anom-site" href="#">UBits</a><span class="anom-tag">PT</span></div><div class="anom-reason">Cloudflare 人机验证，需要手工签到</div></div><a class="anom-go" href="#">去处理 →</a></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="cat" style="border-top:3px solid var(--violet)">
+          <div class="cat-head"><span class="cat-name">论坛</span><span class="cat-sites">13 个站</span><a class="cat-link" href="#">查看站点 →</a></div>
+          <div class="cat-body">
+            <div class="rate"><b>86.7%</b><span>13 / 15 任务成功</span></div>
+            <div class="rate-bar"><i class="ok" style="width:86.7%"></i><i class="bad" style="width:13.3%"></i></div>
+            <div class="cat-stats"><span>成功 <b class="ok-t">13</b></span><span>失败 <b class="bad-t">2</b></span><span>站点 <b>12 正常</b> · <b class="bad-t">1 待处理</b></span></div>
+
+            <div class="sec-label">今日收益</div>
+            <div class="yield-big">2,026<small>论坛币</small></div>
+            <div class="yield-sub">金币 <b>20</b> · 九零币 <b>30</b> · 鸿鹄币 <b>9</b></div>
+
+            <div class="sec-label">待处理 1</div>
+            <div class="anom">
+              <div class="anom-row"><div class="main"><div class="anom-top"><a class="anom-site" href="#">吾爱破解</a><span class="anom-tag">论坛</span></div><div class="anom-reason">需要人工处理（浏览器）</div></div><a class="anom-go" href="#">去处理 →</a></div>
+            </div>
+
+            <div class="sec-label">该类站点</div>
+            <div class="site-names">90wd · 鸿鹄 · 爱快论坛 · 飞牛私有云论坛 · OurBits</div>
+          </div>
+        </section>
+
+        <section class="cat" style="border-top:3px solid var(--gray)">
+          <div class="cat-head"><span class="cat-name">其他</span><span class="cat-sites">5 个站</span><a class="cat-link" href="#">查看站点 →</a></div>
+          <div class="cat-body">
+            <div class="rate"><b>83.3%</b><span>5 / 6 任务成功</span></div>
+            <div class="rate-bar"><i class="ok" style="width:83.3%"></i><i class="bad" style="width:16.7%"></i></div>
+            <div class="cat-stats"><span>成功 <b class="ok-t">5</b></span><span>失败 <b class="bad-t">1</b></span><span>站点 <b>5 正常</b> · <b>0 待处理</b></span></div>
+
+            <div class="sec-label">今日收益</div>
+            <div class="yield-none">—</div>
+            <div class="yield-sub">今天没有这类收益</div>
+
+            <div class="sec-label">待处理 0</div>
+            <div class="empty-ok"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 4 4L19 6"/></svg>无异常站点</div>
+
+            <div class="sec-label">该类站点</div>
+            <div class="site-names">WorkBuddy 保号 · Rousi · Audiences · 自由农场 · 阿里云盘签到</div>
+          </div>
+        </section>
+      </div>
+
+      <section class="recent-panel">
+        <div class="panel-head"><span class="panel-title">最近执行</span><span class="panel-hint">10 条</span><span class="panel-right"><a href="#">查看全部 →</a></span></div>
+        <table class="recent-table">
+          <colgroup><col style="width:22%"><col><col style="width:96px"><col style="width:56px"></colgroup>
+          <thead><tr><th>站点</th><th>结果</th><th>状态</th><th>时间</th></tr></thead>
+          <tbody id="recentBody"></tbody>
+        </table>
+      </section>
+
+      <div class="foot"><span>规则库 <b>553</b> 条</span><span>覆盖 <b>54</b> 个站点</span><span>Chromium 155</span><span>Sidecar 2/2</span><span>数据更新于 19:11</span></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const RECENT=[
+ ['憨憨','+125 憨豆','success','08:42'],
+ ['1PTBar','+70 魔力','success','08:41'],
+ ['CyanBug','+700 魔力','success','08:40'],
+ ['HDFans','+100 魔力','success','08:39'],
+ ['90wd论坛任务','+30 九零币','success','08:38'],
+ ['鸿鹄论坛','+9 鸿鹄币','success','08:37'],
+ ['M-Team','签到要 JS 渲染，需要人工','manual','08:36'],
+ ['吾爱破解','需要人工处理（浏览器）','manual','08:35'],
+ ['UBits','Cloudflare 人机验证，需要手工签到','manual','08:34'],
+ ['DiscFan','站点不可达，下一轮自动重试','failed','08:33']
+];
+const ST={success:['成功','ok'],manual:['需要人工','warn'],failed:['失败','bad']};
+document.getElementById('recentBody').innerHTML=RECENT.map(([s,m,st,t])=>{
+ const [txt,cls]=ST[st];
+ return `<tr><td><a class="rec-site" href="#">${s}</a></td><td class="rec-msg" title="${m}">${m}</td><td><span class="badge ${cls}"><i class="bd"></i>${txt}</span></td><td class="rec-time">${t}</td></tr>`;
+}).join('');
+</script>
+</body>
+</html>

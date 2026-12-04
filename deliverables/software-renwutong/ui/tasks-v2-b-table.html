@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的任务 · 紧凑表（v2-B）</title>
+<style>
+  :root{
+    --shell:#F3F3F3;--bg:#fff;--line:rgba(28,28,31,.08);--line-2:rgba(28,28,31,.16);
+    --text:#1C1C1F;--text-1:rgba(28,28,31,.75);--text-2:rgba(28,28,31,.5);
+    --fill-0:rgba(28,28,31,.04);--fill-1:rgba(28,28,31,.06);
+    --brand:#0063ff;--ok:#009E61;--warn:#FFA100;--warn-ink:#B87400;--bad:#DB382C;--muted:#8A8F99;
+    --r:6px;--r-lg:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--shell);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{display:flex;height:100vh;overflow:hidden;background:var(--shell)}
+  .sidebar{width:180px;flex:0 0 180px;display:flex;flex-direction:column;padding:16px 8px 10px 10px;background:var(--shell)}
+  .nav{display:flex;flex-direction:column}
+  .nav-group{margin-bottom:15px}.nav-group:last-child{margin-bottom:0}
+  .nav-group-title{font-size:11.5px;color:var(--text-2);padding:0 10px 6px;font-weight:500;user-select:none}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:var(--text-1);font-size:14px;cursor:pointer;user-select:none;white-space:nowrap;transition:background .12s,color .12s}
+  .nav-item svg{flex:0 0 auto;opacity:.7}
+  .nav-item:hover{background:var(--fill-0)}
+  .nav-item.active{background:rgba(0,99,255,.08);color:var(--brand);font-weight:500}
+  .nav-item.active svg{opacity:1}
+  .sidebar-foot{margin-top:auto;padding:10px 10px 0;border-top:1px solid var(--line);font-size:11px;color:var(--text-2);display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .up{font-size:10px;line-height:16px;color:var(--brand);background:rgba(0,99,255,.08);border-radius:3px;padding:0 5px;cursor:pointer;white-space:nowrap}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--shell)}
+  .topbar{flex:0 0 auto;height:56px;display:flex;align-items:center;padding:0 24px;background:var(--shell);border-bottom:1px solid var(--line)}
+  .page-title{font-size:20px;font-weight:600;letter-spacing:.2px;color:var(--text)}
+
+  .content{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg);padding:18px 24px 0}
+  .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:12px}
+  .ph-title{font-size:19px;font-weight:600;letter-spacing:-.2px}
+  .ph-title .sep{color:var(--text-2);font-weight:400;margin:0 5px}
+  .ph-bad{color:var(--bad)}
+  .ph-sub{font-size:12px;color:var(--text-2);margin-top:4px}
+  .btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line-2);background:#fff;color:var(--text);font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:#0052d9;color:#fff}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--text-1)}
+  .btn.ghost:hover{background:var(--fill-0);color:var(--text)}
+  .btn.sm{height:26px;padding:0 9px;font-size:12px}
+  .btn.danger{color:var(--bad);border-color:rgba(219,56,44,.3)}
+  .btn.danger:hover{background:rgba(219,56,44,.06);border-color:var(--bad);color:var(--bad)}
+
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .tabs-status{display:flex;gap:2px;background:var(--fill-0);padding:3px;border-radius:6px}
+  .tab-status{border:0;background:transparent;font-size:12.5px;color:var(--text-1);padding:5px 10px;border-radius:4px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .tab-status:hover{color:var(--text)}
+  .tab-status.active{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 2px rgba(28,28,31,.08)}
+  .tab-status .n{font-size:11px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .tab-status.active .n{color:var(--brand)}
+  .tool-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .search{display:flex;align-items:center;gap:6px;height:30px;border:1px solid var(--line-2);border-radius:6px;padding:0 9px;background:#fff;width:220px}
+  .search:focus-within{border-color:var(--brand);box-shadow:0 0 0 2px rgba(0,99,255,.1)}
+  .search svg{flex:0 0 auto;color:var(--text-2)}
+  .search input{border:0;outline:0;font-size:12.5px;width:100%;background:transparent;color:var(--text)}
+  .select{height:30px;border:1px solid var(--line-2);border-radius:6px;background:#fff;font-size:12.5px;color:var(--text);padding:0 8px;cursor:pointer}
+  .select:focus{outline:0;border-color:var(--brand)}
+  .cb{width:16px;height:16px;flex:0 0 16px;display:grid;place-items:center;cursor:pointer}
+  .cb input{appearance:none;-webkit-appearance:none;width:15px;height:15px;border:1px solid rgba(28,28,31,.28);border-radius:3px;background:#fff;margin:0;position:relative;cursor:pointer}
+  .cb input:checked{background:var(--brand);border-color:var(--brand)}
+  .cb input:checked::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .cb input:indeterminate{background:var(--brand);border-color:var(--brand)}
+  .cb input:indeterminate::after{content:"";position:absolute;left:3px;top:6px;width:7px;height:2px;background:#fff;border-radius:1px}
+  .all-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-1);white-space:nowrap;cursor:pointer}
+
+  /* 表格 */
+  .table{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:8px}
+  .thead,.site-row{display:grid;grid-template-columns:32px 220px minmax(0,1fr) 128px 108px;align-items:center;gap:10px}
+  .thead{flex:0 0 auto;height:34px;padding:0 8px;background:#F5F6F7;border-radius:6px;font-size:12px;color:var(--text-2)}
+  .thead .th-tasks{display:flex;align-items:center;gap:8px}
+  .thead .th-tasks span{font-size:11px;color:var(--text-2);font-weight:400}
+  .rows{flex:1;min-height:0;overflow-y:auto;padding:2px 0 28px}
+  .rows::-webkit-scrollbar{width:10px}
+  .rows::-webkit-scrollbar-thumb{background:rgba(28,28,31,.16);border-radius:5px;border:3px solid #fff}
+  .row-wrap{border-radius:8px;transition:background .12s,box-shadow .12s}
+  .row-wrap.selected{box-shadow:inset 0 0 0 1px rgba(0,99,255,.28)}
+  .row-wrap.open{background:#F7F8FA;box-shadow:0 0 0 1px rgba(28,28,31,.14),inset 3px 0 0 var(--brand)}
+  .row-wrap.open.selected{box-shadow:0 0 0 1px rgba(0,99,255,.34),inset 3px 0 0 var(--brand)}
+  .site-row{height:64px;padding:0 8px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
+  .row-wrap.open .site-row{border-bottom-color:transparent}
+  .row-wrap:not(.open) .site-row:hover{background:rgba(28,28,31,.02)}
+  .site{display:flex;align-items:center;gap:8px;min-width:0}
+  .avatar{width:28px;height:28px;border-radius:6px;background:var(--fill-1);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--text-1);flex:0 0 auto}
+  .site-txt{min-width:0}
+  .name{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;min-width:0}
+  .name .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .acct{font-size:10.5px;font-weight:400;color:var(--text-2);background:var(--fill-0);border-radius:3px;padding:0 5px;white-space:nowrap}
+  .meta{font-size:11px;color:var(--text-2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meta .bad{color:var(--bad);font-weight:500}
+  .chips{display:flex;gap:8px;min-width:0;overflow:hidden}
+  .chip{flex:1 1 0;max-width:420px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 8px;height:46px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .chip-top{display:flex;align-items:center;gap:6px;min-width:0}
+  .type{font-size:10px;line-height:17px;padding:0 5px;border-radius:3px;background:var(--fill-0);color:var(--text-1);border:1px solid var(--line);white-space:nowrap;flex:0 0 auto}
+  .st{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;white-space:nowrap;flex:0 0 auto}
+  .st .d{width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  .st.ok{color:var(--ok)}.st.warn{color:var(--warn-ink)}.st.warn .d{background:var(--warn)}.st.bad{color:var(--bad)}.st.muted{color:var(--muted)}
+  .sum{font-size:11px;color:var(--text-1);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .counts{font-size:10px;color:var(--text-2);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .counts b{color:var(--ok);font-weight:600}.counts i{color:var(--bad);font-style:normal}
+  .iconbtn{width:20px;height:20px;border-radius:4px;border:1px solid var(--line);background:#fff;color:var(--text-1);display:grid;place-items:center;cursor:pointer;padding:0;flex:0 0 auto}
+  .iconbtn:hover{border-color:var(--brand);color:var(--brand);background:rgba(0,99,255,.04)}
+  .chip-bot{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--text-2);min-width:0}
+  .chip-bot .nr{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .next{font-size:12px;color:var(--text-1);line-height:1.35}
+  .next span{display:block;font-size:10.5px;color:var(--text-2)}
+  .ops{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+  .switch{width:28px;height:16px;border-radius:8px;background:rgba(28,28,31,.2);position:relative;cursor:pointer;border:0;padding:0;flex:0 0 auto;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+  .switch.on{background:var(--brand)}.switch.on::after{left:14px}
+  .chev{display:flex;color:var(--text-2);transition:transform .16s;flex:0 0 auto}
+  .row-wrap.open .chev{transform:rotate(180deg)}
+  .row-wrap.off{opacity:.58}
+
+  /* 展开区 */
+  .row-detail{background:transparent;border-top:1px solid var(--line);padding:12px 16px 14px 50px}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px;flex-wrap:wrap}
+  .tab{border:0;border-bottom:2px solid transparent;background:none;padding:5px 2px 7px;margin-right:14px;font-size:12.5px;color:var(--text-2);cursor:pointer;display:flex;align-items:center;gap:6px}
+  .tab:hover{color:var(--text)}
+  .tab.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+  .d.ok{background:var(--ok)}.d.warn{background:var(--warn)}.d.bad{background:var(--bad)}.d.muted{background:var(--muted)}
+  .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .d-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-bottom:10px}
+  .pill{font-size:11.5px;line-height:20px;padding:0 7px;border-radius:3px;font-weight:500}
+  .pill.ok{color:var(--ok);background:rgba(0,158,97,.1)}
+  .pill.warn{color:var(--warn-ink);background:rgba(255,161,0,.14)}
+  .pill.bad{color:var(--bad);background:rgba(219,56,44,.1)}
+  .pill.muted{color:var(--muted);background:rgba(28,28,31,.06)}
+  .detail-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0}
+  .stat .k{font-size:10.5px;color:var(--text-2)}
+  .stat .v{font-size:13px;font-weight:600;margin-top:1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat .s{font-size:10.5px;color:var(--text-2);margin-top:1px}
+  .d-side{background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;min-width:0}
+  .d-side .k{font-size:10.5px;color:var(--text-2)}
+  .d-side a{display:block;font-size:11.5px;color:var(--brand);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+  .d-side a:hover{text-decoration:underline}
+  .d-side .side-actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .hist{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+  .hist-toggle{border:0;background:none;padding:0;font-size:12px;color:var(--brand);cursor:pointer;display:flex;align-items:center;gap:5px}
+  .hist-toggle .cv{display:inline-flex;transition:transform .15s;color:var(--text-2)}
+  .hist.open .hist-toggle .cv{transform:rotate(180deg)}
+  .hist-list{display:none;margin-top:6px}
+  .hist.open .hist-list{display:block}
+  .hist-row{display:grid;grid-template-columns:64px 76px 52px 60px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--text-2)}
+  .hist-row .ok{color:var(--ok)}.hist-row .bad{color:var(--bad)}.hist-row .warn{color:var(--warn-ink)}
+  .hist-row a{color:var(--brand);text-decoration:none;cursor:pointer;text-align:right}
+  .hist-row a:hover{text-decoration:underline}
+  .raw{display:none;margin:4px 0 8px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:6px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10.5px;line-height:1.5;color:var(--text-1);white-space:pre-wrap;word-break:break-all;max-height:120px;overflow:auto}
+  .raw.show{display:block}
+
+  .bulk{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(18px);background:#fff;border:1px solid var(--line-2);box-shadow:0 10px 30px rgba(28,28,31,.14);border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:.18s;z-index:40}
+  .bulk.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+  .bulk .txt{font-size:12.5px;color:var(--text-1);padding:0 4px;white-space:nowrap}
+  .bulk .txt b{color:var(--brand);font-variant-numeric:tabular-nums}
+  .toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(8px);background:#1C1C1F;color:#fff;font-size:12.5px;line-height:20px;padding:7px 13px;border-radius:6px;opacity:0;pointer-events:none;transition:.18s;z-index:50;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:1100px){.thead,.site-row{grid-template-columns:32px 190px minmax(0,1fr) 110px 96px}.detail-grid{grid-template-columns:1fr}.search{width:170px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <nav class="nav">
+      <div class="nav-group"><div class="nav-group-title">任务</div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg><span>首页</span></div>
+        <div class="nav-item active"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>我的任务</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4z"/><path d="m7 10 2.5 2L7 14"/><path d="M12.5 14H17"/></svg><span>实时日志</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 2.5 14.1 0 17M12 3.5c-2.5 2.4-2.5 14.1 0 17"/></svg><span>任务中心</span></div>
+      </div>
+      <div class="nav-group"><div class="nav-group-title">账号</div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17 3.5V8h-4.5M7 20.5V16h4.5"/></svg><span>同步账号</span></div>
+      </div>
+      <div class="nav-group"><div class="nav-group-title">其他</div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg><span>关于我们</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>设置</span></div>
+      </div>
+    </nav>
+    <div class="sidebar-foot"><span>v2.0.20 · 本地运行</span><span class="up">可升级</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar"><div class="page-title">我的任务</div></header>
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <div class="ph-title">73 条任务<span class="sep">·</span><span class="ph-bad">6 条待处理</span></div>
+          <div class="ph-sub">54 个站点 · 按异常优先排序 · 下次执行 明天 03:11</div>
+        </div>
+        <button class="btn primary" data-action="run-all"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>执行全部</button>
+      </div>
+      <div class="toolbar">
+        <div class="tabs-status" id="statusTabs">
+          <button class="tab-status active" data-status="all">全部 <span class="n">54</span></button>
+          <button class="tab-status" data-status="abnormal">异常 <span class="n">6</span></button>
+          <button class="tab-status" data-status="waiting">未执行 <span class="n">3</span></button>
+          <button class="tab-status" data-status="disabled">停用 <span class="n">1</span></button>
+        </div>
+        <label class="all-label"><span class="cb"><input type="checkbox" id="selectAll"></span>全选</label>
+        <div class="tool-right">
+          <label class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="搜索站点 / 账号 / 任务名"></label>
+          <select class="select" id="cat"><option value="all">全部分类</option><option value="PT">PT</option><option value="论坛">论坛</option><option value="云盘">云盘</option><option value="其他">其他</option></select>
+        </div>
+      </div>
+
+      <div class="table">
+        <div class="thead">
+          <span></span>
+          <span>站点 / 账号</span>
+          <span class="th-tasks">任务结果 <span>每条任务并排</span></span>
+          <span>下次执行</span>
+          <span style="text-align:right">操作</span>
+        </div>
+        <div class="rows" id="rows"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="bulk" id="bulk">
+  <span class="txt">已选 <b id="selCount">0</b> 个账号</span>
+  <button class="btn sm" data-bulk="enable">启用</button>
+  <button class="btn sm" data-bulk="disable">停用</button>
+  <button class="btn sm danger" data-bulk="delete">删除</button>
+  <button class="btn sm ghost" data-bulk="clear">取消</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SITES=[
+{id:'1ptbar',name:'1PTBar',cat:'PT',acct:'主账号',badge:'1P',group:'normal',tasks:[
+ {t:'签到',s:'success',m:'+3,294,073.6 魔力',ok:128,fail:2,nr:'明天 03:11',na:'8 小时后',last:'今天 08:42',http:'200',dur:'1.2s',streak:12,rate:'98%',hist:12,url:'https://pt.1ptbar.com'},
+ {t:'模拟登录',s:'success',stText:'登录正常',m:'Cookie 有效',ok:128,fail:0,nr:'明天 03:11',na:'8 小时后',last:'今天 08:41',http:'200',dur:'0.8s',streak:41,rate:'100%',hist:41,url:'https://pt.1ptbar.com'}]},
+{id:'beyond',name:'北洋园PT',cat:'PT',acct:'账号 2',badge:'北',group:'abnormal',tasks:[
+ {t:'签到',s:'manual',m:'签到要选图片影视名（验证码）',ok:41,fail:6,nr:'明天 03:11',na:'8 小时后',last:'今天 08:40',http:'200',dur:'4.3s',streak:0,rate:'71%',hist:18,url:'https://pt.beyond.edu'},
+ {t:'模拟登录',s:'success',stText:'登录正常',m:'Cookie 有效 · 4050 魔力',ok:63,fail:1,nr:'明天 03:11',na:'8 小时后',last:'今天 08:40',http:'200',dur:'1.1s',streak:21,rate:'97%',hist:21,url:'https://pt.beyond.edu'}]},
+{id:'caishen',name:'财神',cat:'论坛',acct:'主账号',badge:'财',group:'normal',tasks:[
+ {t:'签到',s:'already',m:'连续签到第 10 天',ok:41,fail:1,nr:'明天 03:12',na:'8 小时后',last:'今天 08:39',http:'200',dur:'0.6s',streak:10,rate:'100%',hist:41,url:'https://caishen.example.com'}]},
+{id:'haidan',name:'海胆',cat:'PT',acct:'主账号',badge:'海',group:'normal',tasks:[
+ {t:'模拟登录',s:'success',stText:'登录正常',m:'20 / 0',ok:63,fail:0,nr:'明天 03:11',na:'8 小时后',last:'今天 08:38',http:'200',dur:'0.9s',streak:63,rate:'100%',hist:63,url:'https://haidan.example.com'}]},
+{id:'hanhan',name:'憨憨',cat:'论坛',acct:'主账号',badge:'憨',group:'normal',tasks:[
+ {t:'签到',s:'already',m:'+2023.02',ok:88,fail:2,nr:'明天 03:12',na:'8 小时后',last:'今天 08:37',http:'200',dur:'0.7s',streak:16,rate:'97%',hist:88,url:'https://hanhan.example.com'},
+ {t:'模拟登录',s:'success',stText:'登录正常',m:'Cookie 有效',ok:88,fail:0,nr:'明天 03:12',na:'8 小时后',last:'今天 08:37',http:'200',dur:'0.6s',streak:88,rate:'100%',hist:88,url:'https://hanhan.example.com'}]},
+{id:'coffee',name:'咖啡',cat:'论坛',acct:'主账号',badge:'咖',group:'normal',tasks:[
+ {t:'模拟登录',s:'success',stText:'登录正常',m:'+3,914,018.1',ok:54,fail:1,nr:'明天 03:11',na:'8 小时后',last:'今天 08:36',http:'200',dur:'1.0s',streak:22,rate:'98%',hist:54,url:'https://coffee.example.com'}]},
+{id:'zhuque',name:'朱雀',cat:'论坛',acct:'主账号',badge:'朱',group:'abnormal',tasks:[
+ {t:'签到',s:'manual',m:'要 JavaScript 渲染',ok:12,fail:9,nr:'明天 03:11',na:'8 小时后',last:'今天 08:35',http:'200',dur:'5.2s',streak:0,rate:'57%',hist:21,url:'https://zhuque.in'}]},
+{id:'totheglory',name:'ToTheGlory',cat:'PT',acct:'主账号',badge:'T',group:'abnormal',tasks:[
+ {t:'签到',s:'not_login',m:'Cookie 失效需重填',ok:30,fail:4,nr:'明天 03:11',na:'8 小时后',last:'今天 08:34',http:'302',dur:'1.6s',streak:0,rate:'88%',hist:34,url:'https://totheglory.im'}]},
+{id:'dongman',name:'动漫花园',cat:'其他',acct:'主账号',badge:'动',group:'disabled',tasks:[
+ {t:'签到',s:'disabled',m:'账号已停用',ok:0,fail:0,nr:'—',na:'未启用',last:'—',http:'—',dur:'—',streak:0,rate:'—',hist:0,url:'https://dmhy.example.com'},
+ {t:'保活',s:'rule_missing',m:'规则已下架，等待规则库更新',ok:0,fail:0,nr:'—',na:'未启用',last:'—',http:'—',dur:'—',streak:0,rate:'—',hist:0,url:'https://dmhy.example.com'}]},
+{id:'rousi',name:'Rousi Pro',cat:'PT',acct:'账号 2',badge:'R',group:'abnormal',tasks:[
+ {t:'签到',s:'manual',m:'需手动确认签到结果',ok:18,fail:5,nr:'明天 03:11',na:'8 小时后',last:'今天 08:33',http:'200',dur:'2.1s',streak:0,rate:'78%',hist:23,url:'https://rousi.pro'}]},
+{id:'audience',name:'Audience',cat:'论坛',acct:'主账号',badge:'A',group:'abnormal',tasks:[
+ {t:'签到',s:'failed',m:'站点可能已改版',ok:22,fail:11,nr:'明天 03:11',na:'8 小时后',last:'今天 08:32',http:'200',dur:'1.4s',streak:0,rate:'66%',hist:33,url:'https://audience.example.com'}]},
+{id:'wd90',name:'90wd论坛任务',cat:'论坛',acct:'主账号',badge:'90',group:'abnormal',tasks:[
+ {t:'签到',s:'failed',m:'未匹配到预期结果',ok:26,fail:8,nr:'明天 03:11',na:'8 小时后',last:'今天 08:31',http:'200',dur:'3.2s',streak:0,rate:'76%',hist:34,url:'https://90wd.example.com'}]},
+{id:'mteam',name:'M-Team',cat:'PT',acct:'主账号',badge:'M',group:'normal',tasks:[
+ {t:'签到',s:'success',m:'魔力值 1,204,388',ok:96,fail:1,nr:'明天 03:11',na:'8 小时后',last:'今天 08:30',http:'200',dur:'1.1s',streak:31,rate:'99%',hist:96,url:'https://kp.m-team.cc'}]},
+{id:'hdhome',name:'HDHome',cat:'PT',acct:'主账号',badge:'HD',group:'normal',tasks:[
+ {t:'签到',s:'already',m:'今日已签到',ok:74,fail:0,nr:'明天 03:11',na:'8 小时后',last:'今天 08:29',http:'200',dur:'1.3s',streak:74,rate:'100%',hist:74,url:'https://hdhome.org'}]},
+{id:'pthome',name:'PTHome',cat:'PT',acct:'主账号',badge:'PT',group:'normal',tasks:[
+ {t:'签到',s:'already',m:'今日已签到',ok:66,fail:2,nr:'明天 03:11',na:'8 小时后',last:'今天 08:28',http:'200',dur:'1.0s',streak:18,rate:'97%',hist:66,url:'https://pthome.net'}]},
+{id:'hdfans',name:'HDFans',cat:'PT',acct:'主账号',badge:'HF',group:'normal',tasks:[
+ {t:'签到',s:'success',m:'执行成功',ok:58,fail:1,nr:'明天 03:11',na:'8 小时后',last:'今天 08:27',http:'200',dur:'1.5s',streak:27,rate:'98%',hist:58,url:'https://hdfans.org'}]},
+{id:'mantou',name:'馒头',cat:'PT',acct:'主账号',badge:'馒',group:'normal',waiting:true,tasks:[
+ {t:'签到',s:'waiting',m:'等待 03:11 自动执行',ok:91,fail:0,nr:'今晚 03:11',na:'8 小时后',last:'昨天 03:11',http:'—',dur:'—',streak:91,rate:'100%',hist:91,url:'https://mantou.example.com'}]},
+{id:'woba',name:'我堡',cat:'PT',acct:'主账号',badge:'我',group:'normal',waiting:true,tasks:[
+ {t:'签到',s:'waiting',m:'等待 03:11 自动执行',ok:40,fail:1,nr:'今晚 03:11',na:'8 小时后',last:'昨天 03:12',http:'—',dur:'—',streak:12,rate:'97%',hist:41,url:'https://woba.example.com'}]},
+{id:'lingyin',name:'聆音',cat:'PT',acct:'主账号',badge:'聆',group:'normal',waiting:true,tasks:[
+ {t:'签到',s:'waiting',m:'等待 03:11 自动执行',ok:33,fail:0,nr:'今晚 03:11',na:'8 小时后',last:'昨天 03:10',http:'—',dur:'—',streak:33,rate:'100%',hist:33,url:'https://lingyin.example.com'}]}
+];
+const ST={success:{t:'成功',c:'ok'},already:{t:'今日已完成',c:'ok'},manual:{t:'需要人工',c:'warn'},not_login:{t:'凭据过期',c:'warn'},failed:{t:'失败',c:'bad'},waiting:{t:'未执行',c:'muted'},disabled:{t:'停用',c:'muted'},rule_missing:{t:'规则已下架',c:'muted'}};
+const stText=t=>t.stText||ST[t.s].t, stCls=t=>ST[t.s].c;
+const badStatus=s=>['manual','not_login','failed'].includes(s);
+const rank=s=>s.group==='abnormal'?0:(s.waiting?1:(s.group==='disabled'?3:2));
+const pendingOf=s=>s.tasks.filter(t=>badStatus(t.s)).length;
+const CHEV='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m6 9 6 6 6-6"/></svg>';
+const PLAY='<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+const EDIT='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg>';
+
+const state={status:'all',cat:'all',q:'',open:new Set(['beyond']),active:{},selected:new Set(),off:new Set(SITES.filter(s=>s.group==='disabled').map(s=>s.id)),removed:new Set()};
+const byId=id=>SITES.find(s=>s.id===id);
+const rows=document.getElementById('rows'),bulk=document.getElementById('bulk'),toastEl=document.getElementById('toast');
+let tt;function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),2200);}
+function filtered(){const q=state.q.trim().toLowerCase();return SITES.filter(s=>{
+  if(state.removed.has(s.id))return false;
+  if(state.status==='abnormal'&&s.group!=='abnormal')return false;
+  if(state.status==='waiting'&&!s.waiting)return false;
+  if(state.status==='disabled'&&s.group!=='disabled')return false;
+  if(state.cat!=='all'&&s.cat!==state.cat)return false;
+  if(q){const hay=(s.name+' '+s.acct+' '+s.cat+' '+s.tasks.map(t=>t.t+' '+t.m).join(' ')).toLowerCase();if(!hay.includes(q))return false;}
+  return true;}).sort((a,b)=>rank(a)-rank(b));}
+function chip(s,t){const c=stCls(t);return `<div class="chip">
+  <div class="chip-top"><span class="type">${t.t}</span><span class="st ${c}"><i class="d"></i>${stText(t)}</span><span class="sum" title="${t.m}">${t.m}</span><span class="counts" title="成功 ${t.ok} / 失败 ${t.fail}"><b>${t.ok}</b>/<i>${t.fail}</i></span><button class="iconbtn" data-action="run-task" data-task="${t.t}" title="执行这一次">${PLAY}</button></div>
+  <div class="chip-bot"><span class="nr">下次 ${t.nr} · ${t.na}</span></div>
+</div>`;}
+function histRows(t){const r=[['11-20','成功','1.1s'],['11-19','成功','0.9s'],['11-18','失败','2.4s'],['11-17','成功','1.3s']];return r.map(([d,s,dur])=>{const c=s==='成功'?'ok':(s==='失败'?'bad':'warn');return `<div class="hist-row"><span>${d}</span><span class="${c}">${s}</span><span>${dur}</span><a href="#" data-action="raw">查看原文</a></div><pre class="raw">HTTP ${t.http}\n${t.t} · ${s}\n${t.last} · 耗时 ${dur}</pre>`;}).join('');}
+function detailHTML(s){const ai=state.active[s.id]||0,t=s.tasks[ai];return `<div class="row-detail">
+  ${s.tasks.length>1?`<div class="tabs">${s.tasks.map((x,i)=>`<button class="tab${i===ai?' active':''}" data-action="tab" data-idx="${i}">${x.t}<i class="d ${stCls(x)}"></i></button>`).join('')}</div>`:''}
+  <div class="detail-grid">
+    <div>
+      <div class="d-line"><span class="pill ${stCls(t)}">${stText(t)}</span><span>${t.last}</span><span>HTTP ${t.http}</span><span>耗时 ${t.dur}</span></div>
+      <div class="stats">
+        <div class="stat"><div class="k">下次执行</div><div class="v">${t.nr}</div><div class="s">${t.na}</div></div>
+        <div class="stat"><div class="k">连续成功</div><div class="v">${t.streak} 天</div><div class="s">近 7 天 ${t.rate}</div></div>
+        <div class="stat"><div class="k">累计成功 / 失败</div><div class="v">${t.ok} / ${t.fail}</div><div class="s">共 ${t.hist} 次记录</div></div>
+      </div>
+      <div class="hist"><button class="hist-toggle" data-action="hist">更早的记录 ${t.hist} 次 <span class="cv"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="hist-list">${histRows(t)}</div></div>
+    </div>
+    <div class="d-side">
+      <div class="k">站点地址</div><a href="#" data-action="open-url" title="${t.url}">${t.url}</a>
+      <div class="side-actions"><button class="btn primary sm" data-action="run-task" data-task="${t.t}">执行</button><button class="btn sm" data-action="edit">编辑</button><button class="btn ghost sm" data-action="collapse">收起</button></div>
+    </div>
+  </div>
+</div>`;}
+function rowHTML(s){const open=state.open.has(s.id),sel=state.selected.has(s.id),off=state.off.has(s.id),p=pendingOf(s);return `<div class="row-wrap${open?' open':''}${sel?' selected':''}${off?' off':''}" data-id="${s.id}">
+  <div class="site-row" data-action="toggle">
+    <label class="cb" title="选择账号"><input type="checkbox" data-cb="${s.id}" ${sel?'checked':''}></label>
+    <div class="site"><span class="avatar">${s.badge}</span><div class="site-txt"><div class="name"><span class="nm">${s.name}</span><span class="acct">${s.acct}</span></div><div class="meta">${s.cat} · ${s.tasks.length} 个任务${p?` · <span class="bad">${p} 条待处理</span>`:''}${off?' · 已停用':''}</div></div></div>
+    <div class="chips">${s.tasks.map(t=>chip(s,t)).join('')}</div>
+    <div class="next">${s.tasks[0].nr}<span>${s.tasks[0].na}</span></div>
+    <div class="ops"><button class="switch${off?'':' on'}" data-action="toggle-account" title="${off?'启用账号':'停用账号'}"></button><button class="iconbtn" data-action="run-site" title="执行整个账号">${PLAY}</button><button class="iconbtn" data-action="edit" title="编辑账号">${EDIT}</button><span class="chev">${CHEV}</span></div>
+  </div>
+  ${open?detailHTML(s):''}
+</div>`;}
+function render(){const list=filtered(),sc=rows.scrollTop;rows.innerHTML=list.length?list.map(rowHTML).join(''):'<div style="padding:60px 0;text-align:center;color:var(--text-2)">没有匹配的站点，换个筛选条件试试</div>';rows.scrollTop=sc;updateBulk();syncAll(list);}
+function updateBulk(){document.getElementById('selCount').textContent=state.selected.size;bulk.classList.toggle('show',state.selected.size>0);}
+function syncAll(list){list=list||filtered();const a=document.getElementById('selectAll');a.checked=list.length>0&&list.every(s=>state.selected.has(s.id));a.indeterminate=!a.checked&&list.some(s=>state.selected.has(s.id));}
+document.getElementById('statusTabs').addEventListener('click',e=>{const b=e.target.closest('.tab-status');if(!b)return;state.status=b.dataset.status;document.querySelectorAll('.tab-status').forEach(x=>x.classList.toggle('active',x===b));render();});
+document.getElementById('cat').addEventListener('change',e=>{state.cat=e.target.value;render();});
+document.getElementById('q').addEventListener('input',e=>{state.q=e.target.value;render();});
+document.getElementById('selectAll').addEventListener('change',e=>{const list=filtered();if(e.target.checked)list.forEach(s=>state.selected.add(s.id));else list.forEach(s=>state.selected.delete(s.id));render();});
+rows.addEventListener('change',e=>{const cb=e.target.closest('[data-cb]');if(!cb)return;if(cb.checked)state.selected.add(cb.dataset.cb);else state.selected.delete(cb.dataset.cb);const w=cb.closest('.row-wrap');if(w)w.classList.toggle('selected',cb.checked);updateBulk();syncAll();});
+rows.addEventListener('click',e=>{
+  if(e.target.closest('.cb'))return;
+  const el=e.target.closest('[data-action]');if(!el)return;
+  const w=e.target.closest('.row-wrap');if(!w)return;const s=byId(w.dataset.id),act=el.dataset.action;
+  if(act==='toggle'){state.open.has(s.id)?state.open.delete(s.id):state.open.add(s.id);render();return;}
+  e.stopPropagation();
+  if(act==='toggle-account'){state.off.has(s.id)?state.off.delete(s.id):state.off.add(s.id);render();return;}
+  if(act==='tab'){state.active[s.id]=+el.dataset.idx;render();return;}
+  if(act==='hist'){el.closest('.hist').classList.toggle('open');return;}
+  if(act==='raw'){e.preventDefault();const pre=el.closest('.hist-row').nextElementSibling;pre.classList.toggle('show');el.textContent=pre.classList.contains('show')?'收起原文':'查看原文';return;}
+  if(act==='collapse'){state.open.delete(s.id);render();return;}
+  if(act==='run-site'){toast(`已开始执行「${s.name}」整个账号`);return;}
+  if(act==='run-task'){toast(`已开始执行「${s.name}」的 ${el.dataset.task||'任务'}`);return;}
+  if(act==='edit'){toast(`打开「${s.name}」编辑`);return;}
+  if(act==='open-url'){e.preventDefault();toast('已在浏览器打开站点地址');return;}
+});
+document.querySelector('[data-action="run-all"]').addEventListener('click',()=>toast('已开始执行全部 73 条任务'));
+document.getElementById('bulk').addEventListener('click',e=>{const b=e.target.closest('[data-bulk]');if(!b)return;const act=b.dataset.bulk;if(act==='clear'){state.selected.clear();render();return;}const ids=[...state.selected];if(act==='enable'){ids.forEach(id=>state.off.delete(id));toast(`已启用 ${ids.length} 个账号`);}if(act==='disable'){ids.forEach(id=>state.off.add(id));toast(`已停用 ${ids.length} 个账号`);}if(act==='delete'){ids.forEach(id=>state.removed.add(id));toast(`已删除 ${ids.length} 个账号`);}state.selected.clear();render();});
+render();
+</script>
+</body>
+</html>

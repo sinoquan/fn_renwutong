@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 · 健康报告（v2-B）</title>
+<style>
+  :root{
+    --shell:#F3F3F3;--bg:#fff;--line:rgba(28,28,31,.08);--line-2:rgba(28,28,31,.16);
+    --text:#1C1C1F;--text-1:rgba(28,28,31,.75);--text-2:rgba(28,28,31,.5);
+    --fill-0:rgba(28,28,31,.04);--fill-1:rgba(28,28,31,.06);
+    --brand:#0063ff;--ok:#009E61;--warn:#FFA100;--warn-ink:#B87400;--bad:#DB382C;--muted:#8A8F99;
+    --violet:#7a5af8;--r:6px;--r-lg:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--shell);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{display:flex;height:100vh;overflow:hidden;background:var(--shell)}
+  .sidebar{width:180px;flex:0 0 180px;display:flex;flex-direction:column;padding:16px 8px 10px 10px;background:var(--shell)}
+  .nav{display:flex;flex-direction:column}
+  .nav-group{margin-bottom:15px}.nav-group:last-child{margin-bottom:0}
+  .nav-group-title{font-size:11.5px;color:var(--text-2);padding:0 10px 6px;font-weight:500;user-select:none}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;color:var(--text-1);font-size:14px;cursor:pointer;user-select:none;white-space:nowrap;transition:background .12s,color .12s}
+  .nav-item svg{flex:0 0 auto;opacity:.7}
+  .nav-item:hover{background:var(--fill-0)}
+  .nav-item.active{background:rgba(0,99,255,.08);color:var(--brand);font-weight:500}
+  .nav-item.active svg{opacity:1}
+  .sidebar-foot{margin-top:auto;padding:10px 10px 0;border-top:1px solid var(--line);font-size:11px;color:var(--text-2);display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .up{font-size:10px;line-height:16px;color:var(--brand);background:rgba(0,99,255,.08);border-radius:3px;padding:0 5px;cursor:pointer;white-space:nowrap}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--shell)}
+  .topbar{flex:0 0 auto;height:56px;display:flex;align-items:center;padding:0 24px;background:var(--shell);border-bottom:1px solid var(--line)}
+  .page-title{font-size:20px;font-weight:600;letter-spacing:.2px;color:var(--text)}
+
+  .content{flex:1;min-height:0;overflow-y:auto;background:var(--bg);padding:22px 32px 40px}
+  .content::-webkit-scrollbar{width:10px}
+  .content::-webkit-scrollbar-thumb{background:rgba(28,28,31,.16);border-radius:5px;border:3px solid #fff}
+  .wrap{max-width:1160px;margin:0 auto}
+  .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .ph-title{font-size:23px;font-weight:600;letter-spacing:-.3px}
+  .ph-sub{font-size:12.5px;color:var(--text-2);margin-top:5px}
+  .ph-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:11.5px;color:var(--text-1);white-space:nowrap}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+  .btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line-2);background:#fff;color:var(--text);font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:#0052d9;color:#fff}
+
+  /* Hero */
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;background:#F2FAF5;border-left:3px solid var(--ok);border-radius:12px;padding:22px 26px;margin-top:18px}
+  .hero-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;line-height:20px;padding:0 8px;border-radius:3px;font-weight:500;white-space:nowrap}
+  .badge .bd{width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  .badge.ok{color:var(--ok);background:rgba(0,158,97,.12)}
+  .badge.warn{color:var(--warn-ink);background:rgba(255,161,0,.16)}
+  .badge.bad{color:var(--bad);background:rgba(219,56,44,.12)}
+  .hero-status .pending{font-size:12px;color:var(--warn-ink);font-weight:500}
+  .hero-num{display:flex;align-items:baseline;gap:8px;margin-top:12px;font-variant-numeric:tabular-nums}
+  .hero-num .n{font-size:58px;font-weight:600;line-height:1;letter-spacing:-2.5px;color:var(--ink,#1C1C1F)}
+  .hero-num .d{font-size:22px;color:var(--text-2);font-weight:400}
+  .hero-num .u{font-size:14px;color:var(--text-1);margin-left:4px}
+  .hero-sub{font-size:13px;color:var(--text-1);line-height:1.7;margin-top:12px;max-width:720px}
+  .hero-sub b{color:var(--text);font-weight:600}
+  .hero-right{display:flex;flex-direction:column;justify-content:center}
+  .h-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--fill-1)}
+  .h-bar i{display:block;height:100%}
+  .h-bar .ok{background:var(--ok)}
+  .h-bar .bad{background:var(--bad)}
+  .h-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:9px;font-size:11.5px;color:var(--text-2)}
+  .h-legend span{display:inline-flex;align-items:center;gap:5px}
+  .h-legend i{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+  .h-health{font-size:12px;color:var(--text-1);margin-top:16px;padding-top:13px;border-top:1px solid rgba(0,158,97,.2);line-height:1.7}
+  .h-health b{font-weight:600;color:var(--text)}
+  .h-health .bad{color:var(--bad)}
+
+  /* Sections */
+  .sec{margin-top:30px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+  .sec-no{font-size:11px;font-weight:600;letter-spacing:1.4px;color:var(--brand)}
+  .sec-title{font-size:16px;font-weight:600;letter-spacing:-.1px}
+  .sec-sub{font-size:12px;color:var(--text-2)}
+  .sec-right{margin-left:auto;font-size:11.5px;color:var(--text-2)}
+  .sec-right a{color:var(--brand);text-decoration:none}
+  .sec-right a:hover{text-decoration:underline}
+
+  /* 体检表 */
+  .report-table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:2px}
+  .report-table th{height:34px;padding:0 10px;text-align:left;font-size:11.5px;font-weight:500;color:var(--text-2);background:var(--fill-0);border-bottom:1px solid var(--line)}
+  .report-table td{height:50px;padding:0 10px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .report-table tr:last-child td{border-bottom:0}
+  .report-table .total td{background:#FAFAFB;font-weight:600;height:42px}
+  .cat-cell{display:flex;align-items:center;gap:8px}
+  .cat-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .rate-cell{display:flex;align-items:center;gap:9px}
+  .mini-bar{width:72px;height:6px;border-radius:3px;background:var(--fill-1);overflow:hidden;display:flex;flex:0 0 auto}
+  .mini-bar i{display:block;height:100%}
+  .mini-bar .ok{background:var(--ok)}
+  .mini-bar .bad{background:var(--bad)}
+  .ok-t{color:var(--ok);font-weight:500}
+  .bad-t{color:var(--bad);font-weight:500}
+  .muted-t{color:var(--text-2)}
+  .health-cell{font-size:12px;color:var(--text-2)}
+  .health-cell b{font-weight:600;color:var(--text)}
+  .health-cell a{color:var(--bad);text-decoration:none;margin-left:8px}
+  .health-cell a:hover{text-decoration:underline}
+
+  /* 收益 ledger */
+  .ledger{display:grid;grid-template-columns:1fr 1fr;gap:0 44px;margin-top:4px}
+  .led{display:flex;align-items:baseline;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .led .name{font-size:13px;color:var(--text-1);width:64px;flex:0 0 auto}
+  .led .val{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .led .val.green{color:var(--ok)}
+  .led .val.amber{color:var(--warn-ink)}
+  .led .note{font-size:11.5px;color:var(--text-2);margin-left:auto;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ledger .led:nth-last-child(-n+2){border-bottom:0}
+
+  /* 异常 */
+  .anom{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);min-width:0}
+  .anom:last-child{border-bottom:0}
+  .anom-bar{width:3px;height:26px;border-radius:2px;background:var(--warn);flex:0 0 auto}
+  .anom-site{font-size:13.5px;font-weight:600;width:130px;flex:0 0 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .anom-site:hover{color:var(--brand)}
+  .anom-tag{font-size:10px;line-height:17px;padding:0 5px;border-radius:3px;background:var(--fill-0);color:var(--text-2);flex:0 0 auto}
+  .anom-reason{font-size:12.5px;color:var(--text-2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .anom-go{font-size:12px;color:var(--bad);white-space:nowrap;text-decoration:none;flex:0 0 auto}
+  .anom-go:hover{text-decoration:underline}
+
+  /* 最近 */
+  .recent-table{width:100%;border-collapse:collapse;table-layout:fixed}
+  .recent-table th{height:32px;padding:0 8px;text-align:left;font-size:11.5px;font-weight:500;color:var(--text-2);background:var(--fill-0);border-bottom:1px solid var(--line)}
+  .recent-table td{height:32px;padding:0 8px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .recent-table tr:last-child td{border-bottom:0}
+  .recent-table tbody tr:hover{background:rgba(28,28,31,.02)}
+  .rec-site{font-weight:500;color:var(--text);text-decoration:none}
+  .rec-site:hover{color:var(--brand)}
+  .rec-msg{color:var(--text-2)}
+  .rec-time{color:var(--text-2);font-variant-numeric:tabular-nums}
+  .foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--text-2);display:flex;gap:14px;flex-wrap:wrap}
+  .foot b{color:var(--text-1);font-weight:500}
+
+  @media(max-width:1000px){.hero{grid-template-columns:1fr}.ledger{grid-template-columns:1fr}.ledger .led:nth-last-child(-n+2){border-bottom:1px solid var(--line)}.ledger .led:last-child{border-bottom:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <nav class="nav">
+      <div class="nav-group"><div class="nav-group-title">任务</div>
+        <div class="nav-item active"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg><span>首页</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg><span>我的任务</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4z"/><path d="m7 10 2.5 2L7 14"/><path d="M12.5 14H17"/></svg><span>实时日志</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 2.5 14.1 0 17M12 3.5c-2.5 2.4-2.5 14.1 0 17"/></svg><span>任务中心</span></div>
+      </div>
+      <div class="nav-group"><div class="nav-group-title">账号</div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17 3.5V8h-4.5M7 20.5V16h4.5"/></svg><span>同步账号</span></div>
+      </div>
+      <div class="nav-group"><div class="nav-group-title">其他</div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg><span>关于我们</span></div>
+        <div class="nav-item"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>设置</span></div>
+      </div>
+    </nav>
+    <div class="sidebar-foot"><span>v2.0.20 · 本地运行</span><span class="up">可升级</span></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar"><div class="page-title">首页</div></header>
+    <main class="content">
+      <div class="wrap">
+        <div class="page-head">
+          <div>
+            <div class="ph-title">今日运行报告</div>
+            <div class="ph-sub">2026-11-25 周三 · 数据更新于 19:11</div>
+          </div>
+          <div class="ph-actions">
+            <span class="chip"><i class="dot"></i>规则 2026-11-25</span>
+            <span class="chip">Chromium 155</span>
+            <span class="chip">Sidecar 2/2</span>
+            <button class="btn primary"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>执行全部</button>
+          </div>
+        </div>
+
+        <section class="hero">
+          <div>
+            <div class="hero-status">
+              <span class="badge ok"><i class="bd"></i>整体健康</span>
+              <span class="pending">3 个站需要你看一下</span>
+            </div>
+            <div class="hero-num"><span class="n">63</span><span class="d">/ 71</span><span class="u">成功</span><span class="d" style="font-size:18px;margin-left:10px">88.7%</span></div>
+            <div class="hero-sub">54 个站点里 <b>51 个正常</b>；<b>8 条任务失败</b>，其中 <b>3 个站需要人工处理</b>，其余会在下一轮自动重试。今天到账 <b>6 类收益</b>：魔力 +1,815、憨豆 +125、论坛积分 4 类。</div>
+          </div>
+          <div class="hero-right">
+            <div class="h-bar"><i class="ok" style="width:88.7%"></i><i class="bad" style="width:11.3%"></i></div>
+            <div class="h-legend"><span><i style="background:var(--ok)"></i>63 成功</span><span><i style="background:var(--bad)"></i>8 失败</span><span><i style="background:var(--fill-1)"></i>0 未执行</span></div>
+            <div class="h-health">站点健康 <b>51 / 54</b> · 待处理 <span class="bad"><b>3</b></span> 个站</div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-head"><span class="sec-no">01</span><span class="sec-title">各类站点体检</span><span class="sec-sub">按任务统计 · 站点健康单列</span><span class="sec-right">合计 54 站 / 71 任务</span></div>
+          <table class="report-table">
+            <colgroup><col style="width:13%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:22%"><col></colgroup>
+            <thead><tr><th>类别</th><th>站点</th><th>任务</th><th>成功</th><th>失败</th><th>成功率</th><th>站点健康</th></tr></thead>
+            <tbody>
+              <tr><td><div class="cat-cell"><span class="cat-dot" style="background:var(--brand)"></span>PT</div></td><td>36</td><td>50</td><td class="ok-t">45</td><td class="bad-t">5</td><td><div class="rate-cell"><span class="mini-bar"><i class="ok" style="width:90%"></i><i class="bad" style="width:10%"></i></span>90.0%</div></td><td class="health-cell"><b>34 正常</b> · 2 待处理 <a href="#">去处理 →</a></td></tr>
+              <tr><td><div class="cat-cell"><span class="cat-dot" style="background:var(--violet)"></span>论坛</div></td><td>13</td><td>15</td><td class="ok-t">13</td><td class="bad-t">2</td><td><div class="rate-cell"><span class="mini-bar"><i class="ok" style="width:86.7%"></i><i class="bad" style="width:13.3%"></i></span>86.7%</div></td><td class="health-cell"><b>12 正常</b> · 1 待处理 <a href="#">去处理 →</a></td></tr>
+              <tr><td><div class="cat-cell"><span class="cat-dot" style="background:#B9BEC7"></span>其他</div></td><td>5</td><td>6</td><td class="ok-t">5</td><td class="bad-t">1</td><td><div class="rate-cell"><span class="mini-bar"><i class="ok" style="width:83.3%"></i><i class="bad" style="width:16.7%"></i></span>83.3%</div></td><td class="health-cell" style="color:var(--ok)">5 正常 · 0 待处理</td></tr>
+              <tr class="total"><td>合计</td><td>54</td><td>71</td><td class="ok-t">63</td><td class="bad-t">8</td><td><div class="rate-cell"><span class="mini-bar"><i class="ok" style="width:88.7%"></i><i class="bad" style="width:11.3%"></i></span>88.7%</div></td><td class="health-cell"><b>51 正常</b> · 3 待处理</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="sec">
+          <div class="sec-head"><span class="sec-no">02</span><span class="sec-title">今天赚了什么</span><span class="sec-sub">按币种分列 · 不跨币种合计</span><span class="sec-right">6 类收益</span></div>
+          <div class="ledger">
+            <div class="led"><span class="name">魔力</span><span class="val green">1,815</span><span class="note">15 个 PT 站</span></div>
+            <div class="led"><span class="name">憨豆</span><span class="val amber">125</span><span class="note">憨憨 · 余额 1,719,360</span></div>
+            <div class="led"><span class="name">论坛币</span><span class="val">2,026</span><span class="note">论坛</span></div>
+            <div class="led"><span class="name">金币</span><span class="val">20</span><span class="note">论坛</span></div>
+            <div class="led"><span class="name">九零币</span><span class="val">30</span><span class="note">90wd</span></div>
+            <div class="led"><span class="name">鸿鹄币</span><span class="val">9</span><span class="note">鸿鹄</span></div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-head"><span class="sec-no">03</span><span class="sec-title">需要你看一下的 3 个站</span><span class="sec-sub">其余失败会自动重试</span><span class="sec-right"><a href="#">全部异常 →</a></span></div>
+          <div>
+            <div class="anom"><span class="anom-bar"></span><a class="anom-site" href="#">M-Team</a><span class="anom-tag">PT</span><span class="anom-reason">签到要 JS 渲染，需要人工</span><a class="anom-go" href="#">去处理 →</a></div>
+            <div class="anom"><span class="anom-bar" style="background:var(--bad)"></span><a class="anom-site" href="#">吾爱破解</a><span class="anom-tag">论坛</span><span class="anom-reason">需要人工处理（浏览器）</span><a class="anom-go" href="#">去处理 →</a></div>
+            <div class="anom"><span class="anom-bar"></span><a class="anom-site" href="#">UBits</a><span class="anom-tag">PT</span><span class="anom-reason">Cloudflare 人机验证，需要手工签到</span><a class="anom-go" href="#">去处理 →</a></div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-head"><span class="sec-no">04</span><span class="sec-title">最近执行</span><span class="sec-sub">今天 08:33 – 08:42</span><span class="sec-right"><a href="#">查看全部 10 条 →</a></span></div>
+          <table class="recent-table">
+            <colgroup><col style="width:22%"><col><col style="width:96px"><col style="width:56px"></colgroup>
+            <thead><tr><th>站点</th><th>结果</th><th>状态</th><th>时间</th></tr></thead>
+            <tbody id="recentBody"></tbody>
+          </table>
+        </section>
+
+        <div class="foot"><span>规则库 <b>553</b> 条</span><span>覆盖 <b>54</b> 个站点</span><span>Chromium 155</span><span>Sidecar 2/2</span><span>生成于 19:11</span></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const RECENT=[
+ ['憨憨','+125 憨豆','success','08:42'],
+ ['1PTBar','+70 魔力','success','08:41'],
+ ['CyanBug','+700 魔力','success','08:40'],
+ ['HDFans','+100 魔力','success','08:39'],
+ ['90wd论坛任务','+30 九零币','success','08:38'],
+ ['鸿鹄论坛','+9 鸿鹄币','success','08:37'],
+ ['M-Team','签到要 JS 渲染，需要人工','manual','08:36'],
+ ['吾爱破解','需要人工处理（浏览器）','manual','08:35'],
+ ['UBits','Cloudflare 人机验证，需要手工签到','manual','08:34'],
+ ['DiscFan','站点不可达，下一轮自动重试','failed','08:33']
+];
+const ST={success:['成功','ok'],manual:['需要人工','warn'],failed:['失败','bad']};
+document.getElementById('recentBody').innerHTML=RECENT.map(([s,m,st,t])=>{
+ const [txt,cls]=ST[st];
+ return `<tr><td><a class="rec-site" href="#">${s}</a></td><td class="rec-msg" title="${m}">${m}</td><td><span class="badge ${cls}"><i class="bd"></i>${txt}</span></td><td class="rec-time">${t}</td></tr>`;
+}).join('');
+</script>
+</body>
+</html>
