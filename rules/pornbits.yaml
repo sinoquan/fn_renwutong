@@ -10,7 +10,7 @@ description: |
   来源：站点清单取自 PT-depiler（MIT 许可），规则按本项目模板生成。
   探活 2026-11-21：生成时未能连通（可能被墙/需要代理），站点恢复后本规则即可用
 risk: high
-version: 1.1.1
+version: 1.1.2
 updatedAt: 2026-11-21
 allowedHosts: [pornbits.net, pornbits.org]
 credDomains:
