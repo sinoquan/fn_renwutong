@@ -51,6 +51,36 @@ func TestStartBusyWhileRunning(t *testing.T) {
 	waitFor(t, svc, id2, 10*time.Second)
 }
 
+func TestRunningID(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "<html><body>hi</body></html>")
+	}))
+	defer srv.Close()
+
+	block := make(chan struct{})
+	m := &mockLLM{chatFn: func(ai.ChatRequest) (string, error) {
+		<-block
+		return "", errors.New("stop")
+	}}
+	svc := newTestService(t, t.TempDir(), m)
+
+	if got := svc.RunningID(); got != "" {
+		t.Fatalf("空闲时 RunningID = %q, want 空串", got)
+	}
+	id, err := svc.Start(context.Background(), StartRequest{URL: srv.URL})
+	if err != nil {
+		t.Fatalf("Start() err = %v", err)
+	}
+	if got := svc.RunningID(); got != id {
+		t.Fatalf("运行中 RunningID = %q, want %q", got, id)
+	}
+	close(block)
+	waitFor(t, svc, id, 10*time.Second)
+	if got := svc.RunningID(); got != "" {
+		t.Fatalf("结束后 RunningID = %q, want 空串", got)
+	}
+}
+
 func TestStartWithoutAISettings(t *testing.T) {
 	svc := NewService(t.TempDir(), fakeProv{}, netx.New())
 	_, err := svc.Start(context.Background(), StartRequest{URL: "http://example.com"})

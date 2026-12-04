@@ -91,22 +91,61 @@ func (s *Server) handlePutAISettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
+// missingAIField 返回第一个缺失配置的提示；配置齐全返回空串。
+func missingAIField(set agent.AISettings) string {
+	switch {
+	case strings.TrimSpace(set.BaseURL) == "":
+		return "未配置 Base URL"
+	case strings.TrimSpace(set.APIKey) == "":
+		return "未配置 API Key"
+	case strings.TrimSpace(set.Model) == "":
+		return "未配置模型名"
+	}
+	return ""
+}
+
 // handleAITest 真发一次最小 chat 请求，测连通性并返回耗时。
+//
+// 请求体可携带**未保存**的草稿配置（{baseUrl, apiKey, model}，可全空）：
+//   - 非空字段覆盖已存配置，只用于本次测试调用，不落盘；
+//   - apiKey 空串 = 沿用已存 key（与 PUT 的「空串=不修改」语义一致）。
+//
+// 这样用户在设置页填完表单、还没点保存就能直接「测试连接」，
+// 不会拿旧配置/空配置测出误导性的「未配置 Base URL」。
 // 无论成功失败都返回 200，由 ok 字段表达结果 —— 前端展示用，不算服务端错误。
 func (s *Server) handleAITest(w http.ResponseWriter, r *http.Request) {
-	set, err := s.aiProv.AISettings()
-	if err == nil {
-		switch {
-		case strings.TrimSpace(set.BaseURL) == "":
-			err = errors.New("未配置 Base URL")
-		case strings.TrimSpace(set.APIKey) == "":
-			err = errors.New("未配置 API Key")
-		case strings.TrimSpace(set.Model) == "":
-			err = errors.New("未配置模型名")
-		}
+	var req struct {
+		BaseURL string `json:"baseUrl"`
+		APIKey  string `json:"apiKey"`
+		Model   string `json:"model"`
 	}
-	if err != nil {
-		writeJSON(w, 200, map[string]any{"ok": false, "message": err.Error(), "latencyMs": 0})
+	// body 解析失败按全空处理：测试接口要宽容，不能因为格式问题误报配置错误。
+	_ = json.NewDecoder(r.Body).Decode(&req)
+
+	set, serr := s.aiProv.AISettings()
+	bodyProvided := strings.TrimSpace(req.BaseURL) != "" ||
+		strings.TrimSpace(req.APIKey) != "" || strings.TrimSpace(req.Model) != ""
+	if serr != nil && !bodyProvided {
+		// 已存 key 解不开且 body 也没给东西，只能原样告知解密问题。
+		writeJSON(w, 200, map[string]any{"ok": false, "message": serr.Error(), "latencyMs": 0})
+		return
+	}
+	if serr != nil {
+		// 已存配置不可用：本次完全依赖 body 里给的值。
+		set = agent.AISettings{}
+	}
+	// 非空字段覆盖本次测试配置；刻意不写库。
+	if v := strings.TrimSpace(req.BaseURL); v != "" {
+		set.BaseURL = v
+	}
+	if v := strings.TrimSpace(req.APIKey); v != "" {
+		set.APIKey = v
+	}
+	if v := strings.TrimSpace(req.Model); v != "" {
+		set.Model = v
+	}
+	if msg := missingAIField(set); msg != "" {
+		writeJSON(w, 200, map[string]any{"ok": false, "message": msg, "latencyMs": 0})
 		return
 	}
 	start := time.Now()
@@ -148,7 +187,8 @@ func (s *Server) handleAgentExplore(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, agent.ErrBusy):
-			fail(w, 409, err.Error())
+			// 409 带回运行中任务的 id：前端用它渲染「查看进行中的任务」入口。
+			writeJSON(w, 409, map[string]string{"error": err.Error(), "id": s.agentSvc.RunningID()})
 		case errors.Is(err, agent.ErrNoSettings):
 			fail(w, 400, err.Error())
 		default:

@@ -116,6 +116,15 @@ func (s *Service) Get(id string) (*Run, bool) {
 	return r.clone(), true
 }
 
+// RunningID 返回当前运行中任务的 ID；没有在跑的返回空串。
+// 409 响应体带它，前端据此渲染「查看进行中的任务」入口。
+// 注意：任务刚结束的瞬间查可能拿到空串，调用方要容忍（前端本就有空值兜底）。
+func (s *Service) RunningID() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.runningID
+}
+
 // Accept 是「确认草稿入库」的入口。P0 未开放：草稿先交给用户人工确认，
 // 入库通道在后续版本提供。
 func (s *Service) Accept(id string) error {
