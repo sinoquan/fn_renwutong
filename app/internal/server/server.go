@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"renwutong/internal/agent"
 	"renwutong/internal/cookiecloud"
 	"renwutong/internal/crypto"
 	"renwutong/internal/model"
@@ -70,6 +71,10 @@ type Server struct {
 	// 热更新之后 browser/sidecar 步骤会退化成"本机不支持"（历史缺陷），
 	// 失败自愈的开关也会失效。放在这里让"注册"和"配好"始终成对发生。
 	ruleSetup func(*sites.RuleSite)
+	// aiProv 读取 AI 接入设置（baseUrl/model 明文；apiKey 走 keyring，永不回传明文）。
+	aiProv aiSettingsProvider
+	// agentSvc 是 AI 探索任务管理器：单并发、状态落盘、重启恢复。
+	agentSvc *agent.Service
 }
 
 // SetRuleSetup 注入规则站点配置函数（执行器 + 开关）。cmd 层在启动时调用一次。
@@ -78,9 +83,13 @@ func (s *Server) SetRuleSetup(fn func(*sites.RuleSite)) { s.ruleSetup = fn }
 func New(st *store.Store, reg *sites.Registry, sch *scheduler.Scheduler, key *crypto.Keyring,
 	upd *updater.Updater, client *netx.Client, dataDir, distDir, version string,
 	rules *rulesync.Service) *Server {
-	return &Server{st: st, reg: reg, sch: sch, key: key, upd: upd, client: client,
+	s := &Server{st: st, reg: reg, sch: sch, key: key, upd: upd, client: client,
 		dataDir: dataDir, distDir: distDir, version: version, rules: rules,
 		iconSem: make(chan struct{}, 3)}
+	// AI 探索服务：状态落在数据目录 agent_runs/ 下；进程重启后 running 一律改判 failed。
+	s.aiProv = aiSettingsProvider{st: st, key: key}
+	s.agentSvc = agent.NewService(dataDir, s.aiProv, client)
+	return s
 }
 
 // SetSidecarCaps 注入 sidecar 能力探测。nil = 未接入（overview 里如实报 sidecar_disabled）。
@@ -147,6 +156,13 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/settings", s.handleGetSettings)
 	mux.HandleFunc("PUT /api/settings", s.handlePutSettings)
+	// AI 接入设置（OpenAI 兼容）与站点探索任务
+	mux.HandleFunc("GET /api/settings/ai", s.handleGetAISettings)
+	mux.HandleFunc("PUT /api/settings/ai", s.handlePutAISettings)
+	mux.HandleFunc("POST /api/settings/ai/test", s.handleAITest)
+	mux.HandleFunc("POST /api/agent/explore", s.handleAgentExplore)
+	mux.HandleFunc("GET /api/agent/explore/{id}", s.handleAgentExploreStatus)
+	mux.HandleFunc("POST /api/agent/explore/{id}/accept", s.handleAgentAccept)
 	mux.HandleFunc("POST /api/proxy/test", s.handleProxyTest)
 	mux.HandleFunc("GET /api/update/check", s.handleUpdateCheck)
 	mux.HandleFunc("POST /api/update/apply", s.handleUpdateApply)
