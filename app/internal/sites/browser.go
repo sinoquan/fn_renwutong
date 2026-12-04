@@ -27,6 +27,13 @@ type BrowserSpec struct {
 	// Headers 额外请求头（如 referer）。User-Agent 与 Cookie 由 driver 统一处理，
 	// 这里写了也会被忽略 —— 避免规则作者以为能在这层改 UA。
 	Headers map[string]string `yaml:"headers"`
+
+	// CredEnforce / CredDomains 是凭据外发硬约束的注入点（凭据只发站点主域，
+	// 见 credhost.go）。yaml 不声明，由 runSteps 在任务携带用户凭据时填入：
+	// CredEnforce=true 时 driver 必须在 Navigate 前校验目标 URL 落在
+	// CredDomains（凭据主域集合）内，越界返回 BrowserError{Reason: cred_host_violation}。
+	CredEnforce bool     `yaml:"-"`
+	CredDomains []string `yaml:"-"`
 }
 
 // BrowserResult 是浏览器这一步的产出，字段刻意与 stepResp 对齐，

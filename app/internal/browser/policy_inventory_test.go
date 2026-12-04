@@ -44,6 +44,8 @@ var producedReasons = []string{
 	"captcha_required", // sidecar 脚本用 ctx.fail 声明（契约允许的三个之一）
 	"internal_error",   // sidecar/src/run-task.mjs 兜底分类（classifyError → unknown）
 	"manual_required",  // internal/sites/site.go RunTask 的边界收口（所有 StatusManual 统一补）
+	"cred_host_violation", // internal/sites/credhost.go 凭据外发硬约束：HTTP 统一检查（rule.go runSteps）
+	                       // + 浏览器导航域校验（internal/browser/driver.go RunStep），经 rule.go 转 RunResult.Reason
 	"sidecar_disabled", // cmd/main.go 的 sidecarGate（设置里没开）
 	"sidecar_busy",     // internal/sidecar/driver.go 的并发闸排队超时（容量类）
 	// Rousi（PeerGo）账号密码登录站点（internal/sites/rousi.go）：
@@ -98,6 +100,8 @@ func TestProducedReasonsMapToExpectedPolicy(t *testing.T) {
 		"internal_error": {CountFailure: true, Notify: true},
 		// 需人工：不计失败（isFailure 本来算 manual 失败，靠这一行覆盖）、推送
 		"manual_required": {Notify: true},
+		// 凭据外发拦截（同 manual_required 语义）：不重试、不计失败、推送
+		"cred_host_violation": {Notify: true},
 		// sidecar 未启用：环境类（打开设置就好）→ 三免
 		"sidecar_disabled": {},
 		// 容量类（会自愈）：重试、不计失败、不推送 —— 两个 busy 码必须同处置

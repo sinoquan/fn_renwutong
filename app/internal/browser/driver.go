@@ -142,6 +142,24 @@ func (d *Driver) ForceProbe() {
 func (d *Driver) RunStep(ctx context.Context, spec sites.BrowserSpec, vars map[string]string, cookies []*http.Cookie) (sites.BrowserResult, error) {
 	var zero sites.BrowserResult
 
+	// 凭据外发硬约束（凭据只发站点主域，见 sites/credhost.go）：任务携带用户
+	// Cookie 时，导航目标必须落在凭据主域内 —— SetCookies 会把用户 Cookie 按
+	// 导航目标下发，导航到域外等于直接把凭据交出去。
+	// 必须放在 Available 之前：策略违规不该为此真起一次浏览器（Available 会
+	// 启动进程探测），而且Available 失败的环境码不该掩盖策略违规。
+	if spec.CredEnforce {
+		navHost := ""
+		if u, e := url.Parse(normalizeNavURL(spec.URL)); e == nil {
+			navHost = u.Hostname()
+		}
+		if !sites.HostAllowedForCredentials(navHost, spec.CredDomains) {
+			return zero, &sites.BrowserError{
+				Reason: sites.ReasonCredHostViolation,
+				Msg:    "安全拦截：导航目标 " + short(spec.URL, 120) + " 不在站点主域范围内，已阻止",
+			}
+		}
+	}
+
 	if ok, reason := d.Available(ctx); !ok {
 		return zero, &sites.BrowserError{
 			Reason: reasonOrDefault(nil, reason),
@@ -170,11 +188,17 @@ func (d *Driver) RunStep(ctx context.Context, spec sites.BrowserSpec, vars map[s
 	defer d.busy.Add(-1)
 	d.touch()
 
-	rawURL := spec.URL
-	if u, e := url.Parse(rawURL); e != nil || u.Scheme == "" {
-		rawURL = "https://" + strings.TrimPrefix(rawURL, "//")
-	}
+	rawURL := normalizeNavURL(spec.URL)
 	return d.runStep(ctx, spec, rawURL, cookies, false)
+}
+
+// normalizeNavURL 补全导航地址的 scheme：chromedp.Navigate 只吃绝对 URL。
+// 原实现内联在 RunStep 里；凭据域校验需要在入口提前解析目标 host，抽成函数共用。
+func normalizeNavURL(rawURL string) string {
+	if u, e := url.Parse(rawURL); e == nil && u.Scheme != "" {
+		return rawURL
+	}
+	return "https://" + strings.TrimPrefix(rawURL, "//")
 }
 
 // runStep 是 RunStep 的实现，retried 表示"会话重建后已重试过一次"。

@@ -124,6 +124,13 @@ var reasonPolicies = map[string]RunPolicy{
 	// 反而是逃生阀）。别为了"统一"把三者合并。
 	"manual_required": RunPolicy{Notify: true},
 
+	// 凭据外发拦截（StatusManual）：规则要把用户凭据发往站点主域之外，
+	// 被引擎硬约束拦下（internal/sites/credhost.go）。这不是任务失败
+	// （约束不会因重试消失），也不是环境问题（装东西没用）；
+	// 处置与 manual_required 一致：不重试、不计失败、**推送** ——
+	// 该看到的人必须看到，否则用户不知道这条任务一直被安全策略挡着。
+	"cred_host_violation": RunPolicy{Notify: true},
+
 	// ---- Rousi（PeerGo）账号密码登录站点的错误码 ----
 	//
 	// 认证失败是**唯一红线**：密码错了不会自己好，重试只会把「密码错」放大成

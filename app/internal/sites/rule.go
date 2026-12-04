@@ -682,6 +682,12 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 	}
 	jar, _ := cookiejar.New(nil)
 	hosts := r.hostsFor(p)
+	// 凭据外发硬约束（安全前置，见 credhost.go）：凭据域集合由 allowedHosts 全部
+	// host 的公共主域推导一次；用户凭据值也在循环外取好 —— capture 抠出来的
+	// 会话令牌（formhash/sign）不是用户凭据，不参与检查。credDomains 为空表示
+	// 规则声明跨主域（或全是未展开模板），没有任何域可以接收凭据。
+	credDomains := CredentialDomains(hosts)
+	credValues := credentialValues(p)
 	var lastBody string
 	var lastURL string
 	var lastCode int
@@ -715,8 +721,24 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 				spec = *step.Browser
 				spec.URL = rawURL // URL 不在 yaml 里声明，由这里填
 			}
-			br, berr := r.br.RunStep(ctx, spec, p, CookiesFromParams(p))
+			// 浏览器路径始终携带用户 Cookie（CookiesFromParams 按**导航目标**下发），
+			// 任务里有凭据就必须做导航域校验。域集合经 BrowserSpec（yaml:"-"）
+			// 传给 driver，由 driver 在 Navigate 前执行 —— 选择改动最小的注入点。
+			cookies := CookiesFromParams(p)
+			if len(cookies) > 0 {
+				spec.CredEnforce = true
+				spec.CredDomains = credDomains
+			}
+			br, berr := r.br.RunStep(ctx, spec, p, cookies)
 			if berr != nil {
+				// 凭据外发被 driver 拦下：语义与 HTTP 路径一致，归为 manual。
+				if ReasonOf(berr) == ReasonCredHostViolation {
+					vh := rawURL
+					if u, e := url.Parse(rawURL); e == nil && u.Hostname() != "" {
+						vh = u.Hostname()
+					}
+					return credViolationResult(vh, credDomains), resps, nil
+				}
 				msg := "浏览器执行失败"
 				var be *BrowserError
 				if errors.As(berr, &be) && be.Msg != "" {
@@ -826,6 +848,10 @@ func (r *RuleSite) runSteps(ctx context.Context, steps []StepSpec, check CheckSp
 		// 上报"即将执行这一步"：执行控制台靠它显示进度。
 		// 回调里只做内存写（不 IO、不打日志），所以放在发请求之前不会拖慢执行；
 		// ctx 里没塞回调（试跑/验证/测试）时 ReportProgress 直接返回。
+		// 凭据外发硬约束放在它前面 —— 被拦下的步骤不能看起来"已开始执行"。
+		if vr := checkCredentialExfil(req, credValues, credDomains); vr != nil {
+			return *vr, resps, nil
+		}
 		ReportProgress(ctx, step.Name)
 		resp, err := r.client.DoJar(req, hosts, "", jar)
 		if err != nil {
