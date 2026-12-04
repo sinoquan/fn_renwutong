@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -41,6 +42,16 @@ func ChatJSON(ctx context.Context, client Client, req ChatRequest,
 		return "", fmt.Errorf("%v（重试也失败：%v）", err, err2)
 	}
 	if perr2 := parse(raw2); perr2 != nil {
+		if strings.TrimSpace(raw2) == "" {
+			// 空响应是模型/服务的硬伤：思考链占满输出预算或对话模板不兼容，
+			// 换个说法重试也一样，如实告诉用户换模型。
+			return "", errors.New("AI 返回了空内容：当前模型可能把思考过程占满了输出，" +
+				"或对话模板不兼容 —— 建议在设置里换一个指令遵循更好的模型再试")
+		}
+		first := snippet(raw)
+		if first != "" {
+			return "", fmt.Errorf("AI 返回无法解析：%v（第一次响应开头：%s；纠错后响应开头：%s）", perr2, first, snippet(raw2))
+		}
 		return "", fmt.Errorf("AI 返回无法解析：%v（响应开头：%s）", perr2, snippet(raw2))
 	}
 	return raw2, nil
