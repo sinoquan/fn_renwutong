@@ -21,6 +21,9 @@ allowedHosts:
 - pt.agsvpt.cn
 - www.agsvpt.com
 - new.agsvpt.cn
+credDomains:
+- agsvpt.cn
+- agsvpt.com
 fields:
 - key: cookie
   label: Cookie

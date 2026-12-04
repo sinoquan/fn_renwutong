@@ -12,6 +12,11 @@ risk: high
 version: 1.1.1
 updatedAt: 2026-11-21
 allowedHosts: [hd-torrents.org, hd-torrents.net, hd-torrents.me, hdts.ru]
+credDomains:
+- hd-torrents.me
+- hd-torrents.net
+- hd-torrents.org
+- hdts.ru
 fields:
   - key: cookie
     label: Cookie

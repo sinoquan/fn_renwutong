@@ -21,6 +21,10 @@ allowedHosts:
 - torrent.desi
 - desitorrents.tv
 - desitorrents.rocks
+credDomains:
+- desitorrents.rocks
+- desitorrents.tv
+- torrent.desi
 fields:
 - key: cookie
   label: Cookie

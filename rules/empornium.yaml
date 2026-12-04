@@ -13,6 +13,9 @@ risk: high
 version: 1.1.1
 updatedAt: 2026-11-21
 allowedHosts: [emparadise.rs, www.empornium.sx]
+credDomains:
+- emparadise.rs
+- empornium.sx
 fields:
   - key: cookie
     label: Cookie

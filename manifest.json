@@ -1,6 +1,6 @@
 {
- "version": "2026-12-01",
- "updatedAt": "2026-12-01T07:24:32Z",
+ "version": "2026-12-04",
+ "updatedAt": "2026-12-04T11:09:40Z",
  "rules": [
   {
    "id": "0dayfiles",
@@ -56,7 +56,7 @@
    "name": "AGSVPT",
    "version": "1.1.6",
    "file": "rules/agsvpt.yaml",
-   "sha256": "53039e917125abcae93cfbbebe2e28671183ff22c488cbcceb551cc5a142a0a8"
+   "sha256": "afb9b94f49422a78e57a479ae6f9eedf3086e26246d20ce2af0685d387970da1"
   },
   {
    "id": "aidoruonline",
@@ -280,7 +280,7 @@
    "name": "BWT",
    "version": "1.1.1",
    "file": "rules/bwtorrents.yaml",
-   "sha256": "a970b48ccc71ea5435feb4c32a203829a1328de27d4b7f9aa76ca157ab06b42c"
+   "sha256": "ccf09e904d2295aa2d3b121de03ee06c10a7fe8933614b7e82fb2e8a851b13d8"
   },
   {
    "id": "byrbt",
@@ -420,7 +420,7 @@
    "name": "财神",
    "version": "1.1.4",
    "file": "rules/cspt.yaml",
-   "sha256": "575c9c4669991c033a5002eba85532b38bd1e2c3eb06c479a91ac0b44dc93520"
+   "sha256": "b755cd3675288c45cf3523441e13de5921d86ef4ac92b5a5d414fb425556c2a0"
   },
   {
    "id": "cyanbug",
@@ -490,7 +490,7 @@
    "name": "DesiTorrents",
    "version": "1.1.3",
    "file": "rules/desitorrents.yaml",
-   "sha256": "cd4ae93ac41c7480c07ea9c1121b2a59bf022e3a823e9939559247013d46c450"
+   "sha256": "bebbf57dd0f58a35d2c9410db5058b627cd6d36f17f7b33891d1daf96239ab0a"
   },
   {
    "id": "dhtclub",
@@ -567,7 +567,7 @@
    "name": "Empornium",
    "version": "1.1.1",
    "file": "rules/empornium.yaml",
-   "sha256": "686a5d81b7b3c3ba34d8836f082f3fd9b1823e6aac4069d3cd0b362b4037282a"
+   "sha256": "5e8730e6a3ee02055a6c960d7f2298e746831970314c430cef7cc4e079236195"
   },
   {
    "id": "emuwarez",
@@ -784,7 +784,7 @@
    "name": "HDCity",
    "version": "1.1.1",
    "file": "rules/hdcity.yaml",
-   "sha256": "9e28ba983582e208cababc12b89bc77e239156888460c71fd2c4563995829f28"
+   "sha256": "ea5cb6056d8fd773d0ea4418fdc74fb1b805178b70ecda83b7285ab7b9db4af6"
   },
   {
    "id": "hdclone",
@@ -826,7 +826,7 @@
    "name": "HDKylin",
    "version": "1.1.4",
    "file": "rules/hdkylin.yaml",
-   "sha256": "e66a8193e0f2dc6198237eedc5ef1b3bacbdf20189f5ace7e76891f5ca6cf502"
+   "sha256": "6a493f58010e4f3c5828d8fb45917e2e637664700b22681958123e76c398004b"
   },
   {
    "id": "hdmayi",
@@ -889,7 +889,7 @@
    "name": "HD-Torrents",
    "version": "1.1.1",
    "file": "rules/hdtorrents.yaml",
-   "sha256": "6e678f301e5894bb8bec45e132455ef04bed8347cb297cb45c3cf461250f45a1"
+   "sha256": "e5661d187bd114b64fc3dac129df67e16d211c1cc84bb9ac24958abfed807b3f"
   },
   {
    "id": "hdunited",
@@ -1134,7 +1134,7 @@
    "name": "LongPT",
    "version": "1.1.3",
    "file": "rules/longpt.yaml",
-   "sha256": "c843d58228b8f2875868076912eeb26d9ca9150b8680f4fbba6a5837d79fb984"
+   "sha256": "b595133b2502ff0670fb63eab80451dec49614f285927ba3eb0c23f55c959733"
   },
   {
    "id": "losslessclub",
@@ -1183,7 +1183,7 @@
    "name": "March-Media",
    "version": "1.1.3",
    "file": "rules/march.yaml",
-   "sha256": "2a5e1864148bef3f45716e75db3e021b964e4d278369180e476812d6060a4487"
+   "sha256": "b8b0614953a89971d5c8abf604187a62bbf4d730ae7e50db92a05517e1b4d325"
   },
   {
    "id": "midnightscene",
@@ -1239,14 +1239,14 @@
    "name": "M-Team - TP",
    "version": "1.3.3",
    "file": "rules/mteam.yaml",
-   "sha256": "5656bf66d92862e65be87990c9d05c10a7682df4c3d0191367a72cda799163d7"
+   "sha256": "e40f5bde240c854bb66f42fefdb2a7a4a30da005c4d45af6d80517586b4889c3"
   },
   {
    "id": "musopia",
    "name": "音乐乌托邦",
    "version": "1.1.1",
    "file": "rules/musopia.yaml",
-   "sha256": "fd92ced9fe4bd6a264119f421a93814a9445e2b0eae998fcf506d196511d9ce7"
+   "sha256": "b3b13c5980298a10f62d92ebc900add8a9df83a1f65ef34aead43f0a6dd2d6f6"
   },
   {
    "id": "muxuege",
@@ -1484,7 +1484,7 @@
    "name": "Pornbits",
    "version": "1.1.1",
    "file": "rules/pornbits.yaml",
-   "sha256": "c5b43f87fd514959284c07acba7e752ab4b371117aabefb2dc967a9f6bb6edb4"
+   "sha256": "cdf43b900a1c199f70cd72e6c06390a07bfb57c86e97714f9ede12312cdd73b0"
   },
   {
    "id": "pornolab",
@@ -1540,14 +1540,14 @@
    "name": "PTFans",
    "version": "1.1.3",
    "file": "rules/ptfans.yaml",
-   "sha256": "ea2667f413cb8be86617e1bcd12d785a847d207a11e6eaa05631316c69f5ce2a"
+   "sha256": "9ee1d0bdd1bd266f73d1024f6db7d0e08aaa2c7367c15461d5d87c04940abe75"
   },
   {
    "id": "ptgtk",
    "name": "PT GTK",
    "version": "1.1.1",
    "file": "rules/ptgtk.yaml",
-   "sha256": "6b9030c3cffadde142e78e516e41a81260b3c0be5a923d46e1e04e2395482bb4"
+   "sha256": "aecf0fb63568f0064de8261e0eb85a7f870f68c832e0a2db3c99ae998ebbd3ec"
   },
   {
    "id": "pthome",
@@ -1603,7 +1603,7 @@
    "name": "PTSkit",
    "version": "1.1.3",
    "file": "rules/ptskit.yaml",
-   "sha256": "ef4bdcd277ff9141ea31fa5f0a67894b619dcc7adb1d1fe504f9d7feb829f6a5"
+   "sha256": "e0b9b96573c0509eb97928841f1eeba6ba17ef830cb2509f9ee8f272a20f9412"
   },
   {
    "id": "pttime",
@@ -3269,7 +3269,7 @@
    "name": "QingWa",
    "version": "1.1.3",
    "file": "rules/qingwa.yaml",
-   "sha256": "71aa7704ec730808a14f622fc1670474ed76aa84b33c3802ede3074126b407a0"
+   "sha256": "c25700766d944e703ab0302beadeef2998b9c4153e73c0375206bdf006219971"
   },
   {
    "id": "qingyingpt",
@@ -3325,14 +3325,14 @@
    "name": "ReelFliX",
    "version": "1.1.1",
    "file": "rules/reelflix.yaml",
-   "sha256": "4058ec953edad32853644b2ff4b732999f5fc652950e0288e8ec510b3798820e"
+   "sha256": "bb999c0dd77f565969a2c6bb69a5b0fcb9e9fedbf67f7afbd02e3ff2cd02fa9e"
   },
   {
    "id": "retroflix",
    "name": "RetroFlix",
    "version": "1.1.3",
    "file": "rules/retroflix.yaml",
-   "sha256": "406e2fe1ecc4e1ff807be5e61a77d4e451d984d4c83679d835833ab587639413"
+   "sha256": "8bb0d8dffb9cb5f32f600a358f41f57141f1b45739e2bea9dd80ec8f41819ad3"
   },
   {
    "id": "retromoviesclub",
@@ -3374,7 +3374,7 @@
    "name": "RuTracker.org",
    "version": "1.1.1",
    "file": "rules/rutracker.yaml",
-   "sha256": "4eaa20f06fc1dd2fc699daaebee4cc4ca926363dfce7a7f8d3622a04c401a2aa"
+   "sha256": "b009dc14454cf7da44079520592fdb15a4e5ee1f69baf2623404eef14fee78b0"
   },
   {
    "id": "sbpt",
@@ -3598,7 +3598,7 @@
    "name": "TorrentsTD",
    "version": "1.1.3",
    "file": "rules/torrentday.yaml",
-   "sha256": "a5f47351c24d9ab8a1aeef0df0e030f350bcfc718b0364e7c795398e67fcfb5a"
+   "sha256": "2f5a0ec3d98dd75405a1196127ee162c758f9963e2f20cef5758617e67cedccc"
   },
   {
    "id": "torrenthub",
@@ -3612,14 +3612,14 @@
    "name": "Torrenting",
    "version": "1.1.3",
    "file": "rules/torrenting.yaml",
-   "sha256": "5e1efa5654a1f3faafc6837c9f77a0c10041e8729610082369a1e733b0bdd971"
+   "sha256": "9d76bdf30768028aace9eaaa0dccabee0a509618770080e6eaf19608847e7c62"
   },
   {
    "id": "torrentleech",
    "name": "TorrentLeech",
    "version": "1.1.3",
    "file": "rules/torrentleech.yaml",
-   "sha256": "0827def5de54cc3fc5c9f6fc21735db2dd181703729b935c47feaa8078a07434"
+   "sha256": "44f779ee65a09a2bc451bfbd9a7471fd554cbd74d926bf0d4f7a89134edf2e9b"
   },
   {
    "id": "torrentseeds",
@@ -3752,7 +3752,7 @@
    "name": "修道院",
    "version": "1.1.3",
    "file": "rules/xdypt.yaml",
-   "sha256": "1ceccfcbdca7f73cf18c427e3ddb50a2ce2c112eef62d577e1eacb1d2db08f52"
+   "sha256": "3271d0c4b563dc84adc16df2bf58dba55b11ab4a67bbeb475dd083f5ec0481ba"
   },
   {
    "id": "xingtan",
@@ -3773,7 +3773,7 @@
    "name": "星陨阁",
    "version": "1.1.3",
    "file": "rules/xingyunge.yaml",
-   "sha256": "7ce104131462a530429fac58bd350cc65eb36b7d0982d67e64d3c52fc52c91af"
+   "sha256": "5f183c288fc279ffa94ba8a3c7d752f1432ac113eee994afde6678a5ef0b6ae6"
   },
   {
    "id": "xite",
@@ -3822,7 +3822,7 @@
    "name": "YzYY",
    "version": "1.1.1",
    "file": "rules/yzyy.yaml",
-   "sha256": "edd797070923452ec5fd3d8af1d01a6017bb3885eaa86262de340d3a2788b627"
+   "sha256": "bd830091cf6a268f9f3ef5530186cbed332357ef28b41fd412ec16a8a2f3afcc"
   },
   {
    "id": "zenith",

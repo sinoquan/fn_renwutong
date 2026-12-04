@@ -21,6 +21,9 @@ allowedHosts:
 - www.hdkyl.in
 - na.hdkylin.com
 - cf.hdkylin.com
+credDomains:
+- hdkyl.in
+- hdkylin.com
 fields:
 - key: cookie
   label: Cookie

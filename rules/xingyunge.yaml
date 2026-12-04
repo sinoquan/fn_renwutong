@@ -20,6 +20,9 @@ updatedAt: '2026-11-25'
 allowedHosts:
 - pt.xingyungept.org
 - pt.xingyungept.cn
+credDomains:
+- xingyungept.cn
+- xingyungept.org
 fields:
 - key: cookie
   label: Cookie

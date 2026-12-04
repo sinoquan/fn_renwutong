@@ -13,6 +13,9 @@ risk: high
 version: 1.1.1
 updatedAt: 2026-11-21
 allowedHosts: [pornbits.net, pornbits.org]
+credDomains:
+- pornbits.net
+- pornbits.org
 fields:
   - key: cookie
     label: Cookie

@@ -13,6 +13,11 @@ risk: high
 version: 1.1.1
 updatedAt: 2026-11-21
 allowedHosts: [bwtorrents.tv, bwtorrents.cc, bwtorrents.xyz, bwtorrents.us]
+credDomains:
+- bwtorrents.cc
+- bwtorrents.tv
+- bwtorrents.us
+- bwtorrents.xyz
 fields:
   - key: cookie
     label: Cookie
