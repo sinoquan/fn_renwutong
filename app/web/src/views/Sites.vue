@@ -3,6 +3,7 @@ import { computed, inject, onMounted, onUnmounted, ref, watch, watchEffect } fro
 import { api } from '../api'
 import SiteAvatar from '../components/SiteAvatar.vue'
 import SiteDrawer from '../components/SiteDrawer.vue'
+import AiExploreDialog from '../components/AiExploreDialog.vue'
 import { checkManual, clearChanged, hasChanged, rulesState } from '../rulesAuto'
 import { useTopbar } from '../topbar'
 
@@ -173,6 +174,17 @@ function dotClass(t) {
 
 function openSite(s) { drawerSite.value = s }
 
+// ---------- AI 帮我接入 ----------
+const aiOpen = ref(false)
+function onAiSubmitted(id) {
+  aiOpen.value = false
+  emit('go', 'ai-explore', id)
+}
+function goAiSettings() {
+  aiOpen.value = false
+  emit('go', 'settings')
+}
+
 function onSaved() {
   drawerSite.value = null
   load()
@@ -192,6 +204,12 @@ function onSaved() {
         </span>
       </div>
       <div class="toolbar-right">
+        <button class="btn sm primary" @click="aiOpen = true">
+          <span style="display:inline-flex;align-items:center;gap:5px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6z"/></svg>
+            AI 帮我接入
+          </span>
+        </button>
         <input ref="searchInput" class="input" style="width:210px" v-model="keyword" :placeholder="isMobile ? '搜索站点' : '搜索站点或域名'" />
         <label class="check-lite">
           <input type="checkbox" v-model="onlyMissing" />
@@ -253,5 +271,10 @@ function onSaved() {
           @saved="onSaved"
           @go="(...a) => emit('go', ...a)"
     />
+
+    <AiExploreDialog v-if="aiOpen"
+                     @close="aiOpen = false"
+                     @go-settings="goAiSettings"
+                     @submitted="onAiSubmitted" />
   </div>
 </template>

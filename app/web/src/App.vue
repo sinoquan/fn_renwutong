@@ -9,6 +9,7 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import Sync from './views/Sync.vue'
 import About from './views/About.vue'
 import Verify from './views/Verify.vue'
+import AiExplore from './views/AiExplore.vue'
 import RulesUpdateModal from './components/RulesUpdateModal.vue'
 import { api } from './api'
 import { clearTopbar, setTopbar, topbar, TOPBAR_KEY } from './topbar'
@@ -25,16 +26,29 @@ else mq.addListener(onMq)
 provide('isMobile', isMobile)
 const moreOpen = ref(false)
 
-const pages = ['home', 'tasks', 'sites', 'verify', 'live', 'sync', 'settings', 'about']
-const fromHash = location.hash.replace(/^#\/?/, '')
-const current = ref(pages.includes(fromHash) ? fromHash : 'home')
-watch(current, (v) => { location.hash = '#/' + v })
-
+// ai-explore 是流程页（不进侧栏菜单）：#/ai-explore/<任务id> 支持一级子路径，
+// 刷新或复制链接后还能回到同一条探索任务。
+const pages = ['home', 'tasks', 'sites', 'verify', 'live', 'sync', 'settings', 'about', 'ai-explore']
+function parseHash() {
+  const seg = location.hash.replace(/^#\/?/, '').split('/')
+  if (pages.includes(seg[0])) return { page: seg[0], param: seg.slice(1).join('/') }
+  return null
+}
+const initRoute = parseHash()
+const current = ref(initRoute ? initRoute.page : 'home')
+const routeParam = ref(initRoute ? initRoute.param : '')
+watch([current, routeParam], () => {
+  // 只有 ai-explore 需要把 id 编进 hash，其余页面维持 #/page
+  location.hash = '#/' + current.value +
+    (current.value === 'ai-explore' && routeParam.value ? '/' + routeParam.value : '')
+})
 // 双向同步：之前只写了 current → hash，没听 hashchange，
 // 结果浏览器后退/前进、以及手动改地址栏都不生效（URL 变了、页面不动）。
 window.addEventListener('hashchange', () => {
-  const v = location.hash.replace(/^#\/?/, '')
-  if (v && pages.includes(v) && v !== current.value) current.value = v
+  const h = parseHash()
+  if (!h) return
+  if (h.page !== current.value) { current.value = h.page; routeParam.value = h.param }
+  else if (h.param !== routeParam.value) routeParam.value = h.param
 })
 const toasts = ref([])
 const pendingTask = ref(null)
@@ -42,9 +56,13 @@ const pendingFilter = ref(null)
 const navSeq = ref(0)
 
 function onGo(page, taskId, filter) {
+  // ai-explore 的第二个参数是探索任务 id，写进 hash（其余页面沿用 pendingTask/filter）
+  if (page === 'ai-explore') routeParam.value = taskId || ''
+  else {
+    pendingTask.value = taskId || null
+    pendingFilter.value = filter || null
+  }
   current.value = page
-  pendingTask.value = taskId || null
-  pendingFilter.value = filter || null
   // 同一页重复跳转（比如连点两次「待处理」）watcher 不会触发，
   // 用一个自增序号把"这是一次新的跳转"表达出来。
   navSeq.value++
@@ -174,7 +192,8 @@ const meta = {
   verify: { title: '站点体检' },
   sync: { title: '同步账号' },
   settings: { title: '设置' },
-  about: { title: '关于我们' }
+  about: { title: '关于我们' },
+  'ai-explore': { title: 'AI 接入站点' }
 }
 const title = computed(() => meta[current.value].title)
 
@@ -228,6 +247,7 @@ const moreTabs = computed(() => MOBILE_MORE.map(k => allItems.value.find(n => n.
           <Tasks v-else-if="current === 'tasks'" :focus-task="pendingTask"
                  :initial-filter="pendingFilter" :nav-seq="navSeq" @go="onGo" />
           <Sites v-else-if="current === 'sites'" @go="onGo" />
+          <AiExplore v-else-if="current === 'ai-explore'" :task-id="routeParam" @go="onGo" />
           <Live v-else-if="current === 'live'" />
             <Verify v-else-if="current === 'verify'" />
           <Sync v-else-if="current === 'sync'" />

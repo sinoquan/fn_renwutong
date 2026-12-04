@@ -12,6 +12,7 @@ import TaskDetailPanel from '../components/TaskDetailPanel.vue'
 import TaskInlinePanel from '../components/TaskInlinePanel.vue'
 import EditTaskDrawer from '../components/EditTaskDrawer.vue'
 import SiteDrawer from '../components/SiteDrawer.vue'
+import AiExploreDialog from '../components/AiExploreDialog.vue'
 import { askConfirm } from '../confirm'
 import { useTopbar } from '../topbar'
 
@@ -498,6 +499,17 @@ const selectedCategory = computed(() => {
   if (!t) return ''
   return (specIndex.value[t.siteId] || {}).categoryText || CAT_LABEL[t.category] || ''
 })
+
+// ---------- AI 帮我接入 ----------
+const aiOpen = ref(false)
+function onAiSubmitted(id) {
+  aiOpen.value = false
+  emit('go', 'ai-explore', id)
+}
+function goAiSettings() {
+  aiOpen.value = false
+  emit('go', 'settings')
+}
 
 // ---------- 顶栏 ----------
 const failedCount = computed(() => tasks.value.filter(t => t.enabled && t.lastStatus === 'failed').length)
@@ -1263,11 +1275,19 @@ function onEmptyGo() { emit('go', 'sites') }
           <template v-if="nextRunAt"> · 下次执行 {{ nextText(nextRunAt) }}</template>
         </div>
       </div>
-      <button class="btn primary" :disabled="runAllBusy" @click="runAll">
-        <span v-if="runAllBusy" class="spin-sm"></span>
-        <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-        执行全部
-      </button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn" @click="aiOpen = true">
+          <span style="display:inline-flex;align-items:center;gap:5px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6z"/></svg>
+            AI 帮我接入
+          </span>
+        </button>
+        <button class="btn primary" :disabled="runAllBusy" @click="runAll">
+          <span v-if="runAllBusy" class="spin-sm"></span>
+          <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+          执行全部
+        </button>
+      </div>
     </div>
 
     <!-- ② 工具栏：状态分段 + 全选 + 搜索 + 分类 -->
@@ -1549,6 +1569,10 @@ function onEmptyGo() { emit('go', 'sites') }
                     @close="editing = null" @saved="onEditSaved" />
     <SiteDrawer v-if="addingSiteId" :prefill-site-id="addingSiteId"
                 @close="addingSiteId = ''" @saved="onAccountSaved" />
+    <AiExploreDialog v-if="aiOpen"
+                     @close="aiOpen = false"
+                     @go-settings="goAiSettings"
+                     @submitted="onAiSubmitted" />
   </div>
 </template>
 

@@ -1,6 +1,11 @@
+import { mockReq } from './aiMock'
+
 const base = ''
 
 async function req(method, path, body) {
+  // AI 接入的后端在并行开发：localStorage 写了 aiMock=<场景> 时，AI 相关请求走假数据
+  const mocked = mockReq(method, path, body)
+  if (mocked) return mocked
   const opt = { method, headers: {} }
   if (body !== undefined) {
     opt.headers['Content-Type'] = 'application/json'
@@ -18,6 +23,8 @@ async function req(method, path, body) {
     const err = new Error((data && data.error) || `请求失败（${res.status}）`)
     // 调用方需要区分 409（凭据解不开）这类语义错误，不能只靠文案匹配
     err.status = res.status
+    // 语义错误有时还要读 body（比如探索任务 409 时后端带回进行中任务的 id）
+    err.data = data
     throw err
   }
   return data
@@ -63,7 +70,16 @@ export const api = {
   verifyList: () => req('GET', '/api/verify/list'),
   verifyRun: (payload) => req('POST', '/api/verify/run', payload),
   settings: () => req('GET', '/api/settings'),
-  saveSettings: (payload) => req('PUT', '/api/settings', payload)
+  saveSettings: (payload) => req('PUT', '/api/settings', payload),
+  // ---- AI 帮我接入（字段名以后端契约为准，不许改动） ----
+  aiSettings: () => req('GET', '/api/settings/ai'),
+  // apiKey 传空串 = 不修改已存值
+  aiSaveSettings: (payload) => req('PUT', '/api/settings/ai', payload),
+  aiTest: (payload) => req('POST', '/api/settings/ai/test', payload),
+  aiExploreStart: (payload) => req('POST', '/api/agent/explore', payload),
+  aiExploreGet: (id) => req('GET', `/api/agent/explore/${id}`),
+  // P0 可能未实现：404/501 时前端把按钮置灰并提示
+  aiExploreAccept: (id) => req('POST', `/api/agent/explore/${id}/accept`, {})
 }
 
 export function fmtTime(ts) {

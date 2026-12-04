@@ -271,6 +271,67 @@ async function testChannel(ch) {
   }
 }
 
+// ---------------- AI 配置 ----------------
+// 与上面「改动即存」的全局设置刻意分开：API Key 有「留空 = 不修改已存值」的语义，
+// 塞进 deep watch 自动保存会把空串当成"清空 Key"存进去，所以这块用显式「保存」按钮。
+const ai = ref({ baseUrl: '', apiKey: '', model: '' })
+const aiHas = ref({ hasKey: false })
+const aiSaving = ref(false)
+const aiTesting = ref(false)
+const aiTestResult = ref(null)
+const aiErr = ref('')
+
+onMounted(async () => {
+  try {
+    const d = await api.aiSettings()
+    ai.value.baseUrl = d.baseUrl || ''
+    ai.value.model = d.model || ''
+    aiHas.value.hasKey = d.hasKey === true
+  } catch (e) {
+    aiErr.value = 'AI 配置读取失败：' + (e.message || '接口不可用')
+  }
+})
+
+async function saveAi() {
+  aiSaving.value = true
+  try {
+    await api.aiSaveSettings({
+      baseUrl: ai.value.baseUrl.trim(),
+      apiKey: ai.value.apiKey,       // 空串 = 不修改已存值（契约）
+      model: ai.value.model.trim()
+    })
+    ai.value.apiKey = ''
+    const d = await api.aiSettings()
+    aiHas.value.hasKey = d.hasKey === true
+    toast('AI 配置已保存')
+  } catch (e) {
+    toast('保存失败：' + e.message)
+  } finally {
+    aiSaving.value = false
+  }
+}
+
+async function testAi() {
+  aiTesting.value = true
+  aiTestResult.value = null
+  try {
+    const r = await api.aiTest({
+      baseUrl: ai.value.baseUrl.trim(),
+      apiKey: ai.value.apiKey,
+      model: ai.value.model.trim()
+    })
+    aiTestResult.value = {
+      ok: !!r.ok,
+      text: (r.message || (r.ok ? '连接成功' : '连接失败')) +
+        (r.latencyMs != null && r.latencyMs > 0 ? ` · ${r.latencyMs}ms` : '')
+    }
+  } catch (e) {
+    aiTestResult.value = { ok: false, text: '测试失败：' + (e.message || '请求出错') }
+  } finally {
+    aiTesting.value = false
+  }
+}
+
 </script>
 
 <template>
@@ -289,6 +350,46 @@ async function testChannel(ch) {
     <!-- 测试结果就地显示：成功走绿色并带耗时，失败走红色带原因 -->
     <div v-if="proxyTest" class="proxy-result" :class="proxyTest.ok ? 'ok' : 'bad'">
       <span class="pr-dot"></span>{{ proxyTest.text }}
+    </div>
+  </div>
+
+  <!-- AI 配置：配好后可在「任务大厅」/「我的任务」用「AI 帮我接入」 -->
+  <div class="card card-pad" style="margin-bottom:12px">
+    <div class="section-title with-icon" style="margin-top:0">
+      <span class="t-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.6L12 17l-1.9-5.4L4.5 10l5.6-1.6z"/></svg></span>
+      AI 配置
+      <span style="margin-left:8px;font-size:11px;line-height:1;padding:3px 7px;border-radius:9px;background:var(--surface-2);color:var(--sub);font-weight:400">
+        {{ aiHas.hasKey ? '已配置' : '未配置' }}
+      </span>
+    </div>
+    <div class="hint" style="margin:-4px 0 12px">
+      配好后可在「任务大厅」用「AI 帮我接入」：AI 访问站点、分析页面、生成接入规则并试跑。
+      兼容 OpenAI 接口格式的服务商都可以（DeepSeek、Kimi、通义等）。
+    </div>
+    <div class="ai-form">
+      <div class="field">
+        <label>Base URL</label>
+        <input class="input" v-model="ai.baseUrl" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="field">
+        <label>API Key</label>
+        <input class="input" type="password" v-model="ai.apiKey"
+               :placeholder="aiHas.hasKey ? '已配置，留空不修改' : 'sk-…'" />
+      </div>
+      <div class="field">
+        <label>模型名</label>
+        <input class="input" v-model="ai.model" placeholder="deepseek-chat" />
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn sm primary" :disabled="aiSaving" @click="saveAi">{{ aiSaving ? '保存中…' : '保存' }}</button>
+      <button class="btn sm" :disabled="aiSaving || aiTesting" @click="testAi">{{ aiTesting ? '测试中…' : '测试连接' }}</button>
+    </div>
+    <div v-if="aiTestResult" class="proxy-result" :class="aiTestResult.ok ? 'ok' : 'bad'" style="margin-top:8px">
+      <span class="pr-dot"></span>{{ aiTestResult.text }}
+    </div>
+    <div v-if="aiErr" class="proxy-result bad" style="margin-top:8px">
+      <span class="pr-dot"></span>{{ aiErr }}
     </div>
   </div>
 
