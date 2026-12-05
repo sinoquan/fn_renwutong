@@ -53,6 +53,9 @@ export const api = {
   taskRuns: (id) => req('GET', `/api/tasks/${id}/runs`),
   runs: (limit = 30) => req('GET', `/api/runs?limit=${limit}`),
   live: () => req('GET', '/api/live'),
+  // 实时日志页「程序运行日志」终端：容器内原始日志尾部 -> {lines: ["原始日志行",...], missing}
+  // missing=true 表示当前环境没有日志文件（本地开发），前端显示提示行
+  logsTail: (n) => req('GET', `/api/logs/tail?n=${n || 300}`),
   alerts: () => req('GET', '/api/alerts'),
   heatmap: (days = 60) => req('GET', `/api/heatmap?days=${days}`),
   rulesStatus: () => req('GET', '/api/rules/status'),
@@ -80,6 +83,8 @@ export const api = {
   chatStart: (payload) => req('POST', '/api/agent/chat', payload),
   // {status, stage, messages: [{role, text, at, kind?, step?, draft?}], error?}
   chatGet: (id) => req('GET', `/api/agent/chat/${id}`),
+  // 会话列表 -> {sessions: [{id, title, status, stage, url, updatedAt, createdAt}]}，按 updatedAt 倒序
+  chatList: () => req('GET', '/api/agent/chat/list'),
   // {text, credentials?} -> {ok}；贴凭据时 credentials: {value}
   chatReply: (id, payload) => req('POST', `/api/agent/chat/${id}/reply`, payload),
   // -> {ok, taskId}

@@ -157,8 +157,9 @@ onMounted(() => {
   checkUpd()
 })
 
-// 菜单三组：组标题逐字照 PRD §3.1，项顺序 首页→我的任务→实时日志→任务大厅 / 同步账号 /
-// 关于我们→设置。图标 SVG 与上一版完全一致（C2 ④ 回归要求，一个字符都不改）。
+// 菜单两组：组标题逐字照 PRD §3.1，项顺序 首页→AI 助手→我的任务→任务大厅→实时日志 /
+// 关于我们→同步账号→设置（同步账号从原「账号」组挪进「其他」，放「设置」之前；图标/key/文案不动）。
+// 图标 SVG 与上一版完全一致（C2 ④ 回归要求，一个字符都不改）。
 const groups = [
   {
     title: '任务',
@@ -171,15 +172,10 @@ const groups = [
     ]
   },
   {
-    title: '账号',
-    items: [
-      { key: 'sync', label: '同步账号', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17 3.5V8h-4.5M7 20.5V16h4.5"/></svg>' }
-    ]
-  },
-  {
     title: '其他',
     items: [
       { key: 'about', label: '关于我们', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>' },
+      { key: 'sync', label: '同步账号', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17 3.5V8h-4.5M7 20.5V16h4.5"/></svg>' },
       { key: 'settings', label: '设置', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>' }
     ]
   }

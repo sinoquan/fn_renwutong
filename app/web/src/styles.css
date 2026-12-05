@@ -738,6 +738,27 @@ body {
 .live-line .msg { flex: 1; min-width: 0; color: #5b626c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-line .d { flex: 0 0 64px; text-align: right; color: var(--sub); font-variant-numeric: tabular-nums; }
 
+/* 程序运行日志：黑底终端（深色块内颜色全部写死，不用主题变量） */
+.term-sub { font-size: 12px; color: var(--sub); font-weight: 400; }
+.term-card {
+  background: #0D1117;
+  border-radius: 12px;
+  padding: 12px 16px;
+  overflow: hidden;
+}
+.term-body {
+  height: 320px; overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+  font-size: 12px; line-height: 1.5;
+  color: #C9D1D9;
+  white-space: pre-wrap; word-break: break-all;
+}
+.term-line { min-height: 1.5em; }
+.term-line .ts { color: #8B949E; }
+.term-line .err { color: #F85149; }
+.term-line .warn { color: #D29922; }
+.term-missing { color: #8B949E; font-size: 11.5px; }
+
 .row-off { opacity: .6; }
 .run-line { padding: 10px 0; border-bottom: 1px solid var(--border); }
 .run-line:last-child { border-bottom: none; }
@@ -2353,6 +2374,9 @@ body {
   .live-line .badge { flex: 0 0 auto; }
   .live-line .d { flex: 0 0 auto; margin-left: auto; }
   .live-line .msg { flex: 1 1 100%; order: 9; white-space: normal; word-break: break-all; color: var(--text-1); }
+  /* 程序运行日志终端：手机端矮一点，但保持卡内滚动 */
+  .term-body { height: 220px; }
+  .term-card { padding: 10px 12px; }
 }
 
 
@@ -2537,6 +2561,53 @@ body {
 .ai-trial.manual { background: #fffbea; border-color: #f0df9f; color: #8a6d00; }
 .ai-trial.bad    { background: #fdeeee; border-color: #f5c6c6; color: #a32020; }
 
+/* 会话条：当前会话标题 + 状态徽标 + 历史/新对话（多会话聊天） */
+.chat-sessbar {
+  position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 10px;
+}
+.chat-sess-cur { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chat-sess-title {
+  font-size: 13px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sess-badge {
+  display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto;
+  font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid;
+}
+.sess-badge.ok   { background: var(--ok-soft);   border-color: #bfe8cd; color: #0e7c42; }
+.sess-badge.bad  { background: var(--bad-soft);  border-color: #f5c6c6; color: #a32020; }
+.sess-badge.wait { background: var(--warn-soft); border-color: #f8dcb8; color: #a05a00; }
+.sess-badge.run  { background: var(--brand-soft); border-color: #c3d7fe; color: var(--brand); }
+.sess-badge .ai-spin { width: 9px; height: 9px; border-width: 2px; }
+.chat-sess-acts { display: flex; gap: 8px; flex: 0 0 auto; }
+.chat-hist-mask { position: fixed; inset: 0; z-index: 40; background: transparent; }
+.chat-hist-panel {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 41;
+  width: 320px; max-height: 320px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .12); padding: 6px;
+}
+.chat-hist-empty { font-size: 12px; color: var(--sub); padding: 14px; text-align: center; }
+.chat-hist-item {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  border: 0; background: none; font-family: inherit; text-align: left;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+}
+.chat-hist-item:hover { background: var(--surface-2); }
+.chat-hist-item.cur { background: var(--brand-soft); }
+.hdot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; background: #ccd1d9; }
+.hdot.ok { background: var(--ok); }
+.hdot.bad { background: var(--bad); }
+.hdot.wait { background: var(--warn); }
+.hdot.run { background: var(--brand); }
+.hi-title {
+  flex: 1 1 auto; min-width: 0; font-size: 12.5px; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hi-time { flex: 0 0 auto; font-size: 11px; color: var(--sub); }
+
 /* 输入区：sticky 吸底（随 .content 滚动） */
 .chat-inputbar {
   position: sticky; bottom: 0; z-index: 5;
@@ -2587,6 +2658,7 @@ body {
   .chat-banner .btn { width: 100%; justify-content: center; }
   .chat-inputbar { padding: 8px 0 2px; }
   .chat-mode-hint { display: none; }
+  .chat-hist-panel { width: min(320px, 86vw); }
   .tasks-page .page-head { flex-wrap: wrap; }
   .tasks-page .page-head > div { flex: 1 1 auto; min-width: 0; }
 }

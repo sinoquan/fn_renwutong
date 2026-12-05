@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onMounted, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { api, fmtTime, statusOf } from '../api'
 import { useTopbar } from '../topbar'
 
@@ -22,9 +22,59 @@ async function pull() {
   }
 }
 
+// ---- 程序运行日志（黑底终端）：看引擎在干嘛、怎么干。
+// 与上面的执行列表共用同一个 2s 定时器，暂停时同样不拉。 ----
+const logLines = ref([])
+const logMissing = ref(false)
+const logFollow = ref(true) // 用户滚动位置距底部 < 40px 视为"跟着看"，新输出自动滚到底
+const logEl = ref(null)
+
+async function pullLogs() {
+  try {
+    const d = await api.logsTail(300)
+    logLines.value = d.lines || []
+    logMissing.value = !!d.missing
+  } catch (e) {
+    // 终端轮询失败不打扰用户，保留上一次内容
+  }
+}
+
+function onLogScroll() {
+  const el = logEl.value
+  if (!el) return
+  logFollow.value = el.scrollTop + el.clientHeight >= el.scrollHeight - 40
+}
+
+watch(logLines, () => {
+  nextTick(() => {
+    const el = logEl.value
+    if (el && logFollow.value) el.scrollTop = el.scrollHeight
+  })
+})
+
+// 行着色只做关键词分段，不做完整语法高亮：
+// 行首时间戳灰 #8B949E、含「 ERROR 」红 #F85149、「 WARN 」黄 #D29922、其余默认 #C9D1D9
+const LOG_TS_RE = /^(\[\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?\]|\d{4}[-/.]\d{2}[-/.]\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?Z?|\d{2}:\d{2}(:\d{2})?)\s?/
+function logSegs(line) {
+  const segs = []
+  let rest = String(line)
+  const m = rest.match(LOG_TS_RE)
+  if (m && m[0]) {
+    segs.push({ text: m[0], cls: 'ts' })
+    rest = rest.slice(m[0].length)
+  }
+  // 带捕获组的 split：分隔符（关键词含两侧空格）保留在结果里
+  for (const p of rest.split(/( ERROR | WARN )/)) {
+    if (!p) continue
+    segs.push({ text: p, cls: p === ' ERROR ' ? 'err' : p === ' WARN ' ? 'warn' : '' })
+  }
+  return segs.length ? segs : [{ text: ' ', cls: '' }]
+}
+
 onMounted(() => {
   pull()
-  timer = setInterval(() => { if (!paused.value) pull() }, 2000)
+  pullLogs()
+  timer = setInterval(() => { if (!paused.value) { pull(); pullLogs() } }, 2000)
 })
 onUnmounted(() => {
   clearInterval(timer)
@@ -103,6 +153,21 @@ function showMsg(r) {
       <div v-if="!list.length" class="empty" style="padding:36px">
         <div class="big">还没有执行记录</div>
         <div class="small">任务到点会自动执行，也可以去「我的任务」手动跑一次</div>
+      </div>
+    </div>
+
+    <!-- 程序运行日志：黑底终端，颜色写死不跟主题 -->
+    <div class="section-title">
+      <span>程序运行日志</span>
+      <span class="term-sub">容器内实时输出 · 每 2 秒刷新</span>
+    </div>
+    <div class="term-card">
+      <div ref="logEl" class="term-body" @scroll="onLogScroll">
+        <div v-if="logMissing" class="term-missing">（本地开发环境无运行日志）</div>
+        <template v-else>
+          <div v-for="(ln, i) in logLines" :key="i" class="term-line"><template v-if="ln"><span v-for="(s, si) in logSegs(ln)" :key="si" :class="s.cls">{{ s.text }}</span></template></div>
+          <div v-if="!logLines.length" class="term-missing">（暂无输出）</div>
+        </template>
       </div>
     </div>
 

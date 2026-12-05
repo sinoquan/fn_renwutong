@@ -83,9 +83,10 @@ async function main() {
 
   // ---------- ② 欢迎态 ----------
   await nav('#/ai')
-  assert('欢迎态大字', /把网站地址丢给我，我来帮你接入签到/.test(text()), text().slice(0, 200))
+  assert('欢迎态大字', /把站点网址发给我，再告诉我你想干什么/.test(text()), text().slice(0, 200))
   assert('示例 chips', doc.querySelectorAll('.chat-chip').length === 3, doc.querySelectorAll('.chat-chip').length)
   assert('欢迎提示', /也可以问我别的站怎么接/.test(text()))
+  assert('无会话时会话条显示新对话', !!doc.querySelector('.chat-sessbar') && /新对话/.test(doc.querySelector('.chat-sess-title').textContent), doc.querySelector('.chat-sess-title') && doc.querySelector('.chat-sess-title').textContent)
 
   // ---------- ③ 丢 URL → 开场引导 → 进度 ----------
   await typeAndSend('帮我接入 https://site-happy.example 的签到')
@@ -93,6 +94,8 @@ async function main() {
   assert('用户气泡在右侧', !!doc.querySelector('.chat-bubble.user'), '')
   assert('AI 开场引导', /好嘞，我先去看看/.test(text()), text().slice(0, 300))
   assert('进度窄条出现（访问站点）', !!doc.querySelector('.chat-progress') && /访问站点/.test(text()), '')
+  assert('会话条渲染（标题+状态徽标）', !!doc.querySelector('.chat-sessbar') && !!doc.querySelector('.sess-badge'), '')
+  assert('会话条标题来自会话列表', /site-happy\.example/.test((doc.querySelector('.chat-sess-title') || {}).textContent || ''), doc.querySelector('.chat-sess-title') && doc.querySelector('.chat-sess-title').textContent)
 
   // ---------- ④ waiting：贴凭据 ----------
   await sleep(1900)
@@ -147,6 +150,55 @@ async function main() {
   assert('刷新后回到最近会话 hash', /^#\/ai\/chat/.test(window.location.hash), window.location.hash)
   assert('历史消息完整渲染', /好嘞，我先去看看|接入草稿/.test(text()), text().slice(0, 200))
   assert('已加入状态不再显示加入按钮', !find(/^加入我的任务$/))
+
+  // ---------- ⑧b 多会话：会话条 + 历史下拉 + 切换 + 新对话 ----------
+  window.localStorage.removeItem('aiChatLast')
+  setScenario('chat-list')
+  await nav('#/ai')
+  await sleep(400)
+  assert('无会话时会话条显示新对话（chat-list）', !!doc.querySelector('.chat-sessbar') && /新对话/.test(doc.querySelector('.chat-sess-title').textContent), doc.querySelector('.chat-sess-title') && doc.querySelector('.chat-sess-title').textContent)
+  // 历史下拉展开
+  find(/^历史$/).click()
+  await sleep(200)
+  assert('历史下拉展开', !!doc.querySelector('.chat-hist-panel'), '')
+  const histItems = [...doc.querySelectorAll('.chat-hist-item')]
+  assert('历史列表含预置会话', histItems.length >= 3 && histItems.some(i => /52pojie/.test(i.textContent)), histItems.map(i => i.textContent.slice(0, 24)))
+  // 点历史项切换会话
+  const target = histItems.find(i => /52pojie/.test(i.textContent))
+  target.click()
+  await sleep(900)
+  assert('点历史项切换 hash', /^#\/ai\/.+/.test(window.location.hash), window.location.hash)
+  assert('切换后加载会话内容（ready 出草稿）', /接入草稿/.test(text()), text().slice(0, 200))
+  assert('会话条显示当前会话标题', /52pojie/.test(doc.querySelector('.chat-sess-title').textContent), doc.querySelector('.chat-sess-title').textContent)
+  // 再切到 failed 预置会话
+  find(/^历史$/).click()
+  await sleep(200)
+  const failItem = [...doc.querySelectorAll('.chat-hist-item')].find(i => /demo\.example\.org|领积分/.test(i.textContent))
+  assert('历史里能找到 failed 会话', !!failItem, '')
+  failItem.click()
+  await sleep(900)
+  assert('切换到失败会话（失败卡呈现）', /这次没能自动接入/.test(text()) && /Cloudflare/.test(text()), text().slice(0, 200))
+  // 新对话：failed 非 running，直接回欢迎态
+  find(/^新对话$/).click()
+  await sleep(500)
+  assert('新对话回欢迎态', /^#\/ai$/.test(window.location.hash) && /把站点网址发给我/.test(text()), window.location.hash)
+  // running 会话的新对话要二次确认（刚发起 1.5s 内 mock 还在 running）
+  await typeAndSend('帮我接入 https://quick-run.example 的签到')
+  assert('快速发起进入会话', /^#\/ai\/.+/.test(window.location.hash), window.location.hash)
+  find(/^新对话$/).click()
+  await sleep(200)
+  assert('running 时二次确认', /当前会话还在跑，新对话不会打断它/.test(text()), text().slice(0, 300))
+  const dlgOk = [...doc.querySelectorAll('.confirm-box button')].find(b => /新开对话/.test(b.textContent))
+  assert('确认框可确认', !!dlgOk, '')
+  dlgOk.click()
+  await sleep(500)
+  assert('确认后回欢迎态', /^#\/ai$/.test(window.location.hash) && /把站点网址发给我/.test(text()), window.location.hash)
+  // 后台那个会话还在，能从历史里找到
+  find(/^历史$/).click()
+  await sleep(200)
+  assert('后台会话在历史里', [...doc.querySelectorAll('.chat-hist-item')].some(i => /quick-run\.example/.test(i.textContent)), '')
+  doc.querySelector('.chat-hist-mask').click()
+  await sleep(200)
 
   // ---------- ⑨ 409：已有会话进行中 ----------
   window.localStorage.removeItem('aiChatLast')

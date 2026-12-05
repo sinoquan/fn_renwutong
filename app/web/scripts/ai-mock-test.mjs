@@ -122,6 +122,39 @@ async function main() {
   r = await mockReq('GET', `/api/agent/chat/${qid}`)
   assert('补 URL 后进入探索流程', r.status === 'running' && Array.isArray(r.messages), r.status)
 
+  // ---- chat-list：多会话列表 + 切换 ----
+  store.set('aiMock', 'chat-list')
+  r = await mockReq('GET', '/api/agent/chat/list')
+  assert('chatList 返回 sessions 数组', Array.isArray(r.sessions) && r.sessions.length >= 3, r)
+  const ss = r.sessions
+  assert('sessions 字段齐全（id/title/status/stage/url/updatedAt/createdAt）',
+    ss.every(s => s.id && typeof s.title === 'string' && typeof s.status === 'string'
+      && typeof s.stage === 'string' && typeof s.url === 'string'
+      && typeof s.updatedAt === 'number' && typeof s.createdAt === 'number'), ss[0])
+  assert('按 updatedAt 倒序', ss.every((s, i) => i === 0 || ss[i - 1].updatedAt >= s.updatedAt), ss.map(s => s.updatedAt))
+  const preset = (u) => ss.find(s => String(s.url || '').includes(u))
+  const pReady = preset('52pojie.cn')
+  const pFail = preset('demo.example.org')
+  const pAcc = preset('bbs.example.net')
+  assert('预置会话 ready/failed/accepted',
+    !!pReady && pReady.status === 'ready' && !!pFail && pFail.status === 'failed' && !!pAcc && pAcc.status === 'accepted',
+    ss.map(s => s.status + ':' + s.url))
+  assert('预置会话有标题', [pReady, pFail, pAcc].every(p => p && p.title.length > 0), [pReady, pFail, pAcc].map(p => p && p.title))
+  // 切换：每条预置会话都能按 id 打开，状态对得上
+  for (const p of [pReady, pFail, pAcc]) {
+    const g = await mockReq('GET', `/api/agent/chat/${p.id}`)
+    assert(`切换打开 ${p.status} 会话`, g.status === p.status && Array.isArray(g.messages) && g.messages.length > 0, g.status)
+  }
+
+  // ---- chat-happy：列表里能看到刚发起的会话 ----
+  store.set('aiMock', 'chat-happy')
+  r = await mockReq('POST', '/api/agent/chat', { text: '帮我接入 https://list-check.example 的签到' })
+  const nid = r.id
+  r = await mockReq('GET', '/api/agent/chat/list')
+  const inList = (r.sessions || []).find(s => s.id === nid)
+  assert('chat-happy 列表含新会话（running + 标题带 host）',
+    !!inList && inList.status === 'running' && /list-check\.example/.test(inList.title), inList)
+
   // ---- 未配置 ----
   store.set('aiMock', 'unconfigured')
   r = await mockReq('GET', '/api/settings/ai')

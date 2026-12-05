@@ -4,6 +4,7 @@
 //   localStorage.setItem('aiMock', 'chat-happy')  // 全流程：丢 URL→引导→贴凭据→进度→草稿→accept/contribute
 //   localStorage.setItem('aiMock', 'chat-failed') // 贴凭据后失败（平静呈现 + 重试可用）
 //   localStorage.setItem('aiMock', 'chat-409')    // 发起时 409：已有会话进行中
+//   localStorage.setItem('aiMock', 'chat-list')   // 多会话：预置 ready/failed/accepted 三条历史 + 会话列表
 //   localStorage.setItem('aiMock', 'unconfigured')// AI 未配置（页面横幅引导）
 //   localStorage.setItem('aiMock', 'sites-userai')// 任务大厅/我的任务：自建站点与任务（source/verified）
 //   localStorage.removeItem('aiMock')             // 关闭 mock，恢复真实接口
@@ -13,6 +14,7 @@
 //   PUT  /api/settings/ai            body {baseUrl, apiKey, model}（apiKey 空串 = 不修改已存值）
 //   POST /api/settings/ai/test       -> {ok, message, latencyMs}
 //   POST /api/agent/chat             body {text} -> {id}（409 带运行中会话 id）
+//   GET  /api/agent/chat/list        -> {sessions: [{id, title, status, stage, url, updatedAt, createdAt}]} 按 updatedAt 倒序
 //   GET  /api/agent/chat/:id         -> {status, stage, messages, error?}
 //   POST /api/agent/chat/:id/reply   body {text, credentials?} -> {ok}
 //   POST /api/agent/chat/:id/accept  -> {ok, taskId}
@@ -143,6 +145,7 @@ function newChat(text) {
   const now = Math.floor(Date.now() / 1000)
   chats[id] = {
     id,
+    title: '',              // 会话列表里的标题；没给就用「host 接入会话」兜底
     scenario: scenarioOf(), // 创建时刻的场景；之后切场景不影响已存在的会话
     url: urlOf(text),
     t0: now,
@@ -293,6 +296,63 @@ function chatContribute(id) {
   return ok({ ok: true, content: CONTRIBUTE_CONTENT }, 300)
 }
 
+// ---------------- 会话列表（多会话聊天） ----------------
+// host 提取不用 new URL：Node 单测的 vm 沙箱里没有 URL 全局
+function hostOf(url) {
+  return String(url || '').replace(/^https?:\/\//i, '').split('/')[0] || '站点'
+}
+
+// 与 chatGet 同一套状态机，推导列表行的 status/stage
+function sessionMeta(c, now) {
+  if (c.accepted) return { status: 'accepted', stage: 'accepted' }
+  if (c.fixed) return { status: c.fixed.status, stage: 'answer' }
+  const d = c.creds ? chatMsgsAfterCreds(c, now) : chatMsgsBeforeCreds(c, now)
+  return { status: d.status, stage: d.stage }
+}
+
+// chat-list 场景预置 3 条历史会话：ready / failed / accepted，updatedAt 各不相同（倒序排列）
+let presetsLoaded = false
+function ensurePresetChats() {
+  if (presetsLoaded) return
+  presetsLoaded = true
+  const now = Math.floor(Date.now() / 1000)
+  const mk = (url, title, status, ageSec) => {
+    const c = newChat(`帮我接入 ${url} 的签到`)
+    c.title = title
+    c.creds = true
+    c.t0 = now - ageSec - 300
+    c.replyAt = now - ageSec
+    if (status === 'failed') c.scenario = 'chat-failed' // 触发 chatMsgsAfterCreds 的 failed 分支
+    if (status === 'accepted') c.accepted = true
+  }
+  mk('https://www.52pojie.cn/', '52pojie 每日签到', 'ready', 45)
+  mk('https://demo.example.org', 'demo.example.org 领积分', 'failed', 3820)
+  mk('https://bbs.example.net', '示例论坛保号', 'accepted', 86640)
+}
+
+function chatList() {
+  const sc = scenarioOf()
+  if (sc === 'chat-list') ensurePresetChats()
+  const now = Math.floor(Date.now() / 1000)
+  const sessions = Object.values(chats)
+    // chat-list 场景要能看到全部（含其它场景建过的）；其它场景只列本场景的会话
+    .filter(c => sc === 'chat-list' || c.scenario === sc)
+    .map(c => {
+      const meta = sessionMeta(c, now)
+      return {
+        id: c.id,
+        title: c.title || (hostOf(c.url) + ' 接入会话'),
+        status: meta.status,
+        stage: meta.stage,
+        url: c.url,
+        updatedAt: c.accepted ? c.replyAt + 10 : (c.replyAt || c.t0),
+        createdAt: c.t0
+      }
+    })
+  sessions.sort((a, b) => b.updatedAt - a.updatedAt)
+  return ok({ sessions }, 120)
+}
+
 // ---------------- 任务大厅：自建站点/任务（source + verified 字段） ----------------
 function sitesList() {
   if (scenarioOf() !== 'sites-userai') return null // 只有这个场景才拦 /api/sites
@@ -335,6 +395,8 @@ export function mockReq(method, path, body) {
   }
   if (p === '/api/settings/ai/test' && method === 'POST') return ok(connTest(body), 500)
   if (p === '/api/agent/chat' && method === 'POST') return chatStart(body)
+  // 注意顺序：/list 必须在通配 /:id 之前，否则会被当成会话 id 去查
+  if (p === '/api/agent/chat/list' && method === 'GET') return chatList()
   let m = p.match(/^\/api\/agent\/chat\/([^/]+)\/reply$/)
   if (m && method === 'POST') return chatReply(m[1], body)
   m = p.match(/^\/api\/agent\/chat\/([^/]+)\/accept$/)

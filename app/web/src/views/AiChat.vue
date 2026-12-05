@@ -1,5 +1,5 @@
-// 「AI 助手」聊天页：像聊天一样把网站丢给 AI，由它一步步引导贴凭据、
-// 展示进度与接入草稿，确认后加入「我的任务」或生成投稿。
+// 「AI 助手」聊天页：像正常 AI 聊天框——多个任务就开多个会话，历史随时切回。
+// 把网站丢给 AI，由它一步步引导贴凭据、展示进度与接入草稿，确认后加入「我的任务」或生成投稿。
 //
 // 路由：#/ai/<会话id>（App.vue 支持一级子路径）。无 id 时按 localStorage
 // 最近会话恢复，刷新后回到上次的聊天。
@@ -9,7 +9,8 @@
 // 平静呈现，不做成功庆祝 / 失败难堪的极端设计。
 <script setup>
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { api, copyText, fmtTime } from '../api'
+import { api, copyText, fmtRelative, fmtTime } from '../api'
+import { askConfirm } from '../confirm'
 
 const props = defineProps({
   taskId: { type: String, default: '' } // 会话 id（hash 子路径带进来）
@@ -40,6 +41,10 @@ const contribBusy = ref(false)
 const copiedContrib = ref(false)
 const busy409 = ref(null)       // 发起会话撞 409：{ id: 进行中会话 }
 
+// ---- 多会话：会话条（标题 + 状态）与「历史」下拉 ----
+const sessions = ref([])        // GET /api/agent/chat/list 的 sessions
+const histOpen = ref(false)     // 历史下拉展开态
+
 const scrollEl = ref(null)
 const chatEnd = ref(null)
 const inputEl = ref(null)
@@ -60,12 +65,38 @@ const lastDraftMsg = computed(() => {
   return null
 })
 
-// 欢迎态示例 chips：点一下即发送
+// 欢迎态示例 chips：点一下即发送。文案是给用户的引导——"给我一个网站告诉我你都要干嘛"
 const CHIPS = [
-  '帮我接入 https://example.com 的签到',
-  '帮我接入 https://demo.example.org 的签到',
-  '这个站要怎么接入？'
+  '帮我接入 https://www.52pojie.cn/ 的每日签到',
+  '这个网站怎么自动签到',
+  'https://example.com 每天领一次积分'
 ]
+
+// 当前会话在列表里的元信息与标题（列表没回来/后端没给标题时，用第一条用户消息兜底）
+const curSession = computed(() => sessions.value.find(s => s.id === props.taskId) || null)
+const curTitle = computed(() => {
+  if (!props.taskId) return '新对话'
+  if (curSession.value && curSession.value.title) return curSession.value.title
+  const u = ((st.value && st.value.messages) || []).find(m => m.role === 'user')
+  if (u && u.text) return u.text.length > 26 ? u.text.slice(0, 26) + '…' : u.text
+  return '新对话'
+})
+
+// 会话条状态徽标：running 转圈 / ready 绿 / failed 红 / waiting 橙
+const SESS_BADGE = {
+  running:  { cls: 'run',  text: '运行中' },
+  waiting:  { cls: 'wait', text: '等凭据' },
+  ready:    { cls: 'ok',   text: '已就绪' },
+  failed:   { cls: 'bad',  text: '失败' },
+  accepted: { cls: 'ok',   text: '已加入任务' }
+}
+const curBadge = computed(() => SESS_BADGE[(st.value && st.value.status)] || null)
+
+// 历史行的小状态点颜色
+function histDotCls(s) {
+  const map = { running: 'run', waiting: 'wait', ready: 'ok', accepted: 'ok', failed: 'bad' }
+  return map[s && s.status] || 'idle'
+}
 
 // 试跑结果五档配色（沿用 AiExplore 版）：success 绿 / already 蓝 / not_login 橙 / manual 黄 / failed 红
 const TRIAL_META = {
@@ -109,6 +140,16 @@ async function loadCfg() {
   }
 }
 
+// 会话列表：会话条标题与「历史」下拉的数据源。拉失败不拦聊天主流程。
+async function loadSessions() {
+  try {
+    const d = await api.chatList()
+    // 契约按 updatedAt 倒序，这里再兜底排一次，后端顺序不稳定时历史也不乱
+    sessions.value = (Array.isArray(d.sessions) ? d.sessions : [])
+      .slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+  } catch (e) { /* 列表拉不到就先用空列表 */ }
+}
+
 function scrollBottom() {
   nextTick(() => {
     if (chatEnd.value && chatEnd.value.scrollIntoView) {
@@ -127,7 +168,10 @@ async function tick() {
     pollErr.value = ''
     try { localStorage.setItem(LAST_KEY, props.taskId) } catch { /* 无痕模式等 */ }
     scrollBottom()
-    if (!d || !d.status || ['ready', 'failed', 'accepted'].includes(d.status)) return
+    if (!d || !d.status || ['ready', 'failed', 'accepted'].includes(d.status)) {
+      loadSessions() // 到终态时顺手刷新历史列表的状态
+      return
+    }
   } catch (e) {
     if (e.status === 404) {
       // 会话可能已被清理：清掉「最近会话」，回到欢迎态
@@ -159,10 +203,12 @@ function resetSession() {
   busy409.value = null
   yamlOpen.value = false
   credMode.value = false
+  histOpen.value = false
 }
 
 onMounted(() => {
   loadCfg()
+  loadSessions()
   if (props.taskId) tick()
   else {
     // 刷新后按最近会话回到聊天
@@ -172,12 +218,13 @@ onMounted(() => {
   }
 })
 
-// hash 里换了会话 id（前进/后退/继续那个会话）：重置后重新拉取。
+// hash 里换了会话 id（前进/后退/历史里点某条/继续那个会话）：重置后重新拉取。
 // 回到空会话时顺带重读 AI 配置——同页参数变化不会重新 onMounted，
 // 用户在设置页改完配置回来时横幅要能消失。
 watch(() => props.taskId, (v) => {
   resetSession()
   loadCfg()
+  loadSessions()
   if (v) tick()
 })
 
@@ -209,6 +256,8 @@ async function send() {
       const r = await api.chatStart({ text })
       input.value = ''
       autosize()
+      try { localStorage.setItem(LAST_KEY, r.id) } catch { /* 无痕模式等 */ }
+      loadSessions() // 新会话立刻进历史列表
       emit('go', 'ai', r.id) // hash 变化触发 watch → 拉会话
       return
     }
@@ -239,6 +288,31 @@ function resume409() {
   const id = busy409.value && busy409.value.id
   busy409.value = null
   if (id) emit('go', 'ai', id)
+}
+
+// 「新对话」：回欢迎态，用户可以再发起一个站点的任务。
+// 当前会话还在跑时先确认——后台那个不会被打断，随时可从「历史」切回去。
+async function startNewChat() {
+  histOpen.value = false
+  if (running.value) {
+    const go = await askConfirm({
+      title: '新开对话',
+      message: '当前会话还在跑，新对话不会打断它',
+      detail: '后台的会话会继续执行，随时可以从「历史」里回到它。',
+      okText: '新开对话',
+      cancelText: '留在当前会话'
+    })
+    if (!go) return
+  }
+  try { localStorage.removeItem(LAST_KEY) } catch { /* 忽略 */ }
+  emit('go', 'ai', '')
+}
+
+// 历史/会话条切换：写进 hash，watch(taskId) 完成重置与加载
+function openSession(id) {
+  histOpen.value = false
+  if (!id || id === props.taskId) return
+  emit('go', 'ai', id)
 }
 
 // 失败后的「重试」：让 AI 再跑一次（reply 触发）
@@ -335,7 +409,31 @@ async function copyContrib() {
       <button class="btn sm primary" @click="resume409">继续那个会话</button>
     </div>
 
-    <!-- ③ 消息流 -->
+    <!-- ③ 会话条：当前会话标题 + 状态，右侧 历史 / 新对话 -->
+    <div class="chat-sessbar">
+      <div class="chat-sess-cur">
+        <span class="chat-sess-title">{{ curTitle }}</span>
+        <span v-if="hasSession && curBadge" class="sess-badge" :class="curBadge.cls">
+          <span v-if="running || waiting" class="ai-spin"></span>{{ curBadge.text }}
+        </span>
+      </div>
+      <div class="chat-sess-acts">
+        <button class="btn sm ghost" @click="histOpen = !histOpen">历史</button>
+        <button class="btn sm ghost" @click="startNewChat">新对话</button>
+      </div>
+      <div v-if="histOpen" class="chat-hist-mask" @click="histOpen = false"></div>
+      <div v-if="histOpen" class="chat-hist-panel">
+        <div v-if="!sessions.length" class="chat-hist-empty">还没有历史会话，发第一条消息后会出现在这里</div>
+        <button v-for="s in sessions" :key="s.id" class="chat-hist-item"
+                :class="{ cur: s.id === taskId }" @click="openSession(s.id)">
+          <span class="hdot" :class="histDotCls(s)"></span>
+          <span class="hi-title">{{ s.title || '未命名会话' }}</span>
+          <span class="hi-time">{{ fmtRelative(s.updatedAt) }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ④ 消息流 -->
     <div ref="scrollEl" class="chat-scroll">
       <!-- 欢迎态（空会话） -->
       <div v-if="!hasSession" class="chat-welcome">
@@ -345,7 +443,7 @@ async function copyContrib() {
             <path d="M8 9.5h8M8 12.5h5" />
           </svg>
         </div>
-        <div class="chat-welcome-title">把网站地址丢给我，我来帮你接入签到</div>
+        <div class="chat-welcome-title">把站点网址发给我，再告诉我你想干什么——签到、领积分、保号都行，我帮你把任务建好。</div>
         <div class="chat-chips-row">
           <button v-for="c in CHIPS" :key="c" class="chat-chip" :disabled="notConfigured" @click="sendChip(c)">{{ c }}</button>
         </div>
@@ -473,7 +571,7 @@ async function copyContrib() {
       </template>
     </div>
 
-    <!-- ④ 输入区（sticky 吸底） -->
+    <!-- ⑤ 输入区（sticky 吸底） -->
     <div class="chat-inputbar">
       <div class="chat-modes">
         <button class="chat-mode" :class="{ active: !credMode }" @click="credMode = false">消息</button>
@@ -490,7 +588,7 @@ async function copyContrib() {
       </div>
     </div>
 
-    <!-- ⑤ 生成投稿：内容可复制 -->
+    <!-- ⑥ 生成投稿：内容可复制 -->
     <div v-if="contribOpen" class="nc-pick-mask" @click.self="contribOpen = false">
       <div class="nc-pick-box chat-contrib-box">
         <div class="nc-pick-head">
