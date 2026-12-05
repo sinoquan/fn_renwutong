@@ -134,6 +134,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/tasks/{id}/runs", s.handleTaskRuns)
 	mux.HandleFunc("GET /api/runs", s.handleRuns)
 	mux.HandleFunc("GET /api/live", s.handleLive)
+	// 实时日志页（P0.2）：读数据目录 app.log 的尾部（fnOS 把 stdout 重定向到这里）。
+	mux.HandleFunc("GET /api/logs/tail", s.handleLogsTail)
 	mux.HandleFunc("GET /api/heatmap", s.handleHeatmap)
 	mux.HandleFunc("GET /api/alerts", s.handleAlerts)
 	mux.HandleFunc("POST /api/cc/sync", s.handleCloudSync)
@@ -169,6 +171,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/agent/chat/{id}/reply", s.handleChatReply)
 	mux.HandleFunc("POST /api/agent/chat/{id}/accept", s.handleChatAccept)
 	mux.HandleFunc("POST /api/agent/chat/{id}/contribute", s.handleChatContribute)
+	// P0.2 多会话：会话列表（字面段 list 优先于 {id} 匹配，两条路由互不干扰）。
+	mux.HandleFunc("GET /api/agent/chat/list", s.handleChatList)
 	mux.HandleFunc("POST /api/proxy/test", s.handleProxyTest)
 	mux.HandleFunc("GET /api/update/check", s.handleUpdateCheck)
 	mux.HandleFunc("POST /api/update/apply", s.handleUpdateApply)

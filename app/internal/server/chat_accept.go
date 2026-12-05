@@ -176,6 +176,13 @@ func (s *Server) handleChatContribute(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true, "content": content})
 }
 
+// handleChatList 会话列表（P0.2 多会话）：合并内存活跃会话与磁盘历史，
+// UpdatedAt 倒序、最多 100 条。前端「AI 助手」的会话切换/历史回看入口。
+// 路由 /api/agent/chat/list 是字面段，ServeMux 按特异度匹配，优先于 /{id}。
+func (s *Server) handleChatList(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, 200, map[string]any{"sessions": s.agentSvc.ListChatSummaries()})
+}
+
 // shortErrMsg 压缩错误文案（响应与消息里的可读短句）。
 func shortErrMsg(err error) string {
 	return strings.TrimSpace(shortMsgStr(err.Error()))
