@@ -18,13 +18,17 @@ const tasks = ref([])
 const trend = ref(null)   // 收益趋势：接口没就绪时为 null，整块不渲染
 const alerts = ref([])
 const loading = ref(true)
+const loadErr = ref(false)   // overview 拉取失败且手上没有任何旧数据：整页显示错误态
 const runAllBusy = ref(false)
 let timer = null
 
 async function load() {
   try {
     data.value = await api.overview()
+    loadErr.value = false
   } catch (e) {
+    // 手上还有上一轮数据就只 toast，别把页面清空；什么都没有才进入错误态
+    loadErr.value = !data.value
     toast(e.message)
   } finally {
     loading.value = false
@@ -52,6 +56,12 @@ onMounted(() => {
   timer = setInterval(() => { load(); loadTasks(); loadAlerts() }, 15000)
 })
 onUnmounted(() => clearInterval(timer))
+
+// 错误态的「重试」：四个接口一起重来，并重新进入加载态
+function retryAll() {
+  loading.value = true
+  load(); loadTasks(); loadAlerts(); loadTrend()
+}
 
 // ---------------- 基础切片 ----------------
 const stats = computed(() => (data.value && data.value.stats) || {
@@ -345,6 +355,13 @@ function siteNamesOf(list) {
   <div class="home">
     <div v-if="loading" class="muted small">加载中…</div>
 
+    <!-- overview 失败且没有旧数据：给出明确的错误态 + 重试，而不是只 toast 一下留一页空白 -->
+    <div v-else-if="loadErr && !data" class="home-err">
+      <div class="home-err-title">首页数据加载失败</div>
+      <div class="home-err-sub">连不上后端接口（/api/overview）。多半是服务刚重启或网络抖动，稍后会自动重试。</div>
+      <button class="btn primary" @click="retryAll">重试</button>
+    </div>
+
     <template v-else-if="data">
       <!-- 页头：标题 + 日期 + 规则/浏览器/Sidecar + 执行全部 -->
       <div class="page-head">
@@ -352,7 +369,7 @@ function siteNamesOf(list) {
           <div class="ph-title">今日运行报告</div>
           <div class="ph-sub">
             {{ new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }) }}
-            · 数据更新于 {{ recentRows.length ? clock(recentRows[0].startedAt) : clock(Math.floor(Date.now() / 1000)) }}
+            · 最近执行 {{ recentRows.length ? clock(recentRows[0].startedAt) : '—' }}
           </div>
         </div>
         <div class="ph-actions">
@@ -408,7 +425,7 @@ function siteNamesOf(list) {
           </div>
           <div class="h-health">
             站点健康 <b>{{ healthSites }} / {{ ownSiteCount }}</b> ·
-            待处理 <a class="bad" @click="goTasks(null, 'bad')"><b>{{ pendingCount }}</b></a> 个站
+            待处理 <a class="bad" @click="goTasks(null, 'bad')"><b>{{ pendingCount }}</b></a> 条任务
           </div>
         </div>
       </section>
@@ -529,7 +546,8 @@ function siteNamesOf(list) {
         <div class="sec-head">
           <span class="sec-no">05</span><span class="sec-title">最近执行</span>
           <span class="sec-sub">{{ recentRange }}</span>
-          <span class="sec-right"><a @click="goTasks(null, null)">查看全部 {{ recentRows.length }} 条 →</a></span>
+          <!-- 不写「最近 N 条」：这里只截了前 10 条，写条数会被读成「一共只有 N 条」 -->
+          <span class="sec-right"><a @click="goTasks(null, null)">查看全部 →</a></span>
         </div>
         <table class="recent-table">
           <colgroup><col style="width:22%"><col><col style="width:96px"><col style="width:64px"></colgroup>
@@ -584,6 +602,14 @@ function siteNamesOf(list) {
   font-size: 11.5px; color: var(--text-1); white-space: nowrap;
 }
 .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
+
+/* 错误态：与 hero 同宽同圆角，文案 + 重试 */
+.home-err {
+  margin-top: 18px; padding: 40px 24px; text-align: center;
+  border: 1px solid var(--line); border-radius: 12px; background: #fff;
+}
+.home-err-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.home-err-sub { font-size: 12.5px; color: var(--text-2); margin: 8px 0 16px; line-height: 1.6; }
 
 /* Hero */
 .hero {

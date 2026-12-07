@@ -57,10 +57,14 @@ async function loadBrowserCap(force) {
   }
 }
 
-// 开关先落库，再重新探测一次（关掉时后端会直接报 browser_disabled）
+// 浏览器开关只在点按钮时保存一次：下面的 deep watch 已经会对 s 的任何改动排队保存，
+// 这里再 save() 会 PUT 两次。置位 skipSaveWatch 让随后那次 watch 跳过。
+let skipSaveWatch = false
 async function toggleBrowser() {
+  skipSaveWatch = true
   s.value.browserEnabled = !s.value.browserEnabled
   await save()
+  // 存完再探测：关掉时后端会直接报 browser_disabled
   loadBrowserCap()
 }
 
@@ -88,11 +92,21 @@ async function save() {
 // 用户在通知区改完往下翻才能保存，很容易漏。现在改哪儿都立刻落库。
 watch(s, () => {
   if (!loaded) return
+  // toggleBrowser 已显式保存过这一次改动
+  if (skipSaveWatch) { skipSaveWatch = false; return }
   clearTimeout(saveTimer)
   saveTimer = setTimeout(save, 700)
 }, { deep: true })
 
-// 通知的全局设置同样改动即存
+// 通知的全局设置同样改动即存。
+// 必须写在 notifyData 声明之后：watch 建立时会立刻执行一次 getter 收集依赖，
+// 放在 const notifyData 前面会触发 TDZ（Cannot access 'notifyData' before initialization），
+// 整个 setup 中断，静默时段 / 每小时上限 / 每日汇总的「改动即存」全部失效。
+const notifyData = ref({ channels: [], settings: {}, metas: [], events: [] })
+const openChannel = ref('')   // 当前展开配置的渠道 id
+const addOpen = ref(false)    // 添加渠道弹窗
+const adding = ref(false)     // 弹窗内「添加」提交中
+
 watch(() => notifyData.value.settings, () => {
   if (!loaded) return
   clearTimeout(saveTimer)
@@ -141,14 +155,11 @@ const shownVersion = computed(() => appVersion.value || s.value.version || '')
 // ---------------- 通知 ----------------
 // 渠道列表整体由后端下发（含每种渠道需要哪些字段、教程文案），前端只负责渲染，
 // 这样以后加一个渠道只需要改后端 channelMetas()。
-const notifyData = ref({ channels: [], settings: {}, metas: [], events: [] })
-const openChannel = ref('')   // 当前展开配置的渠道 id
-const addOpen = ref(false)    // 添加渠道弹窗
-const adding = ref(false)     // 弹窗内「添加」提交中
-
 async function loadNotify() {
   try {
-    notifyData.value = await fetch('./api/notify').then(r => r.json())
+    const d = await fetch('./api/notify').then(r => r.json())
+    // 兜底默认值：接口少给某个块时模板里的 v-model 不能因为 undefined 直接白屏
+    notifyData.value = { channels: [], settings: {}, metas: [], events: [], ...(d || {}) }
   } catch (e) { /* 通知接口异常不该把整个设置页打挂 */ }
 }
 onMounted(loadNotify)
@@ -280,6 +291,7 @@ const aiSaving = ref(false)
 const aiTesting = ref(false)
 const aiTestResult = ref(null)
 const aiErr = ref('')
+const aiClearing = ref(false)
 
 onMounted(async () => {
   try {
@@ -308,6 +320,36 @@ async function saveAi() {
     toast('保存失败：' + e.message)
   } finally {
     aiSaving.value = false
+  }
+}
+
+// 清除已保存的 Key：saveAi 的契约是「apiKey 空串 = 不修改」，所以输入框留空永远清不掉，
+// 必须单独走 DELETE。二次确认后发请求，成功再刷新 hasKey。
+async function clearAiKey() {
+  const ok = await askConfirm({
+    title: '清除已保存的 API Key？',
+    message: '清除后 AI 助手不能再用，直到重新填入新的 Key。Base URL 和模型名会保留。',
+    okText: '清除',
+    danger: true
+  })
+  if (!ok) return
+  aiClearing.value = true
+  try {
+    // 路径按「相对当前页面」发，与 api.js 一致（飞牛网关下页面在 /app/renwutong/）
+    const r = await fetch('./api/settings/ai/key', { method: 'DELETE' })
+    if (!r.ok) {
+      let msg = `清除失败（${r.status}）`
+      try { const d = await r.json(); if (d && d.error) msg = d.error } catch (e) { /* 非 JSON 沿用状态码 */ }
+      throw new Error(msg)
+    }
+    ai.value.apiKey = ''
+    const d = await api.aiSettings()
+    aiHas.value.hasKey = d.hasKey === true
+    toast('已清除 API Key')
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    aiClearing.value = false
   }
 }
 
@@ -373,8 +415,12 @@ async function testAi() {
       </div>
       <div class="field">
         <label>API Key</label>
-        <input class="input" type="password" v-model="ai.apiKey"
-               :placeholder="aiHas.hasKey ? '已配置，留空不修改' : 'sk-…'" />
+        <div class="ai-key-row">
+          <input class="input" type="password" v-model="ai.apiKey"
+                 :placeholder="aiHas.hasKey ? '已配置，留空不修改' : 'sk-…'" />
+          <button v-if="aiHas.hasKey" class="btn sm ghost" :disabled="aiClearing" @click="clearAiKey"
+                  title="删除已保存的 Key">{{ aiClearing ? '清除中…' : '清除已保存的 Key' }}</button>
+        </div>
       </div>
       <div class="field">
         <label>模型名</label>
@@ -572,7 +618,8 @@ async function testAi() {
         <div class="name">备份</div>
         <div class="hint">导出「数据库快照 + 站点定义」，<b>不含密钥文件</b>。换机还原时必须同时提供 data/keyring，否则凭据全部不可解。</div>
       </div>
-      <a class="btn" href="/api/backup" download>导出备份</a>
+      <!-- 路径必须相对：绝对路径 /api/backup 在飞牛网关（页面在 /app/renwutong/）下会打到 fnOS 根 → 404 -->
+      <a class="btn" href="./api/backup" download>导出备份</a>
     </div>
     <div class="setting-row">
       <div class="meta">
@@ -617,3 +664,13 @@ async function testAi() {
     <span v-else-if="saving" class="small muted">保存中…</span>
   </div>
 </template>
+
+<style scoped>
+/* API Key 一行：输入框占满，「清除」按钮靠右；窄屏时按钮换行 */
+.ai-key-row { display: flex; gap: 6px; align-items: center; }
+.ai-key-row .input { flex: 1 1 0; min-width: 0; }
+@media (max-width: 720px) {
+  .ai-key-row { flex-wrap: wrap; }
+  .ai-key-row .input { flex: 1 1 100%; }
+}
+</style>

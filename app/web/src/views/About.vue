@@ -1,20 +1,15 @@
 <script setup>
-import { inject, onMounted, ref } from 'vue'
-import { api, copyText } from '../api'
+import { inject, ref } from 'vue'
+import { copyText } from '../api'
+// 版本号与侧栏 / 设置页同源：规则快照里的 appVersion，不再单独请求 /api/settings
+import { appVersion } from '../rulesAuto'
 
 const toast = inject('toast')
-const version = ref('')
+const version = appVersion
 const qq = '2291230560'
 const qqChat = `https://wpa.qq.com/msgrd?v=3&uin=${qq}&site=qq&menu=yes`
 const wechatOK = ref(true)
 const alipayOK = ref(true)
-
-onMounted(async () => {
-  try {
-    const s = await api.settings()
-    version.value = s.version || ''
-  } catch (e) { /* 忽略 */ }
-})
 
 async function copyQQ() {
   const ok = await copyText(qq)
@@ -55,12 +50,7 @@ const features = ['PT 保号', '多账号', '模拟登录', '失败重试', '实
           <a class="btn sm primary" :href="qqChat" target="_blank" rel="noopener">发起会话</a>
         </div>
       </div>
-      <div class="about-row">
-        <div>
-          <div class="about-label">QQ 群</div>
-          <div class="about-value small muted">待补充，可先加作者 QQ</div>
-        </div>
-      </div>
+      <!-- QQ 群号暂无：没有真实号码就不摆「待补充」占位行，免得用户照着去找 -->
       <div class="about-row">
         <div>
           <div class="about-label">问题反馈</div>
@@ -75,17 +65,19 @@ const features = ['PT 保号', '多账号', '模拟登录', '失败重试', '实
         <p>本软件完全免费、无内购的：没有会员、没有广告。所有账号凭据只加密保存在你自己的 NAS 上，不经过任何服务器。</p>
         <p>如果它对你有用，可以请小女子喝杯咖啡。你的支持，会变成下一个版本的更新。</p>
       </div>
+      <!-- 收款码路径必须相对当前页面：绝对路径 /donate/x.png 在飞牛网关（页面在 /app/renwutong/）下会打到 fnOS 根 → 404；
+           图片不存在时 @error 回落到占位块 -->
       <div class="donate-codes">
         <div class="donate-item">
           <div class="donate-frame">
-            <img v-if="wechatOK" :src="'/donate/wechat.png'" alt="微信" @error="wechatOK = false" />
+            <img v-if="wechatOK" :src="'donate/wechat.png'" alt="微信" @error="wechatOK = false" />
             <div v-else class="donate-placeholder">微信<br /><span class="small">未放置图片</span></div>
           </div>
           <div class="donate-cap">微信</div>
         </div>
         <div class="donate-item">
           <div class="donate-frame">
-            <img v-if="alipayOK" :src="'/donate/alipay.png'" alt="支付宝" @error="alipayOK = false" />
+            <img v-if="alipayOK" :src="'donate/alipay.png'" alt="支付宝" @error="alipayOK = false" />
             <div v-else class="donate-placeholder">支付宝<br /><span class="small">未放置图片</span></div>
           </div>
           <div class="donate-cap">支付宝</div>

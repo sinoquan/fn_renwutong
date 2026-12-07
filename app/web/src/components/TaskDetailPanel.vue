@@ -44,7 +44,15 @@ async function load() {
   }
 }
 onMounted(load)
-watch(() => props.task.id, load)
+// 切换到另一条任务：上一条展开着的「更早记录 / 某组原文 / 字段明细」全部收回，
+// 否则新任务的详情会带着旧任务的展开态，看着像数据串了。
+watch(() => props.task.id, () => {
+  showHist.value = false
+  openRun.value = 0
+  openItem.value = 0
+  showRaw.value = false
+  return load()
+})
 
 const spec = computed(() => detail.value && detail.value.spec)
 const resultSpecs = computed(() => (spec.value && spec.value.result) || [])
@@ -299,8 +307,6 @@ function rewardText(t) {
   const unit = MAGIC_NAME[siteId] || (siteId.startsWith('qd-') ? '积分' : '魔力')
   return raw + ' ' + unit
 }
-
-const rewardWord = computed(() => (latestIsOk.value ? '本次获得' : '上次获得'))
 
 const dx = computed(() => {
   const r = latestRun.value

@@ -30,6 +30,9 @@ const typeDefs = ref([])
 const missingOn = reactive({})   // ruleMissing 的已绑定 key -> 当前是否仍勾着
 const credErr = ref(false)       // 409：后端说这个账号的凭据解不开
 const credBlock = ref(null)
+// 凭据默认按密码显示（Cookie / 密码不该在屏幕上明文摊着）；每个字段独立记「显示明文」
+const showCred = reactive({})
+function toggleCred(k) { showCred[k] = !showCred[k] }
 
 const presets = [
   { k: '08:00-22:00', short: '白天', label: '白天 08:00 – 22:00（推荐）' },
@@ -313,10 +316,6 @@ async function removeAccount() {
   emit('saved')
   emit('close')
 }
-
-function evalTip() {
-  toast('该功能还在评估，暂时不能使用')
-}
 </script>
 
 <template>
@@ -426,21 +425,22 @@ function evalTip() {
             <div v-if="credErr" class="et-cred-tip">这个账号的凭据解不开，把新的 Cookie 填进下面任意一个字段再保存即可。</div>
             <div v-for="f in fields" :key="f.key" class="field" :class="{ 'field-err': credErr }">
               <label>{{ f.label }}</label>
-              <textarea v-if="f.type === 'textarea'" class="textarea" v-model="values[f.key]" :placeholder="f.placeholder" @input="credErr = false"></textarea>
-              <select v-else-if="f.type === 'select'" class="select" v-model="values[f.key]">
+              <select v-if="f.type === 'select'" class="select" v-model="values[f.key]">
                 <option value="">保持原值</option>
                 <option v-for="o in (f.options || [])" :key="o" :value="o">{{ o }}</option>
               </select>
-              <input v-else class="input" v-model="values[f.key]" placeholder="保持原值" @input="credErr = false" />
+              <!-- 明文态：按字段原类型渲染（Cookie 这种长串用 textarea，带滚动） -->
+              <textarea v-else-if="f.type === 'textarea' && showCred[f.key]" class="textarea et-cred-plain" v-model="values[f.key]" :placeholder="f.placeholder" @input="credErr = false"></textarea>
+              <div v-else class="et-cred-wrap">
+                <input class="input" type="password" autocomplete="new-password" spellcheck="false"
+                       v-model="values[f.key]" :placeholder="f.placeholder || '保持原值'" @input="credErr = false" />
+                <button type="button" class="et-eye" :title="showCred[f.key] ? '隐藏' : '显示'" :aria-label="showCred[f.key] ? '隐藏' : '显示'"
+                        @click="toggleCred(f.key)">
+                  <svg v-if="!showCred[f.key]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+                  <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/><path d="M4 4l16 16"/></svg>
+                </button>
+              </div>
               <div v-if="f.help" class="help">{{ f.help }}</div>
-            </div>
-
-            <!-- 待评估位：只占位，不含输入框、不发请求 -->
-            <div class="et-eval" @click="evalTip">
-              <span class="et-eval-caret">▸</span>
-              <span class="et-eval-title">用账号密码自动更新 Cookie</span>
-              <span class="et-eval-tag">未启用</span>
-              <div class="et-eval-desc">待评估：直接用账号密码登录换取新 Cookie，省去手动复制。</div>
             </div>
           </div>
 
@@ -489,22 +489,17 @@ function evalTip() {
   box-shadow: 0 2px 8px rgba(179, 38, 30, .12);
 }
 .pick-card.is-miss { background: var(--surface-2); }
-/* 待评估位：视觉上明确不是可用功能 */
-.et-eval {
-  border: 1px dashed var(--line-2);
-  border-radius: 6px;
-  padding: 9px 10px;
-  background: var(--surface-2);
-  cursor: default;
-  user-select: none;
+/* 凭据：密码框 + 右侧「显示」眼睛 */
+.et-cred-wrap { position: relative; }
+.et-cred-wrap .input { width: 100%; padding-right: 34px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+.et-eye {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 5px; background: transparent; color: #8b919a; cursor: pointer; padding: 0;
 }
-.et-eval-caret { color: #9aa1ab; font-size: 11px; margin-right: 5px; }
-.et-eval-title { font-size: 12.5px; color: #5b626c; }
-.et-eval-tag {
-  font-size: 10.5px; line-height: 16px; padding: 0 5px; border-radius: 3px;
-  background: var(--fill-1); color: #8b919a; margin-left: 6px;
-}
-.et-eval-desc { font-size: 11.5px; color: #9aa1ab; margin-top: 4px; line-height: 1.5; }
+.et-eye:hover { background: var(--surface-2); color: var(--text-1); }
+.field-err .et-cred-wrap .input { border-color: #DB382C; }
+.et-cred-plain { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
 .et-danger { padding-top: 2px; }
 /* .btn.ghost 的灰色要压过去，危险区才是红的 */
 .drawer .et-del { color: var(--bad); }

@@ -44,7 +44,11 @@ const presets = [
 ]
 
 const simLogin = ref(false)
+// 走代理：只有用户在抽屉里主动拨过这个开关，提交时才会 PATCH 站点代理。
+// 之前每次创建任务都无条件 PATCH {proxy: useProxy ? '' : '@direct'}，默认 false →
+// 用户在站点级单独配好的代理一加账号就被悄悄覆盖成直连。
 const useProxy = ref(false)
+let proxyTouched = false
 const submitting = ref(false)
 const showFullDesc = ref(false)
 const typeDefs = ref([])
@@ -274,6 +278,11 @@ const exists = computed(() => !!site.value.hasTask)
 // 单任务站点仍有"模拟登录"开关（规则里没有 login 任务，只能靠开关加预热）
 const showSimSwitch = computed(() => !multiTask.value && isPT.value && !hasLoginTask.value)
 
+function toggleProxy() {
+  useProxy.value = !useProxy.value
+  proxyTouched = true
+}
+
 function submit() {
   if (isWorkbuddy.value) {
     if (!wbLoggedIn.value || !String(values.value.token || '').trim()) { toast('请先扫码登录'); return }
@@ -325,14 +334,24 @@ async function doSubmit() {
       payload.runsPerDay = runsPerDay.value
     }
     const res = await api.createTask(payload)
-    // 代理是站点级设置：默认直连，需要的站点才打开
-    try {
-      await fetch(`./api/sites/${site.value.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ proxy: useProxy.value ? '' : '@direct' })
-      })
-    } catch (e) { /* 代理设置失败不影响任务本身 */ }
+    // 代理是站点级设置：仅当用户动过开关才写；开 = 跟随全局代理（空串），关 = 直连。
+    // 不动就保持站点原有配置。失败要告诉用户，不能静默吞掉。
+    if (proxyTouched) {
+      try {
+        const r = await fetch(`./api/sites/${site.value.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ proxy: useProxy.value ? '' : '@direct' })
+        })
+        if (!r.ok) {
+          let msg = `代理设置未保存（${r.status}）`
+          try { const d = await r.json(); if (d && d.error) msg = '代理设置未保存：' + d.error } catch (e) { /* 非 JSON 沿用状态码 */ }
+          toast(msg)
+        }
+      } catch (e) {
+        toast('代理设置未保存：' + (e.message || '请求出错'))
+      }
+    }
     const n = multiTask.value ? selectedKeys.value.length : 1
     toast(n > 1 ? `已添加 ${n} 个任务，可在「我的任务」立即执行` : '已添加。可在「我的任务」立即执行一次')
     emit('saved')
@@ -523,9 +542,10 @@ async function doSubmit() {
             <div class="rule-row">
               <div class="rule-meta">
                 <div class="rule-name">走代理</div>
-                <div class="rule-hint">默认关闭。站点被拦截或你的网络直连不畅时再打开。</div>
+                <div class="rule-hint">默认关闭。站点被拦截或你的网络直连不畅时再打开。不动这个开关就不会改动该站点已有的代理设置。</div>
               </div>
-              <div class="switch" :class="{ on: useProxy }" @click="useProxy = !useProxy"></div>
+              <div class="switch" :class="{ on: useProxy }" role="switch" :aria-checked="useProxy ? 'true' : 'false'" tabindex="0"
+                   @click="toggleProxy" @keydown.enter.prevent="toggleProxy" @keydown.space.prevent="toggleProxy"></div>
             </div>
           </div>
         </template>

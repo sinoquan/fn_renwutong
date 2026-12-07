@@ -27,7 +27,8 @@ onMounted(async () => {
       cookiecloudServer: d.cookiecloudServer || origin + '/cc',
       cookiecloudKey: d.cookiecloudKey || '',
       cookiecloudPassword: d.cookiecloudPassword || '',
-      cookiecloudCron: d.cookiecloudCron || 'daily',
+      // 默认值与上面的初始值统一为 off（之前这里回落成 daily，两处不一致）
+      cookiecloudCron: d.cookiecloudCron || 'off',
       cookiecloudBlacklist: d.cookiecloudBlacklist || '',
       cookiecloudHeader: d.cookiecloudHeader || ''
     }
@@ -36,6 +37,7 @@ onMounted(async () => {
 
 const localURL = computed(() => origin + '/cc')
 
+// 返回是否真的存成功，调用方（syncNow）据此决定要不要继续
 async function save(silent) {
   saving.value = true
   try {
@@ -49,7 +51,19 @@ async function save(silent) {
       cookiecloudHeader: s.value.cookiecloudHeader
     })
     if (!silent) toast('已保存')
-  } catch (e) { toast(e.message) } finally { saving.value = false }
+    return true
+  } catch (e) {
+    toast(e.message)
+    return false
+  } finally { saving.value = false }
+}
+
+// 顶部「启用本地 CookieCloud 服务」开关：切换即存，不用再往下找保存按钮。
+// 存失败时把开关拨回去，界面状态与后端保持一致。
+async function toggleEnabled() {
+  const before = s.value.cookiecloudEnabled
+  s.value.cookiecloudEnabled = !before
+  if (!(await save(false))) s.value.cookiecloudEnabled = before
 }
 
 async function syncNow() {
@@ -57,7 +71,8 @@ async function syncNow() {
     toast('先填用户 KEY 和解密秘钥')
     return
   }
-  await save(true)
+  // 设置没存成功就不往下同步：否则会用旧的 KEY/秘钥去拉，报一个看不懂的错
+  if (!(await save(true))) return
   syncing.value = true
   lastResult.value = ''
   try {
@@ -86,9 +101,10 @@ async function copyURL() {
       <div class="rule-row" style="padding-top:0">
         <div class="rule-meta">
           <div class="rule-name">启用本地 CookieCloud 服务</div>
-          <div class="rule-hint">浏览器扩展把 Cookie 加密后传到这里，任务执行时自动取用。</div>
+          <div class="rule-hint">浏览器扩展把 Cookie 加密后传到这里，任务执行时自动取用。开关切换后立即保存。</div>
         </div>
-        <div class="switch" :class="{ on: s.cookiecloudEnabled }" @click="s.cookiecloudEnabled = !s.cookiecloudEnabled"></div>
+        <div class="switch" :class="{ on: s.cookiecloudEnabled }" role="switch" :aria-checked="s.cookiecloudEnabled ? 'true' : 'false'" tabindex="0"
+             @click="toggleEnabled" @keydown.enter.prevent="toggleEnabled" @keydown.space.prevent="toggleEnabled"></div>
       </div>
       <div v-if="s.cookiecloudEnabled" class="sync-url">
         <code>{{ localURL }}</code>

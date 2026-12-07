@@ -90,7 +90,8 @@ async function runTask() {
   busy.value = true
   try {
     const d = await api.verifyRun({ mode: 'task', ids })
-    toast(`已提交 ${d.submitted} 个执行，结果会自动写回`)
+    // d.submitted 缺失时显示「—」，不能渲染成「已提交 undefined 个」
+    toast(`已提交 ${d && d.submitted != null ? d.submitted : '—'} 个执行，结果会自动写回`)
     startPolling()
   } catch (e) {
     toast('提交失败：' + e.message)
@@ -219,7 +220,8 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
                 </div>
               </div>
             </td>
-            <td><span class="small muted">{{ CAT_LABEL[i.category] || i.categoryText }}</span></td>
+            <!-- 分类文案优先用后端下发的 categoryText（与「我的任务」同源），本地表只做兜底 -->
+            <td><span class="small muted">{{ i.categoryText || CAT_LABEL[i.category] || i.category || '—' }}</span></td>
             <td>
               <span class="cap-tag" :class="{ keep: i.capability === 'keepalive' }">{{ CAP_TEXT[i.capability] }}</span>
             </td>

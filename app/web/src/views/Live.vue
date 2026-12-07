@@ -11,14 +11,19 @@ const runs = ref([])
 const paused = ref(false)
 const onlyError = ref(false)
 let timer = null
+// 连续失败计数：前两次静默（多半是抖动），连续 3 次才在页顶亮一条「连接中断」，
+// 成功一次就熄灭 —— 之前接口挂了页面只是停在那不动，用户看不出是卡了还是没任务。
+const failStreak = ref(0)
 
 async function pull() {
   try {
     const d = await api.live()
     running.value = d.running || []
     runs.value = d.runs || []
+    failStreak.value = 0
   } catch (e) {
-    // 轮询失败不打扰用户，下一次继续
+    failStreak.value++
+    // 单次失败不打扰用户，下一次继续；连续失败由页顶细条提示
   }
 }
 
@@ -117,6 +122,12 @@ function showMsg(r) {
 
 <template>
   <div>
+    <div v-if="failStreak >= 3" class="live-conn" role="status">
+      <span class="pulse"></span>
+      实时数据连接中断，正在重试
+      <span class="small">已连续失败 {{ failStreak }} 次 · 每 2 秒自动重试</span>
+    </div>
+
     <div class="live-head">
       <div class="live-running">
         <span class="pulse" :class="{ active: running.length > 0 }"></span>
@@ -133,7 +144,8 @@ function showMsg(r) {
       <div v-for="r in running" :key="r.taskId" class="live-run-item">
         <span class="spin"></span>
         <span class="nm">{{ r.name || r.siteName }}</span>
-        <span class="small muted">{{ r.siteName }}</span>
+        <!-- 任务名与站点名相同时不再重复第二段 -->
+        <span v-if="r.name && r.name !== r.siteName" class="small muted">{{ r.siteName }}</span>
       </div>
     </div>
 
@@ -172,7 +184,18 @@ function showMsg(r) {
     </div>
 
     <div class="sites-foot">
-      每 2 秒自动刷新 · 最近 40 条 · {{ paused ? '已暂停' : '实时' }}
+      每 2 秒自动刷新 · 最近 {{ runs.length }} 条 · {{ paused ? '已暂停' : '实时' }}
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 连接中断细条：贴在页顶，红底浅色，不遮挡内容 */
+.live-conn {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 0 0 10px; padding: 7px 12px;
+  border: 1px solid rgba(219, 56, 44, .3); border-radius: 8px;
+  background: #fdeeee; color: #a32020; font-size: 12.5px;
+}
+.live-conn .pulse { flex: 0 0 auto; }
+</style>

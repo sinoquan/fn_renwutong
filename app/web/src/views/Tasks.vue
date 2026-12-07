@@ -11,7 +11,6 @@ import SiteAvatar from '../components/SiteAvatar.vue'
 import TaskDetailPanel from '../components/TaskDetailPanel.vue'
 import TaskInlinePanel from '../components/TaskInlinePanel.vue'
 import EditTaskDrawer from '../components/EditTaskDrawer.vue'
-import SiteDrawer from '../components/SiteDrawer.vue'
 import { askConfirm } from '../confirm'
 import { useTopbar } from '../topbar'
 
@@ -63,7 +62,6 @@ const drawerOpen = ref(false)     // 右侧详情抽屉（由「编辑/双击行
 const selKeys = ref([])           // 批量选择（按账号组 key）
 const editing = ref(null)
 const editingTasks = ref([])
-const addingSiteId = ref('')
 const typeReady = ref(false)
 const menu = ref(null)
 const focusTaskId = ref(null)
@@ -498,8 +496,6 @@ const selectedCategory = computed(() => {
   if (!t) return ''
   return (specIndex.value[t.siteId] || {}).categoryText || CAT_LABEL[t.category] || ''
 })
-
-// ---------- AI 帮我接入（旧弹窗入口已下线，统一走侧栏「AI 助手」聊天页） ----------
 
 // ---------- 顶栏 ----------
 const failedCount = computed(() => tasks.value.filter(t => t.enabled && t.lastStatus === 'failed').length)
@@ -1002,15 +998,6 @@ async function cleanupMissing(g) {
   await load()
 }
 
-async function retryFailed() {
-  try {
-    const res = await fetch('./api/tasks/retry-failed', { method: 'POST' }).then(r => r.json())
-    if (res.error) { toast(res.error); return }
-    toast(`已提交 ${res.count} 个任务重试`)
-    setTimeout(load, 2000)
-  } catch (e) { toast('重试失败') }
-}
-
 // 行内「编辑」按钮：编辑这个账号的代表任务（凭据与时段）
 // 抽屉里的「删除」：只删当前这条任务；这个账号下只有它一条时，等价于删账号。
 // 抽屉是针对单条任务的，「删除」却把整个账号端掉会很意外。
@@ -1037,12 +1024,6 @@ function openEdit(t) {
 function onEditSaved() {
   clearFocus()
   editing.value = null
-  load()
-}
-
-function onAccountSaved() {
-  clearFocus()
-  addingSiteId.value = ''
   load()
 }
 
@@ -1256,12 +1237,12 @@ function onEmptyGo() { emit('go', 'sites') }
     <div class="page-head">
       <div>
         <div class="ph-title">
-          {{ siteCount }} 个站点<span class="sep">·</span>
+          {{ siteCount }} 个账号<span class="sep">·</span>
           {{ counts.all }} 条任务<span class="sep">·</span>
           <span class="ph-bad">{{ counts.bad }} 条待处理</span>
         </div>
         <div class="ph-sub">
-          一行一个站点 · 按新增顺序排列
+          一行一个账号 · 按新增顺序排列
           <template v-if="nextRunAt"> · 下次执行 {{ nextText(nextRunAt) }}</template>
         </div>
       </div>
@@ -1556,51 +1537,12 @@ function onEmptyGo() { emit('go', 'sites') }
 
     <EditTaskDrawer v-if="editing" :task="editing" :siblings="editingTasks"
                     @close="editing = null" @saved="onEditSaved" />
-    <SiteDrawer v-if="addingSiteId" :prefill-site-id="addingSiteId"
-                @close="addingSiteId = ''" @saved="onAccountSaved" />
   </div>
 </template>
 
 <style scoped>
-/* 只放这一页自己的筛选条；表格/抽屉的类在 styles.css */
-.filterbar { display: flex; align-items: center; gap: 16px; }
-.ftabs { display: flex; align-items: stretch; gap: 22px; }
-.ftab {
-  position: relative; padding: 0 0 9px; font-size: 13px;
-  color: var(--text-1); cursor: pointer; white-space: nowrap; user-select: none;
-}
-.ftab sup {
-  font-size: 10.5px; color: var(--text-2); margin-left: 3px;
-  top: -.5em; position: relative; font-variant-numeric: tabular-nums;
-}
-.ftab:hover { color: var(--text); }
-.ftab.on { color: var(--brand); font-weight: 500; }
-.ftab.on sup { color: var(--brand); }
-.ftab.on::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
-  height: 2px; background: var(--brand); border-radius: 1px;
-}
-.filterbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.fsearch { position: relative; width: 196px; }
-.fsearch svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--text-2); }
-.fsearch input {
-  width: 100%; height: 32px; padding: 0 10px 0 30px;
-  border: 1px solid var(--line-2); border-radius: 6px;
-  font-size: 13px; font-family: inherit; color: var(--text); background: #fff; outline: none;
-}
-.fsearch input::placeholder { color: var(--text-2); }
-.fsearch input:focus { border-color: var(--brand); }
-.fselect {
-  height: 32px; padding: 0 26px 0 10px;
-  border: 1px solid var(--line-2); border-radius: 6px;
-  background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238B919A' stroke-width='2.4'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 8px center;
-  font-size: 13px; font-family: inherit; color: var(--text);
-  appearance: none; cursor: pointer; width: 140px; outline: none;
-}
-.fselect:focus { border-color: var(--brand); }
-.hline { height: 1px; background: var(--line); margin: 0 0 2px; }
-
-/* 展开着的账号行：底边框交给下面的行内面板，避免两条线叠在一起 */
+/* 「+ 小号」预填入口（SiteDrawer prefillSiteId）保留在组件里；本页目前没有打开它的入口，
+   所以这里不挂 <SiteDrawer>，加账号统一从「任务大厅」进。 */
 .tw-grow.open { border-bottom-color: transparent; }
 .tw-grow.open:hover { background: rgba(28, 28, 31, .015); }
 </style>

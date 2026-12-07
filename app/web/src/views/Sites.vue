@@ -18,6 +18,7 @@ const keyword = ref('')
 const activeCat = ref('all')
 const onlyMissing = ref(false)
 const loading = ref(true)
+const loadErr = ref(false)   // 列表接口失败：显示「加载失败 + 重试」，不能被读成「没有匹配的站点」
 const drawerSite = ref(null)
 const expanded = ref({})
 const searchInput = ref(null)
@@ -27,16 +28,21 @@ const PAGE = 12
 const ABNORMAL = ['failed', 'not_login', 'manual', 'cred_unreadable']
 
 async function load() {
+  loadErr.value = false
   try {
     const d = await api.sites()
     sites.value = d.sites || []
     cats.value = (d.categories || []).filter(c => c.key !== 'all')
   } catch (e) {
+    loadErr.value = true
     toast(e.message)
   } finally {
     loading.value = false
   }
 }
+
+// 分类 chip 是 <span>：键盘可达（role=tab + Enter/空格）
+function pickCat(key) { activeCat.value = key }
 onMounted(load)
 onUnmounted(() => tb.clear(tbToken))
 
@@ -130,7 +136,8 @@ const groups = computed(() => {
   return out
 })
 
-const totalAdded = computed(() => sites.value.filter(s => s.hasTask).length)
+// 「已添加 N 个」按当前筛选结果计数：筛选后仍写全库的总数，与旁边「共 N 个站点」对不上
+const totalAdded = computed(() => filtered.value.filter(s => s.hasTask).length)
 
 function toggleExpand(key) {
   const next = { ...expanded.value }
@@ -189,16 +196,18 @@ function onSaved() {
 <template>
   <div>
     <div class="sites-toolbar">
-      <div class="chips">
-        <span class="chip" :class="{ active: activeCat === 'all' }" @click="activeCat = 'all'">
+      <div class="chips" role="tablist">
+        <span class="chip" :class="{ active: activeCat === 'all' }" role="tab" :aria-selected="activeCat === 'all' ? 'true' : 'false'" tabindex="0"
+              @click="pickCat('all')" @keydown.enter.prevent="pickCat('all')" @keydown.space.prevent="pickCat('all')">
           <span>全部</span><span class="chip-n">{{ sites.length }}</span>
         </span>
-        <span v-for="c in cats" :key="c.key" class="chip" :class="{ active: activeCat === c.key }"
-              @click="activeCat = c.key">
+        <span v-for="c in cats" :key="c.key" class="chip" :class="{ active: activeCat === c.key }" role="tab" :aria-selected="activeCat === c.key ? 'true' : 'false'" tabindex="0"
+              @click="pickCat(c.key)" @keydown.enter.prevent="pickCat(c.key)" @keydown.space.prevent="pickCat(c.key)">
           <span>{{ c.label }}</span><span class="chip-n">{{ chipCount(c.key) }}</span>
         </span>
         <!-- 「自建」：AI 助手接入的站点（source=user_ai），位置放分类最后 -->
-        <span class="chip" :class="{ active: activeCat === 'user_ai' }" @click="activeCat = 'user_ai'">
+        <span class="chip" :class="{ active: activeCat === 'user_ai' }" role="tab" :aria-selected="activeCat === 'user_ai' ? 'true' : 'false'" tabindex="0"
+              @click="pickCat('user_ai')" @keydown.enter.prevent="pickCat('user_ai')" @keydown.space.prevent="pickCat('user_ai')">
           <span>自建</span><span class="chip-n">{{ chipCount('user_ai') }}</span>
         </span>
       </div>
@@ -218,6 +227,11 @@ function onSaved() {
     </div>
 
     <div v-if="loading" class="empty">加载中…</div>
+    <!-- 接口失败 ≠ 没有匹配结果：单独一个可点击重试的错误态 -->
+    <div v-else-if="loadErr" class="empty sites-err" role="alert" @click="load">
+      <div class="big">站点列表加载失败，点击重试</div>
+      <div class="small">{{ keyword.trim() ? '（筛选条件已保留，重试成功后继续生效）' : '多半是后端刚重启或网络抖动' }}</div>
+    </div>
     <div v-else-if="!filtered.length" class="empty">
       <div class="big">没有匹配的站点</div>
       <div class="small">换个关键词，或把筛选切回「全部」</div>
@@ -266,3 +280,11 @@ function onSaved() {
     />
   </div>
 </template>
+
+<style scoped>
+/* 分类 chip 现在可以 Tab 聚焦：键盘聚焦时给一圈可见轮廓（鼠标点击不显示） */
+.chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* 加载失败态整块可点重试 */
+.sites-err { cursor: pointer; }
+.sites-err:hover .big { color: var(--brand); }
+</style>
