@@ -98,7 +98,7 @@ async function main() {
   r = await mockReq('GET', `/api/agent/chat/${cid}`)
   const accCard = r.messages.find(m => m.kind === 'card' && m.card && m.card.type === 'accepted')
   assert('accept 后会话 accepted + 顶层 taskId/ruleId', r.status === 'accepted' && r.taskId === accCard.card.taskId && r.ruleId, { status: r.status, taskId: r.taskId })
-  assert('后端追加 card type=accepted（带 taskId/ruleId）', !!accCard && !!accCard.card.taskId && !!accCard.card.ruleId, accCard)
+  assert('后端追加 card type=accepted（带 taskId/ruleId + 给人看的 text）', !!accCard && !!accCard.card.taskId && !!accCard.card.ruleId && /已加入「我的任务」/.test(accCard.text) && !/ruleId/.test(accCard.text), accCard)
   assert('草稿卡仍保留（按钮变「已加入」用）', r.messages.some(m => m.kind === 'draft'))
 
   r = await mockReq('POST', `/api/agent/chat/${cid}/contribute`, {})
@@ -134,7 +134,9 @@ async function main() {
   const lastAiText = r.messages.filter(m => m.role === 'ai' && m.kind === 'text').pop()
   assert('failed 终态 + 顶层 error 是技术细节', r.status === 'failed' && typeof r.error === 'string' && /403|Cloudflare/.test(r.error), r.status)
   assert('失败时追加 card type=error（title/detail/technical）', !!errCard && !!errCard.card.title && !!errCard.card.detail && !!errCard.card.technical, errCard)
-  assert('失败时 AI 的 text 消息是人话（不含技术报错原文）', !!lastAiText && /没能接进来|防护/.test(lastAiText.text) && !/invalid character|exit status|<!DOCTYPE/.test(lastAiText.text), lastAiText && lastAiText.text)
+  // 与后端契约一致：text 与 error 卡的 detail 是同一段人话（text 进 LLM 历史，页面只渲染卡片）
+  assert('error 卡紧随那条 text（中间不夹其它消息）', r.messages.indexOf(errCard) === r.messages.indexOf(lastAiText) + 1, r.messages.indexOf(errCard))
+  assert('失败时 AI 的 text 消息是人话且与 error 卡 detail 一致（不含技术报错原文）', !!lastAiText && lastAiText.text === errCard.card.detail && !/invalid character|exit status|<!DOCTYPE/.test(lastAiText.text), lastAiText && lastAiText.text)
   assert('technical 才带报错原文', /invalid character/.test(errCard.card.technical), errCard.card.technical)
   await mockReq('POST', `/api/agent/chat/${fid}/reply`, { text: '重试' })
   await sleep(4600)

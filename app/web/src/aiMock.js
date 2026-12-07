@@ -225,13 +225,15 @@ function afterCreds(c, now) {
   msgs.push(prog(CANON[2], '找到候选接口 POST /api/checkin（响应里有积分字段）', c.replyAt + 2))
   if (c.scenario === 'chat-failed' && el2 >= 4 && !c.retried) {
     msgs.push(prog(CANON[2], '防护页拿不到真实内容，无法继续分析', c.replyAt + 3))
-    msgs.push(ai('这个站我没能接进来：它前面有一层防爬验证，我拿不到真实的页面内容，所以找不到签到接口。你可以配好代理后再让我试一次，或者换到任务大厅看看有没有现成规则。', c.replyAt + 4))
+    // 与后端一致：失败时 text 与 error 卡的 detail 是同一段人话（text 进 LLM 历史，页面只显示卡片）
+    const detail = '这个网站把我的访问拦在了验证页，拿不到登录后的真实内容，所以没法分析签到接口。配置代理或换个时段再试通常能过。'
+    msgs.push(ai(detail, c.replyAt + 4))
     msgs.push({
       role: 'ai', kind: 'card', text: '', at: c.replyAt + 4,
       card: {
         type: 'error',
         title: '站点有防护验证，暂时读不到页面',
-        detail: '这个网站把我的访问拦在了验证页，拿不到登录后的真实内容，所以没法分析签到接口。配置代理或换个时段再试通常能过。',
+        detail,
         technical: 'GET https://demo.example.org/ -> 403 Cloudflare Challenge (cf-mitigated: challenge)\npage fetch failed: exit status 1\nLLM response head: "<!DOCTYPE html><html lang=\\"en-US\\"><head><title>Just a moment...</title>"\nJSON 解析失败: invalid character \'<\' looking for beginning of value'
       }
     })
@@ -261,7 +263,11 @@ function chatGet(id) {
   if (c.accepted) {
     d.status = 'accepted'
     d.stage = 'accepted'
-    d.msgs = d.msgs.concat([{ role: 'ai', kind: 'card', text: '', at: c.replyAt + 10, card: { type: 'accepted', taskId: c.taskId, ruleId: c.ruleId } }])
+    // 与后端一致：accepted 卡只出这一条，text 是给人看的一句（含任务编号），ruleId 只在 card 里
+    d.msgs = d.msgs.concat([{
+      role: 'ai', kind: 'card', text: `已加入「我的任务」，并创建了每日任务 #${c.taskId}`, at: c.replyAt + 10,
+      card: { type: 'accepted', taskId: c.taskId, ruleId: c.ruleId }
+    }])
   }
   return ok({ id: c.id, url: c.url, status: d.status, stage: d.stage, messages: d.msgs, error: d.error, taskId: c.taskId || undefined, ruleId: c.ruleId || undefined }, 120)
 }

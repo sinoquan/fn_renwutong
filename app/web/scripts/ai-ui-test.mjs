@@ -179,9 +179,9 @@ async function main() {
   find(/^加入我的任务$/).click()
   await sleep(1200)
   const okCard = doc.querySelector('.chat-ok-card')
-  assert('accepted 成功卡：✓ 已加入任务 #N + 去我的任务调整', !!okCard && /已加入任务 #\d+/.test(okCard.textContent) && /去我的任务调整/.test(okCard.textContent), okCard && okCard.textContent)
+  assert('accepted 成功卡：后端 text（已加入「我的任务」+ 任务编号）+ 去我的任务调整', !!okCard && /已加入「我的任务」，并创建了每日任务 #\d+/.test(okCard.textContent) && !/ruleId/.test(okCard.textContent) && /去我的任务调整/.test(okCard.textContent), okCard && okCard.textContent)
   assert('主按钮变「已加入」+ 去我的任务', !!doc.querySelector('.chat-accepted-btn') && /已加入/.test(doc.querySelector('.chat-accepted-btn').textContent) && /去我的任务/.test(doc.querySelector('.chat-accepted-btn').textContent), '')
-  assert('不重复弹确认气泡 / 旧确认气泡', !doc.querySelector('.chat-confirm') && !/已加入「我的任务」/.test(text()), '')
+  assert('不重复弹确认气泡 / 旧确认气泡（成功提示只出现一次）', !doc.querySelector('.chat-confirm') && [...doc.querySelectorAll('.chat-page *')].filter(e => e.children.length === 0 && /已加入「我的任务」/.test(e.textContent)).length === 1, '')
   assert('加入后「加入我的任务」按钮消失、仍可生成投稿', !find(/^加入我的任务$/) && !!find(/^生成投稿$/), '')
 
   // ---------- ⑨ contribute：投稿内容可复制 ----------
@@ -268,6 +268,16 @@ async function main() {
   await sleep(400)
   await typeAndSend('帮我打开 https://quick-run.example，做一个签到任务', 500)
   assert('快速发起进入会话', /^#\/ai\/.+/.test(window.location.hash), window.location.hash)
+  // running 中的会话删除 → 后端 409：提示「稍后再删」，条目保留
+  await openHistory()
+  const runItemsBefore = histItems().length
+  histItems().find(i => /quick-run\.example/.test(i.textContent)).querySelector('.chat-hist-del').click()
+  await sleep(250)
+  await confirmOk(/^删除$/)
+  await sleep(500)
+  assert('running 中删除被拒：提示稍后再删、条目保留', /会话正在处理，稍后再删/.test(text()) && histItems().length === runItemsBefore && histItems().some(i => /quick-run\.example/.test(i.textContent)), text().slice(0, 200))
+  tbBtn('历史').click()
+  await sleep(150)
   tbBtn('新对话').click()
   await sleep(250)
   assert('running 时二次确认', /当前对话还在处理，新对话不会打断它/.test(text()), text().slice(0, 300))
@@ -309,7 +319,11 @@ async function main() {
   assert('waiting 等凭据', /AI 在等你贴凭据/.test(chatInput().placeholder), chatInput().placeholder)
   await typeAndSend('cookie=will-fail; sid=abc', 800)
   await sleep(7500)
-  assert('失败：error 卡 + 人话', !!doc.querySelector('.chat-err-card') && /没能接进来/.test(text()), text().slice(0, 300))
+  assert('失败：error 卡 + 人话', !!doc.querySelector('.chat-err-card') && /拦在了验证页/.test(text()), text().slice(0, 300))
+  // 后端失败时落「人话 text + error 卡」两条，页面只显示卡片：同一段人话不能出现两次
+  const errDetailEl = doc.querySelector('.chat-err-detail')
+  const dupBubbles = [...doc.querySelectorAll('.chat-bubble.ai')].filter(b => errDetailEl && b.textContent.includes(errDetailEl.textContent.trim().slice(0, 20)))
+  assert('失败提示不重复：同一段人话只出现一次（只在 error 卡里）', !!errDetailEl && dupBubbles.length === 0, dupBubbles.map(b => b.outerHTML.slice(0, 300)))
   const retryBtn = find(/^重试$/)
   assert('重试按钮', !!retryBtn)
   retryBtn.click()

@@ -89,6 +89,9 @@ const msgs = computed(() => serverMsgs.value.concat(livePending.value.map(p => (
 }))))
 
 // ---- 消息流分块：连续的 progress 折成一组步骤，其它一条一块 ----
+// 失败时后端同时落两条：人话 text（进 LLM 历史）+ error 卡（给人看）。两条内容相同，
+// 页面只显示卡片，紧跟在 error 卡前面的那条 text 不单独成块 —— 同一个错误不重复说两遍。
+const isErrCard = (n) => !!(n && n.role === 'ai' && n.kind === 'card' && n.card && n.card.type === 'error')
 const blocks = computed(() => {
   const out = []
   msgs.value.forEach((m, i) => {
@@ -99,6 +102,7 @@ const blocks = computed(() => {
     } else if (m.role === 'user') out.push({ type: 'user', key: 'm' + i, m })
     else if (m.kind === 'draft') out.push({ type: 'draft', key: 'm' + i, m })
     else if (m.kind === 'card') out.push({ type: 'card', key: 'm' + i, m })
+    else if (isErrCard(msgs.value[i + 1])) return
     else out.push({ type: 'ai', key: 'm' + i, m })
   })
   const last = out[out.length - 1]
@@ -498,7 +502,8 @@ async function removeSession(s) {
       emit('go', 'ai', '')
     }
   } catch (e) {
-    toast(e.message || '删除失败')
+    // running 中后端返回 409：条目保留，提示稍后再删
+    toast(e.status === 409 ? '会话正在处理，稍后再删' : (e.message || '删除失败'))
   } finally {
     const d = { ...deleting.value }
     delete d[s.id]
@@ -687,7 +692,8 @@ async function copyContrib() {
           <span class="chat-avatar" v-html="AVATAR"></span>
           <div class="chat-ok-card">
             <span class="chat-ok-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 13 4 4L19 7" /></svg></span>
-            <span>已加入任务<span v-if="b.m.card.taskId"> #{{ b.m.card.taskId }}</span></span>
+            <!-- 后端给的 text 是给人看的一句（含任务编号）；没有就按 card 拼一句 -->
+            <span>{{ b.m.text || ('已加入任务' + (b.m.card.taskId ? ' #' + b.m.card.taskId : '')) }}</span>
             <button class="chat-link" @click="emit('go', 'tasks')">去我的任务调整</button>
           </div>
         </div>
