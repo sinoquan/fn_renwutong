@@ -168,8 +168,8 @@ const GROUP_ICON = {
 function tagText(s) {
   if (s.verifyStatus === 'blocked') return '需处理'
   if (s.verifyStatus === 'verified') return '已验证'
-  // na = 不适用：内置代码执行的站点没有可验证的任务接口
-  if (s.verifyStatus === 'na') return '不适用'
+  // na（内置代码执行、不走验证）在卡片上不单独标：这种站点照常有任务，按能力显示更直白；
+  // 「不适用」只出现在站点抽屉的验证条和验证页。
   if (s.capability === 'keepalive') return '仅保活'
   return '每日任务'
 }

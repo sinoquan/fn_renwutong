@@ -518,6 +518,9 @@ func (s *Server) handleSites(w http.ResponseWriter, r *http.Request) {
 		if info.Source == "" {
 			info.Source = "builtin"
 		}
+		// 验证状态与 /api/verify/list、首页统计同一口径：go 内核站点 = na，空串 = pending。
+		// 以前这里直接回空串，站点抽屉的验证条会把内置代码站点说成"未接入"。
+		info.VerifyStatus = verifyStatusOf(info)
 		it := item{SiteInfo: info, Fields: site.Fields(), CategoryTxt: sites.CategoryLabel(info.Category)}
 		specs := specsFor(site)
 		if specs == nil {
@@ -579,10 +582,15 @@ func (s *Server) handleSiteDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	// tasks 是该站点声明的全部任务规格（与 /api/sites 里的 tasks[] 同结构）。
 	// 「新增」要靠它渲染任务勾选，「编辑」也用它判断还能加哪些任务。
+	info := site.Info()
+	if info.Source == "" {
+		info.Source = "builtin"
+	}
+	info.VerifyStatus = verifyStatusOf(info)
 	writeJSON(w, 200, map[string]any{
-		"site":         site.Info(),
+		"site":         info,
 		"fields":       site.Fields(),
-		"categoryText": sites.CategoryLabel(site.Info().Category),
+		"categoryText": sites.CategoryLabel(info.Category),
 		"tasks":        specsFor(site),
 	})
 }

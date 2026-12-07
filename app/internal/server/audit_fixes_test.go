@@ -268,6 +268,40 @@ func TestVerifyStatusNAAndStats(t *testing.T) {
 	if v, ok := sitesStat["na"]; !ok || v != 1 {
 		t.Fatalf("overview.sites.na 应为 1，got %v", sitesStat)
 	}
+
+	// /api/sites 与 /api/sites/{id} 也走同一口径：以前直接回空串，
+	// 站点抽屉会把内置代码站点说成"未接入"，卡片上「不适用」标签也永远出不来。
+	type siteItem struct {
+		ID           string `json:"id"`
+		VerifyStatus string `json:"verifyStatus"`
+	}
+	rec = callRaw(t, srv.handleSites, "GET", "/api/sites", nil)
+	var list struct {
+		Sites []siteItem `json:"sites"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, it := range list.Sites {
+		got[it.ID] = it.VerifyStatus
+	}
+	if got["go1"] != "na" || got["r2"] != sites.VerifyPending || got["r1"] != sites.VerifyPending {
+		t.Fatalf("/api/sites 的 verifyStatus 应为 go1=na r1=pending r2=pending，got %v", got)
+	}
+	req := httptest.NewRequest("GET", "/api/sites/go1", nil)
+	req.SetPathValue("id", "go1")
+	res := httptest.NewRecorder()
+	srv.handleSiteDetail(res, req)
+	var detail struct {
+		Site siteItem `json:"site"`
+	}
+	if err := json.Unmarshal(res.Body.Bytes(), &detail); err != nil {
+		t.Fatal(err)
+	}
+	if detail.Site.VerifyStatus != "na" {
+		t.Fatalf("/api/sites/go1 的 verifyStatus 应为 na，got %q", detail.Site.VerifyStatus)
+	}
 }
 
 // ---------------------------------------------------------------------------
