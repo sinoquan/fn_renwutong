@@ -103,7 +103,8 @@ def main():
         f.write(data)
     print(sh("rm -rf /tmp/fpkbuild && mkdir -p /tmp/fpkbuild && "
              "tar -xzf /tmp/fpkbuild.tar.gz -C /tmp/fpkbuild && ls /tmp/fpkbuild"))
-    print(sh("cd /tmp/fpkbuild && /usr/local/bin/fnpack build -d /tmp/fpkbuild 2>&1 | tail -8"))
+    # --nosign：没有配置开发者证书，签了名的包 fnOS 反而装不上；本机调试包不签名。
+    print(sh("cd /tmp/fpkbuild && /usr/local/bin/fnpack build -d /tmp/fpkbuild --nosign 2>&1 | tail -8"))
     # fnpack 把产物放在工作目录（-d 指定的目录），不是 /tmp
     dist = f"/tmp/fpkbuild/{appname}.fpk"
     print(sh(f"ls -la {dist}"))
