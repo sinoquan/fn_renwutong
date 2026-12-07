@@ -162,6 +162,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/settings/ai", s.handleGetAISettings)
 	mux.HandleFunc("PUT /api/settings/ai", s.handlePutAISettings)
 	mux.HandleFunc("POST /api/settings/ai/test", s.handleAITest)
+	// 清除已保存的 AI API Key（只删 key，不动 baseUrl/model）。
+	mux.HandleFunc("DELETE /api/settings/ai/key", s.handleDeleteAIKey)
 	mux.HandleFunc("POST /api/agent/explore", s.handleAgentExplore)
 	mux.HandleFunc("GET /api/agent/explore/{id}", s.handleAgentExploreStatus)
 	mux.HandleFunc("POST /api/agent/explore/{id}/accept", s.handleAgentAccept)
@@ -173,6 +175,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/agent/chat/{id}/contribute", s.handleChatContribute)
 	// P0.2 多会话：会话列表（字面段 list 优先于 {id} 匹配，两条路由互不干扰）。
 	mux.HandleFunc("GET /api/agent/chat/list", s.handleChatList)
+	// 删除一个会话（历史记录）；running 中的拒绝。
+	mux.HandleFunc("DELETE /api/agent/chat/{id}", s.handleChatDelete)
 	mux.HandleFunc("POST /api/proxy/test", s.handleProxyTest)
 	mux.HandleFunc("GET /api/update/check", s.handleUpdateCheck)
 	mux.HandleFunc("POST /api/update/apply", s.handleUpdateApply)
@@ -376,14 +380,7 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		} else {
 			siteStat["keepalive"]++
 		}
-		switch info.VerifyStatus {
-		case sites.VerifyVerified:
-			siteStat["verified"]++
-		case sites.VerifyBlocked:
-			siteStat["blocked"]++
-		default:
-			siteStat["pending"]++
-		}
+		countVerifyStatus(siteStat, verifyStatusOf(info))
 	}
 
 	writeJSON(w, 200, map[string]any{
@@ -489,8 +486,10 @@ func (s *Server) handleSites(w http.ResponseWriter, r *http.Request) {
 		LastMessage string            `json:"lastMessage"`
 		LastRunAt   int64             `json:"lastRunAt"`
 		Proxy       string            `json:"proxy"`
-		Alive       bool              `json:"alive"`
-		AliveKnown  bool              `json:"aliveKnown"`
+		// Alive 三态：true 活着 / false 已失效 / null 还没巡检过。
+		// 以前未巡检的站点一律回 false，与"真死"分不开；前端按 aliveKnown 或 null 判断。
+		Alive      *bool `json:"alive"`
+		AliveKnown bool  `json:"aliveKnown"`
 		// v2.0.2：只增字段，老字段语义逐字不变（旧 dist 仍能读）
 		Tasks     []model.TaskSpec `json:"tasks"`
 		TaskKeys  []string         `json:"taskKeys"`
@@ -533,7 +532,7 @@ func (s *Server) handleSites(w http.ResponseWriter, r *http.Request) {
 		}
 		it.Proxy = proxyOf[info.ID]
 		if v, known := AliveOf(info.ID); known {
-			it.Alive, it.AliveKnown = v, true
+			it.Alive, it.AliveKnown = &v, true
 		}
 		// 用抓取到的站点画像补全分类与简介：模板本身不知道"这是个什么站"
 		if m, ok := sites.LookupMeta(info.ID); ok {
@@ -1008,6 +1007,11 @@ func (s *Server) handleTaskRuns(w http.ResponseWriter, r *http.Request) {
 // handleLive 给"实时日志"页用：正在跑的任务 + 最近执行流。
 // handleCloudSync 手动触发一次 CookieCloud 同步。
 func (s *Server) handleCloudSync(w http.ResponseWriter, r *http.Request) {
+	// 配置不完整时给一句能照着做的话，而不是「服务器地址或用户 KEY 为空」。
+	if !cookiecloud.Configured(s.st.GetSetting("cookiecloudServer", ""), s.st.GetSetting("cookiecloudKey", "")) {
+		fail(w, 400, cookiecloud.ErrNotConfigured.Error())
+		return
+	}
 	n, err := s.sch.SyncFromCloud()
 	if err != nil {
 		fail(w, 400, "同步失败："+err.Error())
@@ -1126,7 +1130,9 @@ func (s *Server) decorateRuns(runs []*model.Run) []map[string]any {
 		out = append(out, map[string]any{
 			"id": r.ID, "taskId": r.TaskID, "siteId": r.SiteID, "siteName": name,
 			"trigger": r.Trigger, "status": r.Status, "statusText": model.StatusLabels[r.Status],
-			"message": softenOldWording(r.Message), "detail": r.Detail,
+			"message": sanitizeRunText(softenOldWording(r.Message), 0),
+			// detail 里常带整段页面标题（最长 900+ 字）和 URL 里的 formhash，输出前收敛。
+			"detail":    sanitizeRunText(r.Detail, detailLimit),
 			"startedAt": r.StartedAt, "durationMs": r.DurationMS,
 			// 奖励文案：抽不到时是空串（前端据此不渲染奖励行），不是 "0"
 			"reward": r.Reward,
@@ -1381,8 +1387,9 @@ func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
 	// 记录"页面入口"与"主 JS"的请求：用于确认客户端到底加载了哪一版前端。
 	// 前端被缓存住时，服务端看不到任何请求，只能靠这行日志区分
 	// "用户没刷新" 和 "刷新了但仍是旧包"，不用每次都让用户报版本号。
-	if path == "/" || strings.HasPrefix(path, "/assets/index-") {
-		slog.Info("前端资源请求", "path", path, "query", r.URL.RawQuery)
+	// 只记页面入口；/assets/ 下的 js/css/图片每次刷新都是十几条，占日志三成却没有信息量。
+	if path == "/" {
+		slog.Info("前端页面请求", "path", path, "query", r.URL.RawQuery)
 	}
 	if strings.HasPrefix(path, "/api/") {
 		fail(w, 404, "接口不存在")

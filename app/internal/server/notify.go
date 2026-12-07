@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"renwutong/internal/notify"
 )
@@ -10,20 +11,20 @@ import (
 // channelMeta 是给前端渲染配置表单用的静态描述。
 // 放在后端而不是前端硬编码：新增一个渠道只改这里，前端自动多一张卡片。
 type channelMeta struct {
-	Type     string        `json:"type"`
-	Label    string        `json:"label"`
-	Hint     string        `json:"hint"`     // 一句话说明这个渠道是什么
-	Tutorial string        `json:"tutorial"` // 配置步骤，前端折叠展示
+	Type     string         `json:"type"`
+	Label    string         `json:"label"`
+	Hint     string         `json:"hint"`     // 一句话说明这个渠道是什么
+	Tutorial string         `json:"tutorial"` // 配置步骤，前端折叠展示
 	Fields   []channelField `json:"fields"`
 }
 
 type channelField struct {
-	Key      string `json:"key"`
-	Label    string `json:"label"`
+	Key         string `json:"key"`
+	Label       string `json:"label"`
 	Placeholder string `json:"placeholder"`
-	Secret   bool   `json:"secret"`
-	Required bool   `json:"required"`
-	Help     string `json:"help"`
+	Secret      bool   `json:"secret"`
+	Required    bool   `json:"required"`
+	Help        string `json:"help"`
 }
 
 func channelMetas() []channelMeta {
@@ -104,10 +105,83 @@ func channelMetas() []channelMeta {
 // notifyMgr 每次现建一个：它只是包了一层 settings 读写，没有状态需要复用。
 func (s *Server) notifyMgr() *notify.Manager { return notify.NewManager(s.st) }
 
+// secretMask 是脱敏后的密文后缀。前端把 GET 到的值原样 PUT 回来时，
+// 服务端按这个后缀识别"用户没改"，还原成库里存的完整值。
+const secretMask = "***"
+
+// maskSecret 把密钥类配置脱敏成「前 6 位 + ***」。
+// 太短的值（不足 6 位）整体打码，避免一个 3 位的值被完整"脱敏"出来。
+func maskSecret(v string) string {
+	if len(v) <= 6 {
+		if v == "" {
+			return ""
+		}
+		return secretMask
+	}
+	return v[:6] + secretMask
+}
+
+// secretKeys 返回所有标记为 Secret 的配置字段名（各渠道类型合并去重）。
+func secretKeys() map[string]bool {
+	out := map[string]bool{}
+	for _, m := range channelMetas() {
+		for _, f := range m.Fields {
+			if f.Secret {
+				out[f.Key] = true
+			}
+		}
+	}
+	return out
+}
+
+// maskedChannels 返回给前端的渠道列表：密钥字段只回「前 6 位 + ***」。
+// /api/notify 无鉴权，整条 sendkey 明文出现在响应里等于把它贴在了门上。
+func maskedChannels(chs []notify.Channel) []notify.Channel {
+	keys := secretKeys()
+	out := make([]notify.Channel, len(chs))
+	for i, c := range chs {
+		out[i] = c
+		cfg := make(map[string]string, len(c.Config))
+		for k, v := range c.Config {
+			if keys[k] {
+				cfg[k] = maskSecret(v)
+			} else {
+				cfg[k] = v
+			}
+		}
+		out[i].Config = cfg
+	}
+	return out
+}
+
+// restoreSecrets 把 PUT/TEST 请求里"没改过的密钥"还原成库里存的完整值：
+// 前端拿到的就是脱敏串，原样提交回来时不能把 *** 当成真 key 写库或拿去发请求。
+func restoreSecrets(incoming []notify.Channel, stored []notify.Channel) {
+	byID := make(map[string]notify.Channel, len(stored))
+	for _, c := range stored {
+		byID[c.ID] = c
+	}
+	keys := secretKeys()
+	for i := range incoming {
+		old, ok := byID[incoming[i].ID]
+		if !ok {
+			continue
+		}
+		for k, v := range incoming[i].Config {
+			if !keys[k] || !strings.HasSuffix(v, secretMask) {
+				continue
+			}
+			if real := old.Config[k]; maskSecret(real) == v {
+				incoming[i].Config[k] = real
+			}
+		}
+	}
+}
+
 // handleNotifyGet 返回渠道、全局设置，以及前端渲染表单需要的元信息。
 func (s *Server) handleNotifyGet(w http.ResponseWriter, r *http.Request) {
 	m := s.notifyMgr()
-	chs := m.LoadChannels()
+	chs := maskedChannels(m.LoadChannels())
 	if chs == nil {
 		chs = []notify.Channel{}
 	}
@@ -143,8 +217,14 @@ func (s *Server) handleNotifyPut(w http.ResponseWriter, r *http.Request) {
 		if req.Channels[i].Verbosity == "" {
 			req.Channels[i].Verbosity = "standard"
 		}
+		// 没勾任何事件的渠道等于配了个摆设：按默认订阅（含 manual）落库。
+		if len(req.Channels[i].Events) == 0 {
+			req.Channels[i].Events = notify.DefaultChannelEvents
+		}
 	}
 	m := s.notifyMgr()
+	// 脱敏值回传 → 还原完整密钥，再落库。
+	restoreSecrets(req.Channels, m.LoadChannels())
 	if err := m.SaveChannels(req.Channels); err != nil {
 		fail(w, 500, "保存失败："+err.Error())
 		return
@@ -170,7 +250,10 @@ func (s *Server) handleNotifyTest(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "请先选择渠道类型")
 		return
 	}
-	if err := s.notifyMgr().Test(r.Context(), req.Channel); err != nil {
+	// 表单里的密钥可能是脱敏串（用户没改）：拿库里存的完整值去发。
+	m := s.notifyMgr()
+	restoreSecrets([]notify.Channel{req.Channel}, m.LoadChannels())
+	if err := m.Test(r.Context(), req.Channel); err != nil {
 		fail(w, 400, "发送失败："+err.Error())
 		return
 	}

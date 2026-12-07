@@ -2,6 +2,7 @@ package cookiecloud
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -9,13 +10,22 @@ import (
 	"time"
 )
 
+// ErrNotConfigured 表示 CookieCloud 开关打开但服务器地址 / KEY 没填。
+// 文案直接给用户看：要么补全，要么关掉同步，别让它每天在日志里刷屏。
+var ErrNotConfigured = errors.New("CookieCloud 未配置完整：请在设置里填写服务器地址和 KEY，或关闭同步")
+
+// Configured 判断服务器地址与 KEY 是否都已填写（其余字段如密码由 FetchAll 再校验）。
+func Configured(server, key string) bool {
+	return strings.TrimSpace(server) != "" && strings.TrimSpace(key) != ""
+}
+
 // FetchAll 从 CookieCloud 服务器（自建或官方）拉取密文并解密，
 // 返回「域名 -> Cookie 字符串」。server 形如 http://nas:35432/cc 或 https://movie-pilot.org/cookiecloud
 func FetchAll(server, key, password string) (map[string]string, error) {
 	server = strings.TrimRight(strings.TrimSpace(server), "/")
 	key = strings.TrimSpace(key)
-	if server == "" || key == "" {
-		return nil, fmt.Errorf("服务器地址或用户 KEY 为空")
+	if !Configured(server, key) {
+		return nil, ErrNotConfigured
 	}
 	if password == "" {
 		return nil, fmt.Errorf("解密秘钥为空")

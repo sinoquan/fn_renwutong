@@ -68,6 +68,11 @@ func (s *Server) buildTaskViews(tasks []*model.Task) []*model.Task {
 	for _, t := range tasks {
 		tc := *t
 		tc.Fields = nil
+		// 停用的任务不会被调度，库里残留的 nextRunAt 是停用前算的，早就过期了；
+		// 原样下发会让前端显示一个永远不会再触发的"下次执行"。置 0 = 未安排。
+		if !tc.Enabled {
+			tc.NextRunAt = 0
+		}
 		// 空也要覆盖：不能因为"这次没抽到奖励"就留着上一次的旧值，
 		// 否则海胆这种当天签到失败的站会一直挂着历史余额。
 		tc.LastReward = rewards[t.ID]

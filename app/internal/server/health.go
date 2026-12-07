@@ -61,20 +61,24 @@ func AliveOf(id string) (bool, bool) {
 }
 
 // StartHealthCheck 启动后台巡检：启动时补一次，之后每 7 天一次。
-func StartHealthCheck(dataDir string, hostOf func(id string) (string, bool)) {
+//
+// hostOf 给出可探测站点的域名（不可探测返回 false）；list 返回注册表里全部站点 id。
+// 以前只巡上一轮已经巡过的 id（242/553），从未进过结果文件的站点永远轮不到；
+// 现在每轮从 list() 出发，凡是 hostOf 认可的都纳入。
+func StartHealthCheck(dataDir string, hostOf func(id string) (string, bool), list func() []string) {
 	loadHealth(dataDir)
 	go func() {
 		time.Sleep(90 * time.Second) // 让服务先稳定跑起来
-		sweep(dataDir, hostOf)
+		sweep(dataDir, hostOf, list)
 		t := time.NewTicker(7 * 24 * time.Hour)
 		defer t.Stop()
 		for range t.C {
-			sweep(dataDir, hostOf)
+			sweep(dataDir, hostOf, list)
 		}
 	}()
 }
 
-func sweep(dataDir string, hostOf func(id string) (string, bool)) {
+func sweep(dataDir string, hostOf func(id string) (string, bool), list func() []string) {
 	health.mu.RLock()
 	last := health.lastSweep
 	health.mu.RUnlock()
@@ -83,7 +87,8 @@ func sweep(dataDir string, hostOf func(id string) (string, bool)) {
 	}
 	slog.Info("开始站点巡检")
 	client := &http.Client{
-		Timeout: 9 * time.Second,
+		// 单次 8s：500 多个站分批并发，超时再长会把一轮巡检拖到几十分钟。
+		Timeout: 8 * time.Second,
 		Transport: &http.Transport{
 			TLSClientConfig:     &tls.Config{InsecureSkipVerify: true},
 			MaxIdleConnsPerHost: 2,
@@ -96,14 +101,13 @@ func sweep(dataDir string, hostOf func(id string) (string, bool)) {
 		},
 	}
 
-	health.mu.RLock()
-	ids := make([]string, 0, len(health.alive))
-	for id := range health.alive {
-		ids = append(ids, id)
+	ids := list()
+	if len(ids) == 0 {
+		return
 	}
-	health.mu.RUnlock()
 
-	sem := make(chan struct{}, 16)
+	// 上限 8 并发：对 NAS 友好，也不让一个慢站点拖住整轮（有 8s 超时兜底）。
+	sem := make(chan struct{}, 8)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	rec := map[string]aliveRecord{}

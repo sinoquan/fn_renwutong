@@ -38,7 +38,7 @@ type verifyItem struct {
 	LastStatus  string `json:"lastStatus"`
 	LastMessage string `json:"lastMessage"`
 	AliveKnown  bool   `json:"aliveKnown"`
-	Alive       bool   `json:"alive"`
+	Alive       *bool  `json:"alive"` // 三态：true / false / null（未巡检）
 }
 
 // handleVerifyList 列出全部站点及其验证状态，供验证工作台和首页统计使用。
@@ -51,7 +51,7 @@ func (s *Server) handleVerifyList(w http.ResponseWriter, r *http.Request) {
 
 	all := s.reg.All()
 	out := make([]verifyItem, 0, len(all))
-	stats := map[string]int{"total": 0, "verified": 0, "pending": 0, "blocked": 0,
+	stats := map[string]int{"total": 0, "verified": 0, "pending": 0, "blocked": 0, "na": 0,
 		"checkin": 0, "keepalive": 0, "withTask": 0}
 	for _, site := range all {
 		info := site.Info()
@@ -67,7 +67,7 @@ func (s *Server) handleVerifyList(w http.ResponseWriter, r *http.Request) {
 		it := verifyItem{
 			ID: info.ID, Name: info.Name, URL: info.URL, Host: host,
 			Category: string(cat), CategoryTxt: sites.CategoryLabel(cat),
-			Capability: info.Capability, Status: info.VerifyStatus, Note: info.VerifyNote,
+			Capability: info.Capability, Status: verifyStatusOf(info), Note: info.VerifyNote,
 		}
 		if t, ok := bySite[info.ID]; ok {
 			it.HasTask, it.TaskID = true, t.ID
@@ -75,7 +75,7 @@ func (s *Server) handleVerifyList(w http.ResponseWriter, r *http.Request) {
 			stats["withTask"]++
 		}
 		if v, known := AliveOf(info.ID); known {
-			it.AliveKnown, it.Alive = true, v
+			it.AliveKnown, it.Alive = true, &v
 		}
 		stats["total"]++
 		switch info.Capability {
@@ -84,18 +84,11 @@ func (s *Server) handleVerifyList(w http.ResponseWriter, r *http.Request) {
 		default:
 			stats["keepalive"]++
 		}
-		switch info.VerifyStatus {
-		case sites.VerifyVerified:
-			stats["verified"]++
-		case sites.VerifyBlocked:
-			stats["blocked"]++
-		default:
-			stats["pending"]++
-		}
+		countVerifyStatus(stats, it.Status)
 		out = append(out, it)
 	}
 	// 已验证的排最前——这一页的意义就是“哪些能用了”。
-	order := map[string]int{sites.VerifyVerified: 0, sites.VerifyBlocked: 1, sites.VerifyPending: 2}
+	order := map[string]int{sites.VerifyVerified: 0, sites.VerifyBlocked: 1, sites.VerifyPending: 2, VerifyNA: 3}
 	sort.SliceStable(out, func(i, j int) bool {
 		if order[out[i].Status] != order[out[j].Status] {
 			return order[out[i].Status] < order[out[j].Status]

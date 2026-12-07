@@ -309,8 +309,22 @@ func (s *Server) RunDailyRulesCheck() {
 	if snap == nil {
 		return
 	}
+	logRulesCheck(snap)
+}
+
+// logRulesCheck 记录一轮规则比对的结果。
+//
+// 每 20 分钟醒一次但每自然日只联网一次：没联网、也没待应用条目的那一轮
+// 什么都不值得记 —— 它占了日志的近四成。有变化（联网了 / 有待应用）才 Info；
+// lastError 是落库的粘性值，出错那一轮（checkedNow=true）已经记过，这里不重复。
+func logRulesCheck(snap *rulesSnapshot) {
+	pending := pendingTotal(snap.Pending)
+	if !snap.CheckedNow && pending == 0 {
+		slog.Debug("规则每日比对：本日已比对，无待应用条目")
+		return
+	}
 	slog.Info("规则每日比对完成", "checkedNow", snap.CheckedNow,
-		"pending", pendingTotal(snap.Pending), "lastError", snap.LastError)
+		"pending", pending, "lastError", snap.LastError)
 }
 
 // pendingTotal 安全读待应用条数，nil 视为 0。

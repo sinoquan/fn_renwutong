@@ -8,6 +8,7 @@ import (
 	"math/rand"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	"renwutong/internal/browser"
+	"renwutong/internal/cookiecloud"
 	"renwutong/internal/crypto"
 	"renwutong/internal/importer"
 	"renwutong/internal/netx"
@@ -192,6 +194,8 @@ func main() {
 		fmt.Println(version)
 		return
 	}
+
+	initLogger()
 
 	if err := os.MkdirAll(*dataDir, 0o700); err != nil {
 		slog.Error("创建数据目录失败", "err", err)
@@ -368,7 +372,7 @@ func main() {
 
 	sch := scheduler.New(st, reg, key, *dataDir)
 	sch.Start(context.Background())
-	sch.StartCloudSync(context.Background())
+	startCloudSync(context.Background(), st, sch)
 	sch.StartDigest(context.Background())
 
 	// 启动清理一次，之后每 6 小时按保留天数清一次旧日志。
@@ -392,11 +396,28 @@ func main() {
 		if !ok {
 			return "", false
 		}
-		h := st.Info().AllowedHosts
-		if len(h) == 0 {
+		info := st.Info()
+		// Go 内核站点（workbuddy / rousi）不走首页可达性判断：首页活着不代表接口活着，
+		// 反之亦然；它们只由真实执行结果说话。
+		if info.Kind == "go" {
 			return "", false
 		}
-		return h[0], true
+		if len(info.AllowedHosts) > 0 {
+			return info.AllowedHosts[0], true
+		}
+		// 没声明固定域名的，退而用站点地址的主机名；模板占位符（{{...}}）跳过。
+		if u, err := url.Parse(strings.TrimSpace(info.URL)); err == nil && u.Hostname() != "" &&
+			!strings.Contains(u.Hostname(), "{{") {
+			return u.Hostname(), true
+		}
+		return "", false
+	}, func() []string {
+		all := reg.All()
+		ids := make([]string, 0, len(all))
+		for _, s := range all {
+			ids = append(ids, s.Info().ID)
+		}
+		return ids
 	})
 
 	rulesSvc := rulesync.New(client, *dataDir, ".")
@@ -471,10 +492,17 @@ func main() {
 	// 程序自更新：每天在凌晨的随机时刻静默检查一次，有新版就下载校验并替换。
 	// 随机是为了避免所有用户的 NAS 在同一秒去打 GitHub。
 	// 只在 Linux（fnOS）上跑：Windows 是开发机，替换 exe 没有意义。
+	//
+	// 每一轮都重新读 settings.autoUpdate：开关在设置页随时能改，改完下一轮就生效，
+	// 不用重启进程。关着的时候跳过检查（也不记错误日志 —— 没检查就没有失败）。
 	if runtime.GOOS == "linux" && upd.BinPath != "" {
 		go func() {
 			for {
 				time.Sleep(untilRandomHour())
+				if st.GetSetting("autoUpdate", "false") != "true" {
+					slog.Debug("自动更新已关闭，跳过本轮检查")
+					continue
+				}
 				info := upd.Check(context.Background())
 				if !info.HasUpdate {
 					if info.Error != "" {
@@ -709,6 +737,77 @@ func runImport(args []string) {
 		fmt.Println("  ·", w)
 	}
 	fmt.Printf("凭据已用本机主密钥加密写入数据库；%s 只含站点地址与名称，不含任何凭据。\n", seedPath)
+}
+
+// initLogger 初始化全局日志器。
+//
+// fnOS 把 stdout 重定向到 app.log，默认的 slog 文本格式足够；这里显式固定级别为 Info：
+// 日常噪声（每 20 分钟一轮的规则比对空转等）走 Debug，默认不落盘，
+// 排障时用 RWT_LOG_LEVEL=debug 打开。
+func initLogger() {
+	level := slog.LevelInfo
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("RWT_LOG_LEVEL"))) {
+	case "debug":
+		level = slog.LevelDebug
+	case "warn":
+		level = slog.LevelWarn
+	case "error":
+		level = slog.LevelError
+	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: level})))
+}
+
+// startCloudSync 按设置周期自动同步 CookieCloud，每小时看一次是否到点。
+//
+// 与 scheduler.StartCloudSync 的区别只在一条守卫：设置里打开了开关、但服务器地址或 KEY
+// 为空时，直接跳过并且**不写 lastSync**（写了就会被当成同步成功），同时每天最多提醒一次。
+// 线上曾因为空配置每小时报一次错、累计 577 行；配置不完整是用户要去设置页处理的事，
+// 提醒一次就够了，剩下的交给"配置完整后自然开始同步"。
+func startCloudSync(ctx context.Context, st *store.Store, sch *scheduler.Scheduler) {
+	go func() {
+		t := time.NewTicker(time.Hour)
+		defer t.Stop()
+		time.Sleep(30 * time.Second)
+		var lastWarn time.Time
+		for {
+			// 周期为 off 只跳过本轮、不退出：设置页改了周期要能生效。
+			cron := st.GetSetting("cookiecloudCron", "off")
+			if cron != "off" && cron != "" && !cookiecloud.Configured(st.GetSetting("cookiecloudServer", ""), st.GetSetting("cookiecloudKey", "")) {
+				if time.Since(lastWarn) >= 24*time.Hour {
+					lastWarn = time.Now()
+					slog.Warn(cookiecloud.ErrNotConfigured.Error())
+				}
+			} else if cron != "off" && cron != "" && dueForCloudSync(st, cron) {
+				n, err := sch.SyncFromCloud()
+				if err != nil {
+					slog.Warn("CookieCloud 自动同步失败", "err", err)
+				} else {
+					slog.Info("CookieCloud 自动同步完成", "updated", n)
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
+}
+
+// dueForCloudSync 判断按 cron（daily / weekly）与上次同步时间，现在是否该同步。
+func dueForCloudSync(st *store.Store, cron string) bool {
+	var interval time.Duration
+	switch cron {
+	case "daily":
+		interval = 24 * time.Hour
+	case "weekly":
+		interval = 7 * 24 * time.Hour
+	default:
+		return false
+	}
+	var last int64
+	fmt.Sscanf(st.GetSetting("cookiecloudLastSync", "0"), "%d", &last)
+	return time.Now().Unix()-last >= int64(interval.Seconds())
 }
 
 // untilRandomHour 睡到当天凌晨的随机时刻（02:10–05:10）。
