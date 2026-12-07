@@ -1,5 +1,7 @@
 // 「AI 助手」聊天页 UI 端到端自测：jsdom 加载 dist 产物（真实构建包），
-// AI 接口走 aiMock 场景，断言聊天全流程 + 409 冲突 + 失败重试 + 未配置横幅 + 自建标签。
+// AI 接口走 aiMock 场景，断言：首屏引导四卡 / 点卡即发 / 本地回显 / 过程步骤折叠展开 /
+// Cookie 检测标签 / 排队 / 草稿卡 / accepted 卡 / error 卡技术详情折叠 / 历史删除 / 新对话 /
+// 409 冲突 / 失败重试 / 未配置提示，以及任务大厅、我的任务、设置页的其它前端回归。
 // 运行：node app/web/scripts/ai-ui-test.mjs  （先 npm run build，且根目录 npm i --no-save jsdom）
 import fs from 'node:fs'
 import path from 'node:path'
@@ -65,11 +67,21 @@ async function nav(hash) {
   window.location.hash = hash
   await sleep(450)
 }
-async function typeAndSend(msg) {
+async function typeAndSend(msg, wait = 700) {
   setVal(chatInput(), msg)
   await sleep(80) // 等 Vue 把「发送」按钮从禁用态刷出来，否则同步 click 会被吞
   doc.querySelector('.chat-send').click()
-  await sleep(700)
+  await sleep(wait)
+}
+const tbBtn = (label) => find(new RegExp('^' + label + '$'), '.tb-right .btn')
+const pageSub = () => ((doc.querySelector('.page-sub') || {}).textContent || '').trim()
+const openHistory = async () => { tbBtn('历史').click(); await sleep(200) }
+const histItems = () => [...doc.querySelectorAll('.chat-hist-item')]
+const confirmOk = async (re) => {
+  const b = [...doc.querySelectorAll('.confirm-box button')].find(x => re.test(x.textContent))
+  if (b) b.click()
+  await sleep(500)
+  return !!b
 }
 
 async function main() {
@@ -81,57 +93,98 @@ async function main() {
   assert('侧栏第二项是 AI 助手', navItems.length >= 2 && navItems[1].textContent.trim().includes('AI 助手'), navItems.slice(0, 3).map(n => n.textContent.trim()))
   setScenario('chat-happy')
 
-  // ---------- ② 欢迎态 ----------
+  // ---------- ② 首屏引导：助手身份 + 一句话 + 4 张示例卡 ----------
   await nav('#/ai')
-  assert('欢迎态大字', /把站点网址发给我，再告诉我你想干什么/.test(text()), text().slice(0, 200))
-  assert('示例 chips', doc.querySelectorAll('.chat-chip').length === 3, doc.querySelectorAll('.chat-chip').length)
-  assert('欢迎提示', /也可以问我别的站怎么接/.test(text()))
-  assert('无会话时会话条显示新对话', !!doc.querySelector('.chat-sessbar') && /新对话/.test(doc.querySelector('.chat-sess-title').textContent), doc.querySelector('.chat-sess-title') && doc.querySelector('.chat-sess-title').textContent)
+  assert('首屏：助手头像 + 身份', !!doc.querySelector('.chat-hero .chat-hero-avatar svg') && /你好，我是任务通助手/.test(text()), text().slice(0, 200))
+  assert('首屏：一句话说明', /把网站发给我，告诉我你想自动做什么/.test(text()))
+  const cards = [...doc.querySelectorAll('.chat-card')]
+  assert('首屏：4 张示例卡', cards.length === 4 && cards.every(c => !c.disabled), cards.map(c => c.textContent.trim().slice(0, 20)))
+  assert('示例卡文案', cards[0].textContent.includes('https://www.52pojie.cn/') && cards[1].textContent.includes('https://example.com') && cards[2].textContent.includes('这个网站怎么自动签到') && cards[3].textContent.includes('你能帮我做什么'), '')
+  assert('首屏：没有会话条 / 状态徽标 / 消息凭据切换', !doc.querySelector('.chat-sessbar') && !doc.querySelector('.sess-badge') && !doc.querySelector('.chat-mode'), '')
+  assert('顶栏副标题 = 新对话', pageSub() === '新对话', pageSub())
+  assert('顶栏右侧「历史」「新对话」两个按钮', !!tbBtn('历史') && !!tbBtn('新对话') && tbBtn('历史').querySelector('svg'), '')
+  assert('页面内不再有「新对话」标题/按钮', ![...doc.querySelectorAll('.chat-page button')].some(b => b.textContent.trim() === '新对话'), '')
 
-  // ---------- ③ 丢 URL → 开场引导 → 进度 ----------
-  await typeAndSend('帮我接入 https://site-happy.example 的签到')
+  // ---------- ③ 点卡即发 + 本地立即回显 ----------
+  cards[1].click()
+  await sleep(60) // mock 260ms 才回 id：此刻只有本地回显
+  const pend = doc.querySelector('.chat-row.user.pending .chat-bubble.user')
+  assert('发送后立刻本地回显用户气泡（pending 半透明）', !!pend && pend.textContent.includes('https://example.com'), text().slice(0, 200))
+  assert('回显期间输入框可用', !chatInput().disabled)
+  await sleep(700)
   assert('发起后进入会话 hash', /^#\/ai\/.+/.test(window.location.hash), window.location.hash)
-  assert('用户气泡在右侧', !!doc.querySelector('.chat-bubble.user'), '')
+  assert('服务端落盘后本地回显退场（只剩一条用户气泡）', !doc.querySelector('.chat-row.user.pending') && doc.querySelectorAll('.chat-bubble.user').length === 1, doc.querySelectorAll('.chat-bubble.user').length)
   assert('AI 开场引导', /好嘞，我先去看看/.test(text()), text().slice(0, 300))
-  assert('进度窄条出现（访问站点）', !!doc.querySelector('.chat-progress') && /访问站点/.test(text()), '')
-  assert('会话条渲染（标题+状态徽标）', !!doc.querySelector('.chat-sessbar') && !!doc.querySelector('.sess-badge'), '')
-  assert('会话条标题来自会话列表', /site-happy\.example/.test((doc.querySelector('.chat-sess-title') || {}).textContent || ''), doc.querySelector('.chat-sess-title') && doc.querySelector('.chat-sess-title').textContent)
+  const liveSteps = doc.querySelector('.chat-steps.live')
+  assert('处理中：步骤行转圈 + 「正在处理」', !!liveSteps && !!liveSteps.querySelector('.chat-spin') && /正在处理：/.test(liveSteps.textContent) && /第 1 步/.test(liveSteps.textContent), liveSteps && liveSteps.textContent)
+  assert('running 时输入框不禁用', !chatInput().disabled)
+  assert('顶栏副标题 = 当前会话标题', /example\.com/.test(pageSub()), pageSub())
 
-  // ---------- ④ waiting：贴凭据 ----------
+  // ---------- ④ waiting：步骤折叠成一行 + Markdown 基础渲染 ----------
   await sleep(1900)
   assert('waiting 提示', /AI 在等你贴凭据/.test(chatInput().placeholder), chatInput().placeholder)
   assert('输入框可用', !chatInput().disabled)
-  const credBtn = [...doc.querySelectorAll('.chat-mode')].find(b => b.textContent.trim() === '凭据')
-  credBtn.click()
-  await sleep(200)
-  await typeAndSend('cookie=valid-cred-123')
-  assert('已贴凭据气泡', /已贴凭据/.test(text()), text().slice(0, 300))
+  const steps = doc.querySelector('.chat-steps')
+  assert('步骤完成后自动收起（✓ 摘要 + 展开）', !!steps && !steps.classList.contains('live') && !!steps.querySelector('.chat-steps-check') && /访问站点 · 分析页面/.test(steps.textContent) && /展开$/.test(steps.querySelector('.chat-steps-toggle').textContent.trim()), steps && steps.textContent)
+  assert('默认折叠：步骤明细不显示', !doc.querySelector('.chat-steps-list'), '')
+  steps.querySelector('.chat-steps-head').click()
+  await sleep(150)
+  const stepRows = [...doc.querySelectorAll('.chat-step')]
+  assert('展开显示每步名称与时间', stepRows.length === 2 && stepRows.every(r => r.querySelector('.chat-step-name').textContent && /\d{2}:\d{2}/.test(r.querySelector('.chat-step-time').textContent)), stepRows.map(r => r.textContent))
+  steps.querySelector('.chat-steps-head').click()
+  await sleep(150)
+  assert('再点收起', !doc.querySelector('.chat-steps-list'), '')
+  assert('AI 文本基础 Markdown（粗体）', !!doc.querySelector('.chat-bubble.ai b') && doc.querySelector('.chat-bubble.ai b').textContent === 'Cookie', '')
+  assert('AI 消息带头像', doc.querySelectorAll('.chat-row.ai .chat-avatar svg').length >= 1, '')
 
-  // ---------- ⑤ 进度推进 → 草稿卡片 ----------
-  await sleep(3600)
-  assert('探测接口进度', /探测接口/.test(text()), '')
-  await sleep(3600)
-  assert('草稿卡片出现', !!doc.querySelector('.chat-draft') && /接入草稿/.test(text()), text().slice(0, 300))
-  assert('YAML 折叠态（前 4 行）', /site: example/.test(text()))
-  const foldBtn = find(/展开规则/)
-  assert('折叠可展开', !!foldBtn)
-  foldBtn.click()
-  await sleep(200)
-  const badNo = doc.querySelector('.ai-yaml-line.bad .ai-yaml-no')
-  assert('lint 错误行标红在第 7 行', !!badNo && badNo.textContent.trim() === '7', badNo && badNo.textContent)
-  assert('lint 明细', /第 7 行/.test(text()) && /timeout/.test(text()))
-  assert('试跑卡 success 绿', !!doc.querySelector('.ai-trial.ok') && /签到成功 · 获得 5 积分/.test(text()))
-  assert('草稿双按钮', !!find(/^加入我的任务$/) && !!find(/^生成投稿$/))
+  // ---------- ⑤ Cookie 检测标签 → 取消 → 再发走 credentials ----------
+  const cookie = 'a_uid=12345; b_sid=abcdef; c_t=zzz'
+  setVal(chatInput(), cookie)
+  await sleep(120)
+  const tag = doc.querySelector('.chat-credtag')
+  assert('检测到 Cookie 标签', !!tag && /检测到 Cookie，将作为凭据发送/.test(tag.textContent), tag && tag.textContent)
+  tag.querySelector('.chat-credtag-x').click()
+  await sleep(120)
+  assert('点 × 取消后标签消失（按普通文本发）', !doc.querySelector('.chat-credtag') && chatInput().value === cookie, '')
+  setVal(chatInput(), cookie + ';') // 内容变了重新检测
+  await sleep(120)
+  assert('再次粘贴重新出现标签', !!doc.querySelector('.chat-credtag'), '')
+  doc.querySelector('.chat-send').click()
+  await sleep(800)
+  assert('凭据作为 credentials 发送（服务端识别为 Cookie，原文不进消息）', /已发送凭据：Cookie/.test(text()) && !text().includes('abcdef'), text().slice(0, 400))
 
-  // ---------- ⑥ accept 成功 → 确认消息 + 跳转链接 ----------
+  // ---------- ⑥ running 时继续输入 → 排队，结束后自动发出 ----------
+  await typeAndSend('第二条消息', 150)
+  assert('排队：本地立即回显', [...doc.querySelectorAll('.chat-row.user.pending .chat-bubble.user')].some(b => b.textContent.includes('第二条消息')), text().slice(0, 300))
+  assert('排队提示', /已排队 1 条/.test(text()), text().slice(0, 300))
+  await sleep(6500) // 4s 出草稿 ready → 轮询停 → 队列自动发出 → 第二轮开始
+  assert('排队消息已自动发出（回显退场、提示消失）', !/已排队/.test(text()) && [...doc.querySelectorAll('.chat-row.user:not(.pending) .chat-bubble.user')].some(b => b.textContent.includes('第二条消息')), text().slice(0, 300))
+  assert('排队发出后会话重新进入处理中', !doc.querySelector('.chat-row.user.pending'), '')
+  await sleep(4500) // 第二轮 4s 后再次 ready
+
+  // ---------- ⑦ 草稿卡片 ----------
+  const draft = doc.querySelector('.chat-draft')
+  assert('草稿卡：规则名 + 站点', !!draft && /Example 每日签到/.test(draft.querySelector('.chat-draft-name').textContent) && /example\.com/.test(draft.querySelector('.chat-draft-site').textContent), draft && draft.textContent.slice(0, 120))
+  assert('试跑结论徽标（success 绿）+ 一句结论', !!draft.querySelector('.chat-trial-badge.ok') && /试跑通过/.test(draft.textContent) && /签到成功 · 获得 5 积分/.test(draft.querySelector('.chat-draft-conclusion').textContent), draft.textContent.slice(0, 200))
+  assert('YAML 默认收进「查看规则」', !doc.querySelector('.chat-yaml') && !!find(/^查看规则$/), '')
+  find(/^查看规则$/).click()
+  await sleep(150)
+  const badNo = doc.querySelector('.chat-yaml-line.bad .chat-yaml-no')
+  assert('展开规则：YAML + lint 错误行标红第 7 行', !!badNo && badNo.textContent.trim() === '7' && /第 7 行/.test(text()) && /timeout/.test(text()), badNo && badNo.textContent)
+  assert('规则带复制按钮', !!doc.querySelector('.chat-yaml-copy'), '')
+  assert('草稿主次按钮：加入我的任务 / 生成投稿', !!find(/^加入我的任务$/) && !!find(/^生成投稿$/), '')
+  assert('无独立失败卡', !doc.querySelector('.ai-fail-card'), '')
+
+  // ---------- ⑧ accept → 按钮变「已加入」+ 绿色成功卡（不重复确认气泡） ----------
   find(/^加入我的任务$/).click()
-  await sleep(1000)
-  assert('确认气泡', !!doc.querySelector('.chat-confirm') && /已加入「我的任务」/.test(text()), text().slice(0, 400))
-  assert('确认气泡带去我的任务链接', !!doc.querySelector('.cc-link'))
-  assert('加入后「加入我的任务」消失', !find(/^加入我的任务$/))
-  assert('加入后仍可生成投稿', !!find(/^生成投稿$/))
+  await sleep(1200)
+  const okCard = doc.querySelector('.chat-ok-card')
+  assert('accepted 成功卡：✓ 已加入任务 #N + 去我的任务调整', !!okCard && /已加入任务 #\d+/.test(okCard.textContent) && /去我的任务调整/.test(okCard.textContent), okCard && okCard.textContent)
+  assert('主按钮变「已加入」+ 去我的任务', !!doc.querySelector('.chat-accepted-btn') && /已加入/.test(doc.querySelector('.chat-accepted-btn').textContent) && /去我的任务/.test(doc.querySelector('.chat-accepted-btn').textContent), '')
+  assert('不重复弹确认气泡 / 旧确认气泡', !doc.querySelector('.chat-confirm') && !/已加入「我的任务」/.test(text()), '')
+  assert('加入后「加入我的任务」按钮消失、仍可生成投稿', !find(/^加入我的任务$/) && !!find(/^生成投稿$/), '')
 
-  // ---------- ⑦ contribute：投稿内容可复制 ----------
+  // ---------- ⑨ contribute：投稿内容可复制 ----------
   find(/^生成投稿$/).click()
   await sleep(900)
   assert('投稿弹窗', !!doc.querySelector('.chat-contrib-box'), '')
@@ -141,114 +194,141 @@ async function main() {
   find(/^关闭$/).click()
   await sleep(300)
 
-  // ---------- ⑧ 确认链接跳我的任务 + 会话恢复 ----------
-  doc.querySelector('.cc-link').click()
+  // ---------- ⑩ 成功卡链接跳我的任务 + 刷新恢复最近会话 ----------
+  doc.querySelector('.chat-ok-card .chat-link').click()
   await sleep(600)
-  assert('确认链接跳我的任务', window.location.hash === '#/tasks', window.location.hash)
+  assert('成功卡链接跳我的任务', window.location.hash === '#/tasks', window.location.hash)
   await nav('#/ai') // 无参数：按 localStorage 最近会话恢复
   await sleep(900)
   assert('刷新后回到最近会话 hash', /^#\/ai\/chat/.test(window.location.hash), window.location.hash)
-  assert('历史消息完整渲染', /好嘞，我先去看看|接入草稿/.test(text()), text().slice(0, 200))
+  assert('历史消息完整渲染（步骤折叠摘要仍在）', /好嘞，我先去看看|Example 每日签到/.test(text()) && /访问站点 · 分析页面/.test(text()), text().slice(0, 200))
   assert('已加入状态不再显示加入按钮', !find(/^加入我的任务$/))
+  assert('顶栏标题来自会话列表', /example\.com/.test(pageSub()), pageSub())
 
-  // ---------- ⑧b 多会话：会话条 + 历史下拉 + 切换 + 新对话 ----------
+  // ---------- ⑪ 历史下拉：列表 / 切换 idle 会话 / error 卡技术详情折叠 ----------
   window.localStorage.removeItem('aiChatLast')
   setScenario('chat-list')
   await nav('#/ai')
   await sleep(400)
-  assert('无会话时会话条显示新对话（chat-list）', !!doc.querySelector('.chat-sessbar') && /新对话/.test(doc.querySelector('.chat-sess-title').textContent), doc.querySelector('.chat-sess-title') && doc.querySelector('.chat-sess-title').textContent)
-  // 历史下拉展开
-  find(/^历史$/).click()
-  await sleep(200)
+  await openHistory()
   assert('历史下拉展开', !!doc.querySelector('.chat-hist-panel'), '')
-  const histItems = [...doc.querySelectorAll('.chat-hist-item')]
-  assert('历史列表含预置会话', histItems.length >= 3 && histItems.some(i => /52pojie/.test(i.textContent)), histItems.map(i => i.textContent.slice(0, 24)))
-  // 点历史项切换会话
-  const target = histItems.find(i => /52pojie/.test(i.textContent))
-  target.click()
+  let items = histItems()
+  assert('历史列表含 4 条预置会话 + 相对时间', items.length >= 4 && items.every(i => /前|刚刚|天/.test(i.querySelector('.chat-hist-time').textContent)), items.map(i => i.textContent.slice(0, 30)))
+  assert('历史项状态小圆点：绿 ready/accepted、红 failed、灰 idle', !!items.find(i => i.textContent.includes('52pojie')).querySelector('.chat-dot.ok') && !!items.find(i => i.textContent.includes('领积分')).querySelector('.chat-dot.bad') && !!items.find(i => i.textContent.includes('怎么自动签到')).querySelector('.chat-dot.idle'), items.map(i => i.querySelector('.chat-dot').className))
+  assert('每项 hover 出现删除 ×', items.every(i => !!i.querySelector('.chat-hist-del')), '')
+  const idleItem = items.find(i => i.textContent.includes('怎么自动签到'))
+  idleItem.click()
   await sleep(900)
-  assert('点历史项切换 hash', /^#\/ai\/.+/.test(window.location.hash), window.location.hash)
-  assert('切换后加载会话内容（ready 出草稿）', /接入草稿/.test(text()), text().slice(0, 200))
-  assert('会话条显示当前会话标题', /52pojie/.test(doc.querySelector('.chat-sess-title').textContent), doc.querySelector('.chat-sess-title').textContent)
-  // 再切到 failed 预置会话
-  find(/^历史$/).click()
-  await sleep(200)
-  const failItem = [...doc.querySelectorAll('.chat-hist-item')].find(i => /demo\.example\.org|领积分/.test(i.textContent))
-  assert('历史里能找到 failed 会话', !!failItem, '')
+  assert('切换到 idle 会话：hash + 顶栏标题', /^#\/ai\/.+/.test(window.location.hash) && /怎么自动签到/.test(pageSub()), pageSub())
+  assert('idle 会话：AI 引导语渲染、不在转圈、输入框可用', /把网站地址发我/.test(text()) && !doc.querySelector('.chat-typing') && !chatInput().disabled, text().slice(0, 200))
+  await openHistory()
+  assert('当前会话高亮', histItems().some(i => i.classList.contains('cur') && i.textContent.includes('怎么自动签到')), '')
+  const failItem = histItems().find(i => i.textContent.includes('领积分'))
   failItem.click()
   await sleep(900)
-  assert('切换到失败会话（失败卡呈现）', /这次没能自动接入/.test(text()) && /Cloudflare/.test(text()), text().slice(0, 200))
-  // 新对话：failed 非 running，直接回欢迎态
-  find(/^新对话$/).click()
-  await sleep(500)
-  assert('新对话回欢迎态', /^#\/ai$/.test(window.location.hash) && /把站点网址发给我/.test(text()), window.location.hash)
-  // running 会话的新对话要二次确认（刚发起 1.5s 内 mock 还在 running）
-  await typeAndSend('帮我接入 https://quick-run.example 的签到')
+  const errCard = doc.querySelector('.chat-err-card')
+  assert('error 卡：标题 + 人话 detail', !!errCard && /站点有防护验证/.test(errCard.querySelector('.chat-err-title').textContent) && /拦在了验证页/.test(errCard.querySelector('.chat-err-detail').textContent), errCard && errCard.textContent.slice(0, 200))
+  assert('技术详情默认折叠，页面看不到报错原文', !doc.querySelector('.chat-err-tech') && !/invalid character|exit status/.test(text()), '')
+  assert('不再单独渲染失败卡', !doc.querySelector('.ai-fail-card') && !/这次没能自动接入/.test(text()), '')
+  assert('卡片右侧有「重试」', !!errCard.querySelector('.chat-err-card > .btn') && /重试/.test(errCard.textContent), '')
+  errCard.querySelector('.chat-err-toggle').click()
+  await sleep(150)
+  assert('展开技术详情', /invalid character/.test((doc.querySelector('.chat-err-tech') || {}).textContent || ''), '')
+  assert('顶栏标题 = 失败会话标题', /领积分/.test(pageSub()), pageSub())
+
+  // ---------- ⑫ 历史删除：确认后从列表移除；删当前会话回欢迎态 ----------
+  await openHistory()
+  const before = histItems().length
+  histItems().find(i => i.textContent.includes('领积分')).querySelector('.chat-hist-del').click()
+  await sleep(250)
+  assert('删除前弹确认框', !!doc.querySelector('.confirm-box') && /删除/.test(doc.querySelector('.confirm-box').textContent), '')
+  const removed = await confirmOk(/^删除$/)
+  await sleep(400)
+  assert('删除成功后从列表移除（下拉仍开着，可继续删）', removed && histItems().length === before - 1 && !histItems().some(i => i.textContent.includes('领积分')), histItems().map(i => i.textContent.slice(0, 20)))
+  assert('删的是当前会话 → 回到首屏引导', /^#\/ai$/.test(window.location.hash) && !!doc.querySelector('.chat-hero'), window.location.hash)
+  assert('空提示不出现（还有其它会话）', !/还没有对话/.test(text()), '')
+  // 把剩下的全删光（删当前会话时下拉会关掉，每轮重新打开）→ 「还没有对话」
+  for (let k = 0; k < 12; k++) {
+    if (!doc.querySelector('.chat-hist-panel')) await openHistory()
+    const list = histItems()
+    if (!list.length) break
+    list[0].querySelector('.chat-hist-del').click()
+    await sleep(250)
+    await confirmOk(/^删除$/)
+    await sleep(400)
+  }
+  assert('删光后显示「还没有对话」', /还没有对话/.test(text()) && histItems().length === 0, histItems().map(i => i.textContent))
+  doc.querySelector('.chat-hist-mask').click()
+  await sleep(150)
+
+  // ---------- ⑬ 新对话：running 时二次确认 ----------
+  window.localStorage.removeItem('aiChatLast')
+  setScenario('chat-happy')
+  await nav('#/ai')
+  await sleep(400)
+  await typeAndSend('帮我打开 https://quick-run.example，做一个签到任务', 500)
   assert('快速发起进入会话', /^#\/ai\/.+/.test(window.location.hash), window.location.hash)
-  find(/^新对话$/).click()
-  await sleep(200)
-  assert('running 时二次确认', /当前会话还在跑，新对话不会打断它/.test(text()), text().slice(0, 300))
+  tbBtn('新对话').click()
+  await sleep(250)
+  assert('running 时二次确认', /当前对话还在处理，新对话不会打断它/.test(text()), text().slice(0, 300))
   const dlgOk = [...doc.querySelectorAll('.confirm-box button')].find(b => /新开对话/.test(b.textContent))
   assert('确认框可确认', !!dlgOk, '')
   dlgOk.click()
   await sleep(500)
-  assert('确认后回欢迎态', /^#\/ai$/.test(window.location.hash) && /把站点网址发给我/.test(text()), window.location.hash)
-  // 后台那个会话还在，能从历史里找到
-  find(/^历史$/).click()
-  await sleep(200)
-  assert('后台会话在历史里', [...doc.querySelectorAll('.chat-hist-item')].some(i => /quick-run\.example/.test(i.textContent)), '')
-  doc.querySelector('.chat-hist-mask').click()
-  await sleep(200)
+  assert('确认后回欢迎态（hash #/ai + 引导）', window.location.hash === '#/ai' && !!doc.querySelector('.chat-hero'), window.location.hash)
+  await openHistory()
+  assert('后台会话在历史里', histItems().some(i => /quick-run\.example/.test(i.textContent)), histItems().map(i => i.textContent.slice(0, 24)))
+  tbBtn('历史').click()
+  await sleep(150)
 
-  // ---------- ⑨ 409：已有会话进行中 ----------
+  // ---------- ⑭ 409：已有会话正在处理 ----------
   window.localStorage.removeItem('aiChatLast')
   setScenario('chat-409')
   await nav('#/ai')
   await sleep(400)
-  await typeAndSend('帮我接入 https://conflict.example 的签到')
-  assert('409 冲突横幅', /已有会话进行中/.test(text()), text().slice(0, 200))
-  const resumeBtn = find(/继续那个会话/)
-  assert('继续那个会话按钮', !!resumeBtn)
+  await typeAndSend('帮我打开 https://conflict.example 的签到', 500)
+  assert('409 提示条', /已有对话正在处理/.test(text()), text().slice(0, 200))
+  assert('409 后本地回显撤掉', !doc.querySelector('.chat-row.user.pending'), '')
+  const resumeBtn = find(/继续那个对话/)
+  assert('继续那个对话按钮', !!resumeBtn)
   resumeBtn.click()
   await sleep(1000)
   assert('跳到进行中的会话', /^#\/ai\/chat/.test(window.location.hash) && window.location.hash !== '#/ai', window.location.hash)
-  assert('进行中会话的消息渲染', /好嘞，我先去看看|访问站点/.test(text()), text().slice(0, 200))
+  assert('进行中会话的消息渲染', /好嘞，我先去看看|正在处理：/.test(text()), text().slice(0, 200))
 
-  // ---------- ⑩ failed + 重试 ----------
+  // ---------- ⑮ failed：error 卡 + 重试 ----------
   window.localStorage.removeItem('aiChatLast')
   setScenario('chat-failed')
   await nav('#/ai')
   await sleep(400)
-  const chip = [...doc.querySelectorAll('.chat-chip')][0]
+  const chip = [...doc.querySelectorAll('.chat-card')][0]
   chip.click()
   await sleep(1000)
-  assert('chip 点击即发送', /^#\/ai\/chat/.test(window.location.hash), window.location.hash)
+  assert('示例卡点击即发送', /^#\/ai\/chat/.test(window.location.hash), window.location.hash)
   await sleep(1600)
   assert('waiting 等凭据', /AI 在等你贴凭据/.test(chatInput().placeholder), chatInput().placeholder)
-  ;[...doc.querySelectorAll('.chat-mode')].find(b => b.textContent.trim() === '凭据').click()
-  await sleep(200)
-  await typeAndSend('cookie=will-fail')
-  await sleep(7000)
-  assert('失败卡平静呈现', /这次没能自动接入/.test(text()) && /Cloudflare/.test(text()), text().slice(0, 300))
+  await typeAndSend('cookie=will-fail; sid=abc', 800)
+  await sleep(7500)
+  assert('失败：error 卡 + 人话', !!doc.querySelector('.chat-err-card') && /没能接进来/.test(text()), text().slice(0, 300))
   const retryBtn = find(/^重试$/)
   assert('重试按钮', !!retryBtn)
   retryBtn.click()
   await sleep(7000)
-  assert('重试后产出草稿', !!doc.querySelector('.chat-draft') && !!find(/^加入我的任务$/), text().slice(0, 200))
+  assert('重试后产出草稿', !!doc.querySelector('.chat-draft') && !!find(/^加入我的任务$/) && !doc.querySelector('.chat-err-card > .btn'), text().slice(0, 200))
 
-  // ---------- ⑪ 未配置引导态 ----------
+  // ---------- ⑯ 未配置：输入框上方内联提示 ----------
   window.localStorage.removeItem('aiChatLast')
   setScenario('unconfigured')
   await nav('#/ai')
   await sleep(400)
-  assert('未配置横幅', /先配置 AI 再开始/.test(text()), text().slice(0, 200))
-  assert('横幅去设置按钮', !!find(/去设置 AI 配置/))
-  assert('未配置输入框禁用', chatInput().disabled === true)
-  assert('未配置 chips 禁用', doc.querySelector('.chat-chip').disabled === true)
-  find(/去设置 AI 配置/).click()
+  assert('未配置内联提示', /还没有配置 AI，先去设置里填一下/.test(text()), text().slice(0, 200))
+  assert('提示带「去设置」链接', !!find(/^去设置$/, '.chat-page .chat-link'))
+  assert('未配置：输入框可打字但发送禁用', chatInput().disabled === false && doc.querySelector('.chat-send').disabled === true, '')
+  assert('未配置示例卡禁用', [...doc.querySelectorAll('.chat-card')].every(c => c.disabled === true), '')
+  assert('未配置不再是大横幅', !doc.querySelector('.chat-banner'), '')
+  find(/^去设置$/, '.chat-page .chat-link').click()
   await sleep(600)
   assert('引导跳设置页', window.location.hash === '#/settings', window.location.hash)
-
   // ---------- ⑫ 任务大厅「自建」标签 ----------
   setScenario('sites-userai')
   await nav('#/sites')
@@ -266,6 +346,144 @@ async function main() {
   const vb = doc.querySelector('.vbadge')
   assert('自建任务徽标（待验证·橙）', !!vb && vb.classList.contains('warn') && /待验证/.test(vb.textContent), vb && vb.textContent)
   assert('非自建无徽标（只有一枚）', doc.querySelectorAll('.vbadge').length === 1, doc.querySelectorAll('.vbadge').length)
+
+  // ---------- ⑭ 设置页：无 TDZ 报错 + 通知全局设置「改动即存」 ----------
+  // 背景：notifyData 的 deep watch 曾写在 const notifyData 之前 → "Cannot access 'notifyData' before
+  // initialization"，setup 中断、静默时段/每小时上限/每日汇总改了不落库。上面那条全局过滤会把这类
+  // 错误吞掉，所以这里单独按「新增的 windowErrors 不含 before initialization」断言。
+  const fetchCalls = []
+  const realFetch = window.fetch
+  window.fetch = (input, init) => {
+    fetchCalls.push({ url: String(typeof input === 'string' ? input : (input && input.url) || ''), method: (init && init.method) || 'GET', body: init && init.body })
+    return realFetch(input, init)
+  }
+  const errBefore = windowErrors.length
+  await nav('#/settings')
+  await sleep(500)
+  assert('设置页挂载无 TDZ（before initialization）报错', !windowErrors.slice(errBefore).some(e => /before initialization/i.test(e)), windowErrors.slice(errBefore).join(' | ').slice(0, 300))
+  assert('设置页渲染出推送区块', /已启用 \d+ \/ \d+ 个渠道/.test(text()), text().slice(0, 200))
+  const quietInput = doc.querySelector('input[placeholder="23:00"]')
+  assert('静默时段输入框存在', !!quietInput, '')
+  if (quietInput) {
+    setVal(quietInput, '22:30')
+    await sleep(1000) // 700ms 防抖 + 余量
+    const put = fetchCalls.filter(c => c.method === 'PUT' && /\/api\/notify$/.test(c.url))
+    const last = put[put.length - 1]
+    let sent = null
+    try { sent = last && JSON.parse(last.body) } catch (e) { sent = null }
+    assert('静默时段改动后自动 PUT /api/notify', put.length > 0, fetchCalls.map(c => c.method + ' ' + c.url).join(', ').slice(0, 300))
+    assert('落库的 settings.quietStart 是新值', !!sent && sent.settings && sent.settings.quietStart === '22:30', last && String(last.body).slice(0, 200))
+  }
+  const backupA = doc.querySelector('a.btn[download]')
+  assert('备份导出用相对路径（网关下不 404）', !!backupA && backupA.getAttribute('href') === './api/backup', backupA && backupA.getAttribute('href'))
+
+  // ---------- ⑮ 我的任务 → 编辑抽屉：凭据密码框 + 显示切换 + 危险确认框键盘行为 ----------
+  // 任务编辑接口没走 mock，这里把 /api/tasks/:id/edit 换成带一个 textarea 凭据字段的响应
+  window.fetch = (input, init) => {
+    const url = String(typeof input === 'string' ? input : (input && input.url) || '')
+    fetchCalls.push({ url, method: (init && init.method) || 'GET', body: init && init.body })
+    // api.js 发的是去掉首斜杠的相对路径（api/tasks/…），带不带首斜杠都认
+    if (/^\/?api\/tasks\/[^/]+\/edit$/.test(url)) {
+      const d = {
+        task: { id: 't-userai-1', name: 'AI 接入的示例站', taskKey: '每日签到', windowStart: '08:00', windowEnd: '22:00', runsPerDay: 1 },
+        site: { id: 'mock-userai-1', name: 'AI 接入的示例站', url: 'https://userai.example' },
+        fields: [{ key: 'cookie', label: 'Cookie', type: 'textarea', required: true, placeholder: '保持原值' }],
+        specs: [],
+        account: { tasks: [] }
+      }
+      return Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify(d) })
+    }
+    return realFetch(input, init)
+  }
+  await nav('#/tasks')
+  await sleep(600)
+  const editBtn = doc.querySelector('.m-edit')
+  assert('任务行有编辑按钮', !!editBtn, '')
+  if (editBtn) {
+    editBtn.click()
+    await sleep(400)
+    const drawer = () => doc.querySelector('.drawer-wide')
+    assert('编辑抽屉打开', !!drawer(), '')
+    const credInput = () => drawer() && drawer().querySelector('input[type="password"]')
+    assert('凭据默认按密码显示（type=password）', !!credInput(), drawer() && drawer().querySelector('.drawer-body').innerHTML.slice(0, 200))
+    assert('「用账号密码自动更新 Cookie」死入口已删除', !/自动更新 Cookie/.test(drawer() ? drawer().textContent : ''), '')
+    const eye = drawer() && drawer().querySelector('.et-eye')
+    assert('有「显示」切换按钮', !!eye, '')
+    if (eye) {
+      eye.click(); await sleep(100)
+      assert('点眼睛后明文显示（textarea）', !!drawer().querySelector('textarea.et-cred-plain') && !credInput(), '')
+      eye.click(); await sleep(100)
+      assert('再点回到密码框', !!credInput() && !drawer().querySelector('textarea.et-cred-plain'), '')
+    }
+    // 改账号名 → 点「取消」→ 危险确认框（danger：默认焦点在取消）
+    const nameInput = drawer().querySelector('.drawer-body .drawer-block input.input')
+    setVal(nameInput, '改名后的账号')
+    await sleep(100)
+    drawer().querySelector('.drawer-foot .btn').click()
+    await sleep(300)
+    const box = doc.querySelector('.confirm-box')
+    assert('放弃修改确认框弹出', !!box, text().slice(0, 200))
+    const cancelB = box && box.querySelector('.confirm-foot .btn')
+    const okB = box && box.querySelector('.confirm-foot .btn.primary')
+    assert('危险确认框默认焦点在「取消」', !!cancelB && doc.activeElement === cancelB, doc.activeElement && doc.activeElement.textContent)
+    const key = (k, shift) => (doc.activeElement || doc.body).dispatchEvent(new window.KeyboardEvent('keydown', { key: k, shiftKey: !!shift, bubbles: true, cancelable: true }))
+    key('Enter')
+    await sleep(200)
+    assert('焦点在取消上按 Enter = 取消（抽屉仍在）', !doc.querySelector('.confirm-box') && !!drawer(), '')
+    // 再弹一次：Tab 在对话框内循环，不会跑到遮罩后面的按钮上（DOM 是 v-if 重建的，要重新取）
+    drawer().querySelector('.drawer-foot .btn').click()
+    await sleep(300)
+    const box2 = doc.querySelector('.confirm-box')
+    const cancelB2 = box2 && box2.querySelector('.confirm-foot .btn')
+    const okB2 = box2 && box2.querySelector('.confirm-foot .btn.primary')
+    okB2.focus()
+    key('Tab')
+    await sleep(100)
+    assert('焦点陷阱：最后一个按钮上按 Tab 回到第一个', doc.activeElement === cancelB2, doc.activeElement && doc.activeElement.textContent)
+    key('Tab', true)
+    await sleep(100)
+    assert('焦点陷阱：第一个按钮上按 Shift+Tab 到最后一个', doc.activeElement === okB2, doc.activeElement && doc.activeElement.textContent)
+    // 焦点在确认按钮上按 Enter 才是确认
+    key('Enter')
+    await sleep(300)
+    assert('焦点在确认上按 Enter 才放弃修改（抽屉关闭）', !doc.querySelector('.confirm-box') && !drawer(), '')
+  }
+  window.fetch = realFetch
+  assert('编辑抽屉 / 设置页流程无新增运行时错误', !windowErrors.slice(errBefore).some(e => !/Not implemented|Could not parse CSS|not implemented/i.test(e)), windowErrors.slice(errBefore).join(' | ').slice(0, 300))
+
+  // ---------- ⑯ 其余页面冒烟 + 同步页开关「切换即存」 ----------
+  for (const [hash, label, re] of [
+    ['#/sync', '同步账号', /启用本地 CookieCloud 服务/],
+    ['#/live', '实时日志', /当前没有任务在执行|个任务正在执行/],
+    ['#/about', '关于我们', /赞助/],
+    ['#/verify', '站点体检', /站点总数/]
+  ]) {
+    await nav(hash)
+    assert(`页面冒烟：${label}（${hash}）渲染`, re.test(text()), text().slice(0, 160))
+  }
+  await nav('#/sync')
+  await sleep(300)
+  window.fetch = (input, init) => {
+    const url = String(typeof input === 'string' ? input : (input && input.url) || '')
+    fetchCalls.push({ url, method: (init && init.method) || 'GET', body: init && init.body })
+    return realFetch(input, init)
+  }
+  const ccSwitch = doc.querySelector('.switch[role="switch"]')
+  assert('同步页开关存在且带 role=switch', !!ccSwitch, '')
+  if (ccSwitch) {
+    const before = fetchCalls.filter(c => c.method === 'PUT' && /api\/settings$/.test(c.url)).length
+    ccSwitch.click()
+    await sleep(300)
+    const puts = fetchCalls.filter(c => c.method === 'PUT' && /api\/settings$/.test(c.url))
+    const lastPut = puts[puts.length - 1]
+    let sent = null
+    try { sent = lastPut && JSON.parse(lastPut.body) } catch (e) { sent = null }
+    assert('开关切换后立刻 PUT /api/settings', puts.length === before + 1, puts.length - before)
+    assert('落库的 cookiecloudEnabled 为 false', !!sent && sent.cookiecloudEnabled === false, lastPut && String(lastPut.body).slice(0, 200))
+    assert('切换后 toast「已保存」', /已保存/.test(text()), '')
+    assert('开关视觉状态已关闭', !ccSwitch.classList.contains('on'), '')
+  }
+  window.fetch = realFetch
 
   // ---------- 全局：无未捕获异常 ----------
   const real = windowErrors.filter(e => !/Not implemented|Could not parse CSS|not implemented|before initialization/i.test(e))

@@ -236,7 +236,11 @@ const moreTabs = computed(() => MOBILE_MORE.map(k => allItems.value.find(n => n.
           <div v-if="topbar.buttons.length" class="tb-right">
             <button v-for="(b, i) in topbar.buttons" :key="i" class="btn sm"
                     :class="{ primary: b.primary, danger: b.danger }"
-                    :disabled="!!b.disabled" @click="b.onClick">{{ b.label }}</button>
+                    :disabled="!!b.disabled" @click="b.onClick">
+              <!-- 可选图标（内联 SVG，由页面自己给的固定字符串）+ 文案；手机端只留图标 -->
+              <span v-if="b.icon" class="tb-btn-ico" v-html="b.icon"></span>
+              <span class="tb-btn-lbl">{{ b.label }}</span>
+            </button>
           </div>
         </div>
         <div class="content">

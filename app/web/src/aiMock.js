@@ -2,27 +2,37 @@
 //
 // 用法：浏览器控制台执行下面任意一行后刷新页面（或 URL 加 ?aiMock=<场景>）：
 //   localStorage.setItem('aiMock', 'chat-happy')  // 全流程：丢 URL→引导→贴凭据→进度→草稿→accept/contribute
-//   localStorage.setItem('aiMock', 'chat-failed') // 贴凭据后失败（平静呈现 + 重试可用）
-//   localStorage.setItem('aiMock', 'chat-409')    // 发起时 409：已有会话进行中
-//   localStorage.setItem('aiMock', 'chat-list')   // 多会话：预置 ready/failed/accepted 三条历史 + 会话列表
-//   localStorage.setItem('aiMock', 'unconfigured')// AI 未配置（页面横幅引导）
+//   localStorage.setItem('aiMock', 'chat-failed') // 贴凭据后失败：AI 人话 text + error card（technical 折叠）；重试可恢复
+//   localStorage.setItem('aiMock', 'chat-idle')   // 纯对话：预置一条 idle 会话（只有首条 AI 引导语）
+//   localStorage.setItem('aiMock', 'chat-409')    // 发起时 409：已有会话 running（body 带 id/runningId）
+//   localStorage.setItem('aiMock', 'chat-list')   // 多会话：预置 ready/failed/accepted/idle 四条历史 + 会话列表（可删除）
+//   localStorage.setItem('aiMock', 'unconfigured')// AI 未配置（输入框上方内联提示 + 去设置）
 //   localStorage.setItem('aiMock', 'sites-userai')// 任务大厅/我的任务：自建站点与任务（source/verified）
 //   localStorage.removeItem('aiMock')             // 关闭 mock，恢复真实接口
+//
+// 通用流程（除 chat-409 外都能走）：
+//   ① 首句不含 URL → idle，AI 问网址；补 URL → 进入探索
+//   ② 含 URL → running（访问站点/分析页面）→ 1.5s 后 waiting 等凭据
+//   ③ reply 带整串 Cookie（credentials.value 含 ";" 和 "="）→ 用户消息记为「Cookie」→ 探测 → 4s 出草稿 ready
+//   ④ accept → accepted + 追加 card{type:'accepted'}
+//   ⑤ DELETE /api/agent/chat/:id → {ok}；running 中返回 409
 //
 // 字段名与 API 契约一一对应，不许有任何出入：
 //   GET  /api/settings/ai            -> {baseUrl, model, hasKey}
 //   PUT  /api/settings/ai            body {baseUrl, apiKey, model}（apiKey 空串 = 不修改已存值）
 //   POST /api/settings/ai/test       -> {ok, message, latencyMs}
-//   POST /api/agent/chat             body {text} -> {id}（409 带运行中会话 id）
+//   POST /api/agent/chat             body {text} -> {id}（409 body {error, id, runningId}）
 //   GET  /api/agent/chat/list        -> {sessions: [{id, title, status, stage, url, updatedAt, createdAt}]} 按 updatedAt 倒序
-//   GET  /api/agent/chat/:id         -> {status, stage, messages, error?}
-//   POST /api/agent/chat/:id/reply   body {text, credentials?} -> {ok}
-//   POST /api/agent/chat/:id/accept  -> {ok, taskId}
+//   GET  /api/agent/chat/:id         -> {id, url, status, stage, messages, error?, taskId?, ruleId?}
+//   POST /api/agent/chat/:id/reply   body {text, credentials?:{name:value}} -> {ok}
+//   POST /api/agent/chat/:id/accept  -> {ok, taskId, ruleId}
 //   POST /api/agent/chat/:id/contribute -> {ok, content}
+//   DELETE /api/agent/chat/:id       -> {ok}
 //
-// messages 元素：{role:'user'|'ai', text, at, kind?, step?, draft?}
-//   kind=progress：进度窄条（step=步骤名，text=该步说明）
-//   kind=draft：草稿卡（draft={yaml, lint, trial}）
+// messages 元素：{role:'ai'|'user', kind:'text'|'progress'|'draft'|'card', text, at, step?, draft?, card?}
+//   kind=progress：过程步骤（step=步骤名，text=该步说明），前端把连续的折叠成一行
+//   kind=draft：草稿卡（draft={yaml, lint:[{line,message}], trial:{status, checkResult, detail?}}）
+//   kind=card：card={type:'accepted', taskId, ruleId} | {type:'error', title, detail, technical}
 //
 // 后端就绪后：删掉本文件，并去掉 api.js 顶部对 mockReq 的引用即可。
 
@@ -38,7 +48,6 @@ function scenarioOf() {
   } catch { return '' }
 }
 
-// api.js 的 req 在调 mockReq 之前不用先问这句；这里导出只是给控制台/测试用的开关查询
 function aiMockOn() { return !!scenarioOf() }
 
 function ok(data, ms = 180) {
@@ -80,6 +89,10 @@ function connTest(b = {}) {
 // ---------------- 聊天会话 ----------------
 // 步骤名与后端 app/internal/agent/types.go 的 Step* 常量保持一致
 const CANON = ['访问站点', '分析页面', '探测接口', '生成规则草稿', '验证草稿', '产出报告']
+const nowSec = () => Math.floor(Date.now() / 1000)
+const ai = (text, at) => ({ role: 'ai', kind: 'text', text, at })
+const prog = (step, text, at) => ({ role: 'ai', kind: 'progress', step, text, at })
+const user = (text, at) => ({ role: 'user', kind: 'text', text, at })
 
 const DRAFT_OK = {
   yaml: `# AI 生成的接入规则草稿（加入任务库后可在「我的任务」里调整）
@@ -130,153 +143,179 @@ reward:
 说明：POST /api/checkin 即签到接口，响应 body 含 success 字段；
 积分字段在 data.points。已在 2026-12 验证可用。`
 
-// 从用户第一句话里抠出 URL（没有就用示例站）
+// 从用户第一句话里抠出 URL（没有就返回空串：此时 AI 先问网址）
 function urlOf(text) {
   const m = String(text || '').match(/https?:\/\/[^\s，。,]+/i)
-  return m ? m[0] : 'https://example.com'
+  return m ? m[0] : ''
+}
+
+// host 提取不用 new URL：Node 单测的 vm 沙箱里没有 URL 全局
+function hostOf(url) {
+  return String(url || '').replace(/^https?:\/\//i, '').split('/')[0] || '站点'
+}
+
+// 后端「自动识别 Cookie」：整串里既有 ";" 又有 "="，或是 cookie= 开头，都按 Cookie 记
+function credKindOf(v) {
+  const s = String(v || '')
+  return (/;\s*[^;=]+=/.test(s) || /^\s*(cookie| Cookie)\s*[:=]/i.test(s)) ? 'Cookie' : '账号密码'
 }
 
 const chats = {}
 let chatSeq = 0
+let taskSeq = 7
 let runningExistId = '' // chat-409 场景里预置的「进行中」会话
 
 function newChat(text) {
   const id = 'chat' + (++chatSeq) + '-' + (Date.now() % 100000)
-  const now = Math.floor(Date.now() / 1000)
   chats[id] = {
     id,
-    title: '',              // 会话列表里的标题；没给就用「host 接入会话」兜底
+    title: '',              // 会话列表里的标题；没给就用第一条用户消息 / host 兜底
     scenario: scenarioOf(), // 创建时刻的场景；之后切场景不影响已存在的会话
-    url: urlOf(text),
-    t0: now,
+    url: urlOf(text),       // 空串 = 还没拿到网址（idle 纯对话）
+    firstText: String(text || ''),
+    t0: nowSec(),           // 探索起点（拿到 URL 的时刻）
     creds: false,
-    replyAt: 0,
+    credNote: '',
+    replyAt: 0,             // 贴凭据 / 重试的时刻
     retried: false,
     accepted: false,
-    fixed: null // 开场白会话的一次性问答
+    taskId: '',
+    extra: [],              // idle 阶段的追问记录 [{user, ai, at}]
+    texts: []               // 探索阶段用户追加的文本消息（重试等），按真实后端那样落盘在消息流里
   }
   return chats[id]
 }
 
-// 第一阶段（还没贴凭据）：1.5s 内 running，之后 waiting 等凭据
-function chatMsgsBeforeCreds(c, now) {
+function touch(c) { c.t0 = nowSec() }
+
+// ① 纯对话（没网址）：AI 问网址后 idle 等输入
+function idleState(c) {
+  const msgs = [user(c.firstText, c.t0 - 1), ai('把网站地址发我（https:// 开头），再告诉我你想干什么——签到、领积分还是保活。我会自己分析页面、找接口、生成接入规则，你只需要贴一次凭据。', c.t0)]
+  for (const x of c.extra) msgs.push(user(x.user, x.at), ai(x.ai, x.at))
+  return { status: 'idle', stage: 'ask_url', msgs }
+}
+
+// ② 探索前半段（有网址、没凭据）：1.5s 内 running，之后 waiting 等凭据
+function beforeCreds(c, now) {
   const el = now - c.t0
-  const msgs = [
-    { role: 'user', text: `帮我接入 ${c.url} 的签到`, at: c.t0 },
-  ]
+  const msgs = [user(c.firstText, c.t0 - 1)]
+  msgs.push(ai('好嘞，我先去看看 ' + c.url + ' 的页面结构…', c.t0 + 1))
   if (el < 1.5) {
-    msgs.push({ role: 'ai', text: `好嘞，我先去看看 ${c.url} 的页面结构…`, at: c.t0 + 1 })
-    msgs.push({ role: 'ai', kind: 'progress', step: CANON[0], text: '进行中…', at: c.t0 + 1 })
+    msgs.push(prog(CANON[0], '正在访问站点…', c.t0 + 1))
     return { status: 'running', stage: 'visit', msgs }
   }
-  msgs.push({ role: 'ai', text: `好嘞，我先去看看 ${c.url} 的页面结构…`, at: c.t0 + 1 })
-  msgs.push({ role: 'ai', kind: 'progress', step: CANON[0], text: '返回 200，用时 1.1s', at: c.t0 + 2 })
-  msgs.push({ role: 'ai', kind: 'progress', step: CANON[1], text: '识别到登录页与签到入口在 /user 页', at: c.t0 + 3 })
-  msgs.push({
-    role: 'ai',
-    text: '需要这个站的登录凭据才能继续：把 Cookie 或账号密码贴到下面的输入框发我（选「凭据」模式），我来试登录并探测签到接口。',
-    at: c.t0 + 4
-  })
+  msgs.push(prog(CANON[0], '返回 200，用时 1.1s', c.t0 + 2))
+  msgs.push(prog(CANON[1], '识别到登录页与签到入口在 /user 页', c.t0 + 3))
+  msgs.push(ai('需要这个站的登录凭据才能继续：把 **Cookie** 或账号密码直接贴到下面的输入框发我，我来试登录并探测签到接口。不会保存到对话记录里。', c.t0 + 4))
   return { status: 'waiting', stage: 'credentials', msgs }
 }
 
-// 第二阶段（贴过凭据）：2s 探测接口 → 4s 出草稿（ready）
-// chat-failed 场景在 4s 时转 failed；点重试（reply）后按 happy 流程重跑
-function chatMsgsAfterCreds(c, now) {
+// ③ 贴过凭据：2s 探测 → 4s 出草稿（ready）
+// chat-failed 场景在 4s 时转 failed：AI text 是人话 + card{type:'error'}，顶层 error 是技术细节；重试后按 happy 重跑
+function afterCreds(c, now) {
   const el2 = now - c.replyAt
-  const base = chatMsgsBeforeCreds(c, c.t0 + 9).msgs // waiting 阶段的消息全部保留在前
-  base.push({ role: 'user', text: c.credNote || '（已贴凭据：cookie）', at: c.replyAt })
-  if (c.scenario === 'chat-failed' && el2 >= 4 && !c.retried) {
-    base.push({ role: 'ai', text: '收到，正在试登录并探测签到接口…', at: c.replyAt + 1 })
-    base.push({ role: 'ai', kind: 'progress', step: CANON[2], text: '防护页拿不到真实内容，无法继续分析', at: c.replyAt + 3 })
-    return {
-      status: 'failed',
-      stage: 'probe',
-      msgs: base,
-      error: '站点被 Cloudflare 防护拦截（HTTP 403），AI 无法读取页面内容。建议：在「设置 → 连接」里配置代理后再试；或换个时段重试。'
-    }
-  }
-  base.push({ role: 'ai', text: '收到，正在试登录并探测签到接口…', at: c.replyAt + 1 })
+  const msgs = beforeCreds(c, c.t0 + 9).msgs
+  msgs.push(user(c.credNote, c.replyAt))
+  for (const t of c.texts) msgs.push(user(t.text, t.at))
+  msgs.push(ai(c.texts.length ? '好，我再试一次…' : '收到，正在试登录并探测签到接口…', c.replyAt + 1))
   if (el2 < 2) {
-    base.push({ role: 'ai', kind: 'progress', step: CANON[2], text: '进行中…', at: c.replyAt + 1 })
-    return { status: 'running', stage: 'probe', msgs: base }
+    msgs.push(prog(CANON[2], '正在探测候选入口…', c.replyAt + 1))
+    return { status: 'running', stage: 'probe', msgs }
+  }
+  msgs.push(prog(CANON[2], '找到候选接口 POST /api/checkin（响应里有积分字段）', c.replyAt + 2))
+  if (c.scenario === 'chat-failed' && el2 >= 4 && !c.retried) {
+    msgs.push(prog(CANON[2], '防护页拿不到真实内容，无法继续分析', c.replyAt + 3))
+    msgs.push(ai('这个站我没能接进来：它前面有一层防爬验证，我拿不到真实的页面内容，所以找不到签到接口。你可以配好代理后再让我试一次，或者换到任务大厅看看有没有现成规则。', c.replyAt + 4))
+    msgs.push({
+      role: 'ai', kind: 'card', text: '', at: c.replyAt + 4,
+      card: {
+        type: 'error',
+        title: '站点有防护验证，暂时读不到页面',
+        detail: '这个网站把我的访问拦在了验证页，拿不到登录后的真实内容，所以没法分析签到接口。配置代理或换个时段再试通常能过。',
+        technical: 'GET https://demo.example.org/ -> 403 Cloudflare Challenge (cf-mitigated: challenge)\npage fetch failed: exit status 1\nLLM response head: "<!DOCTYPE html><html lang=\\"en-US\\"><head><title>Just a moment...</title>"\nJSON 解析失败: invalid character \'<\' looking for beginning of value'
+      }
+    })
+    return { status: 'failed', stage: 'probe', msgs, error: 'GET / -> 403 Cloudflare Challenge; page fetch failed; JSON 解析失败: invalid character \'<\'' }
   }
   if (el2 < 4) {
-    base.push({ role: 'ai', kind: 'progress', step: CANON[2], text: '找到候选接口 POST /api/checkin（响应里有积分字段）', at: c.replyAt + 2 })
-    base.push({ role: 'ai', kind: 'progress', step: CANON[3], text: '规则草稿 v1 已生成：1 个请求步骤 + 积分采集', at: c.replyAt + 3 })
-    return { status: 'running', stage: 'draft', msgs: base }
+    msgs.push(prog(CANON[3], '正在生成规则草稿…', c.replyAt + 3))
+    return { status: 'running', stage: 'draft', msgs }
   }
-  base.push({ role: 'ai', kind: 'progress', step: CANON[2], text: '找到候选接口 POST /api/checkin（响应里有积分字段）', at: c.replyAt + 2 })
-  base.push({ role: 'ai', kind: 'progress', step: CANON[3], text: '规则草稿 v1 已生成：1 个请求步骤 + 积分采集', at: c.replyAt + 3 })
-  base.push({ role: 'ai', text: '草稿出来了，AI 的判断不一定全对，检查下面的规则和试跑结果再决定。', at: c.replyAt + 4 })
-  base.push({ role: 'ai', kind: 'draft', draft: DRAFT_OK, at: c.replyAt + 4 })
-  return { status: 'ready', stage: 'done', msgs: base }
+  msgs.push(prog(CANON[3], '规则草稿 v1 已生成：1 个请求步骤 + 积分采集', c.replyAt + 3))
+  msgs.push(prog(CANON[4], '语法检查通过，试跑 1 次成功', c.replyAt + 4))
+  msgs.push(ai('草稿出来了，我试着跑了一遍是成功的。AI 的判断不一定全对，检查下面的规则和试跑结果再决定要不要加入。', c.replyAt + 4))
+  msgs.push({ role: 'ai', kind: 'draft', text: '', at: c.replyAt + 4, draft: DRAFT_OK })
+  return { status: 'ready', stage: 'done', msgs }
+}
+
+function stateOf(c, now) {
+  if (!c.url) return idleState(c)
+  if (!c.creds) return beforeCreds(c, now)
+  return afterCreds(c, now)
 }
 
 function chatGet(id) {
   const c = chats[id]
   if (!c) return fail(404, '会话不存在或已过期')
+  const d = stateOf(c, nowSec())
   if (c.accepted) {
-    const d = chatMsgsAfterCreds(c, c.replyAt + 10)
-    return ok({ status: 'accepted', stage: 'accepted', messages: d.msgs }, 120)
+    d.status = 'accepted'
+    d.stage = 'accepted'
+    d.msgs = d.msgs.concat([{ role: 'ai', kind: 'card', text: '', at: c.replyAt + 10, card: { type: 'accepted', taskId: c.taskId, ruleId: c.ruleId } }])
   }
-  if (c.fixed) return ok({ status: c.fixed.status, stage: 'answer', messages: c.fixed.messages }, 120)
-  const now = Math.floor(Date.now() / 1000)
-  const d = c.creds ? chatMsgsAfterCreds(c, now) : chatMsgsBeforeCreds(c, now)
-  return ok({ status: d.status, stage: d.stage, messages: d.msgs, error: d.error }, 120)
+  return ok({ id: c.id, url: c.url, status: d.status, stage: d.stage, messages: d.msgs, error: d.error, taskId: c.taskId || undefined, ruleId: c.ruleId || undefined }, 120)
 }
 
 function chatStart(b = {}) {
   const sc = scenarioOf()
   if (sc === 'chat-409') {
-    // 预置一个进行中的会话，409 body 带它的 id，「继续那个会话」要能打开
+    // 预置一个 running 的会话，409 body 带它的 id/runningId，「继续那个会话」要能打开
     if (!runningExistId) runningExistId = newChat('帮我接入 https://example.com 的签到').id
-    return fail(409, '已有会话进行中', { id: runningExistId })
+    return fail(409, '已有会话正在处理，等它结束或继续那个会话', { id: runningExistId, runningId: runningExistId })
   }
   const text = String(b.text || '').trim()
   if (!text) return fail(400, '消息不能为空')
   const c = newChat(text)
-  // 没有 URL 的开场白：AI 回一句引导就停，等用户贴 URL
-  if (!/https?:\/\//i.test(text)) {
-    const now = Math.floor(Date.now() / 1000)
-    c.fixed = {
-      status: 'ready',
-      messages: [
-        { role: 'user', text, at: now },
-        { role: 'ai', text: '把网站地址发我（https:// 开头），再告诉我你想干什么——签到、领积分还是保活。我会自己分析页面、找接口、生成接入规则，你只需要贴一次凭据。', at: now + 1 }
-      ]
-    }
-  }
+  // 不含 URL 也能建会话：AI 回一句引导就 idle（纯对话等待输入）
   return ok({ id: c.id }, 260)
 }
 
 function chatReply(id, b = {}) {
   const c = chats[id]
   if (!c) return fail(404, '会话不存在或已过期')
-  const now = Math.floor(Date.now() / 1000)
-  const credVal = b.credentials && (b.credentials.value || b.credentials.cookie || b.credentials.token)
+  const now = nowSec()
+  const credObj = b.credentials || {}
+  const credName = Object.keys(credObj)[0] || ''
+  const credVal = credObj.value || credObj.cookie || credObj.token || ''
   const text = String(b.text || '').trim()
-  const combined = (text + ' ' + (credVal || '')).trim()
-  if (c.fixed) {
-    // 开场白会话：用户补了 URL 就转入正常探索流程；否则追问一次引导
-    if (/https?:\/\//i.test(combined)) {
-      c.fixed = null
-      c.url = urlOf(combined)
-      c.t0 = now
+  if (!c.url) {
+    // idle 纯对话：补了 URL 就转入探索；否则追问一次
+    const got = urlOf(text)
+    if (got) {
+      c.url = got
+      c.firstText = text
+      touch(c)
       return ok({ ok: true }, 200)
     }
-    c.fixed.messages.push(
-      { role: 'user', text: text || '（已贴凭据）', at: now },
-      { role: 'ai', text: '还差一个网站地址：把 https:// 开头的站点链接发我就可以开始了。', at: now + 1 }
-    )
+    c.extra.push({
+      user: text || '（已发送凭据）', ai: '还差一个网站地址：把 https:// 开头的站点链接发我就可以开始了。', at: now
+    })
+    return ok({ ok: true }, 200)
+  }
+  if (credVal) {
+    c.creds = true
+    c.replyAt = now
+    c.credNote = `已发送凭据：${credKindOf(credVal)}` // 凭据原文不进消息，只记类型
     return ok({ ok: true }, 200)
   }
   if (!c.creds) {
+    // 文本里直接带了凭据样的内容：按凭据处理（与后端「自动识别 Cookie」一致）
     c.creds = true
     c.replyAt = now
-    c.credNote = credVal ? `（已贴凭据：${String(credVal).slice(0, 24)}…）` : (text || '（已贴凭据）')
+    c.credNote = `已发送凭据：${credKindOf(text)}`
   } else {
-    // 重试 / 追问：重跑第二阶段
+    // 重试 / 追问 / 排队发来的消息：先落盘用户消息，再重跑后半段
+    c.texts.push({ text, at: now })
     c.replyAt = now
     c.retried = true
   }
@@ -286,8 +325,11 @@ function chatReply(id, b = {}) {
 function chatAccept(id) {
   const c = chats[id]
   if (!c) return fail(404, '会话不存在或已过期')
+  if (c.accepted) return ok({ ok: true, taskId: c.taskId, ruleId: c.ruleId }, 100)
   c.accepted = true
-  return ok({ ok: true, taskId: 'task-mock-' + id.slice(-4) }, 300)
+  c.taskId = String(++taskSeq)
+  c.ruleId = 'rule-mock-' + c.taskId
+  return ok({ ok: true, taskId: c.taskId, ruleId: c.ruleId }, 300)
 }
 
 function chatContribute(id) {
@@ -296,52 +338,62 @@ function chatContribute(id) {
   return ok({ ok: true, content: CONTRIBUTE_CONTENT }, 300)
 }
 
-// ---------------- 会话列表（多会话聊天） ----------------
-// host 提取不用 new URL：Node 单测的 vm 沙箱里没有 URL 全局
-function hostOf(url) {
-  return String(url || '').replace(/^https?:\/\//i, '').split('/')[0] || '站点'
+function chatDelete(id) {
+  const c = chats[id]
+  if (!c) return fail(404, '会话不存在或已过期')
+  const d = stateOf(c, nowSec())
+  if (d.status === 'running') return fail(409, '对话还在处理中，结束后才能删除')
+  delete chats[id]
+  return ok({ ok: true }, 150)
 }
 
+// ---------------- 会话列表（多会话聊天） ----------------
 // 与 chatGet 同一套状态机，推导列表行的 status/stage
 function sessionMeta(c, now) {
   if (c.accepted) return { status: 'accepted', stage: 'accepted' }
-  if (c.fixed) return { status: c.fixed.status, stage: 'answer' }
-  const d = c.creds ? chatMsgsAfterCreds(c, now) : chatMsgsBeforeCreds(c, now)
+  const d = stateOf(c, now)
   return { status: d.status, stage: d.stage }
 }
 
-// chat-list 场景预置 3 条历史会话：ready / failed / accepted，updatedAt 各不相同（倒序排列）
+// chat-list 场景预置 4 条历史会话：ready / failed / accepted / idle，updatedAt 各不相同（倒序排列）
 let presetsLoaded = false
 function ensurePresetChats() {
   if (presetsLoaded) return
   presetsLoaded = true
-  const now = Math.floor(Date.now() / 1000)
+  const now = nowSec()
   const mk = (url, title, status, ageSec) => {
     const c = newChat(`帮我接入 ${url} 的签到`)
     c.title = title
+    if (status === 'idle') { c.url = ''; c.firstText = '这个网站怎么自动签到？'; return c }
     c.creds = true
+    c.credNote = '已发送凭据：Cookie'
     c.t0 = now - ageSec - 300
     c.replyAt = now - ageSec
-    if (status === 'failed') c.scenario = 'chat-failed' // 触发 chatMsgsAfterCreds 的 failed 分支
-    if (status === 'accepted') c.accepted = true
+    if (status === 'failed') c.scenario = 'chat-failed' // 触发 afterCreds 的 failed 分支
+    if (status === 'accepted') { c.accepted = true; c.taskId = String(++taskSeq); c.ruleId = 'rule-mock-' + c.taskId }
+    return c
   }
   mk('https://www.52pojie.cn/', '52pojie 每日签到', 'ready', 45)
   mk('https://demo.example.org', 'demo.example.org 领积分', 'failed', 3820)
   mk('https://bbs.example.net', '示例论坛保号', 'accepted', 86640)
+  const idle = mk('', '这个网站怎么自动签到？', 'idle', 7200)
+  idle.t0 = now - 7200
+  idle.presetIdle = true // chat-idle 场景的列表只列这一条
 }
 
 function chatList() {
   const sc = scenarioOf()
-  if (sc === 'chat-list') ensurePresetChats()
-  const now = Math.floor(Date.now() / 1000)
+  if (sc === 'chat-list' || sc === 'chat-idle') ensurePresetChats()
+  const now = nowSec()
   const sessions = Object.values(chats)
-    // chat-list 场景要能看到全部（含其它场景建过的）；其它场景只列本场景的会话
-    .filter(c => sc === 'chat-list' || c.scenario === sc)
+    // chat-list 列出全部（含预置的四条）；chat-idle 只列预置的 idle；其它场景只列本场景的会话
+    .filter(c => sc === 'chat-list' ? true : (sc === 'chat-idle' ? c.presetIdle === true : c.scenario === sc))
     .map(c => {
       const meta = sessionMeta(c, now)
+      const first = (c.firstText || '').replace(/\s+/g, ' ')
       return {
         id: c.id,
-        title: c.title || (hostOf(c.url) + ' 接入会话'),
+        title: c.title || (c.url ? hostOf(c.url) + ' 接入会话' : (first.length > 24 ? first.slice(0, 24) + '…' : first) || '新对话'),
         status: meta.status,
         stage: meta.stage,
         url: c.url,
@@ -356,7 +408,7 @@ function chatList() {
 // ---------------- 任务大厅：自建站点/任务（source + verified 字段） ----------------
 function sitesList() {
   if (scenarioOf() !== 'sites-userai') return null // 只有这个场景才拦 /api/sites
-  const now = Math.floor(Date.now() / 1000)
+  const now = nowSec()
   return {
     sites: [
       { id: 'mock-userai-1', name: 'AI 接入的示例站', url: 'https://example.com', category: 'forum', categoryText: '论坛', hasTask: true, multiTask: false, source: 'user_ai', verified: false, lastStatus: 'success', lastMessage: 'AI 生成的任务第一次执行成功' },
@@ -375,7 +427,7 @@ function sitesList() {
 // 「我的任务」的自建任务（带 source/verified，前端据此渲染待验证/已验证徽标）
 function tasksList() {
   if (scenarioOf() !== 'sites-userai') return null
-  const now = Math.floor(Date.now() / 1000)
+  const now = nowSec()
   return {
     tasks: [
       { id: 't-userai-1', siteId: 'mock-userai-1', taskKey: '每日签到', taskKind: 'checkin', name: 'AI 接入的示例站',
@@ -404,6 +456,7 @@ export function mockReq(method, path, body) {
   m = p.match(/^\/api\/agent\/chat\/([^/]+)\/contribute$/)
   if (m && method === 'POST') return chatContribute(m[1])
   m = p.match(/^\/api\/agent\/chat\/([^/]+)$/)
+  if (m && method === 'DELETE') return chatDelete(m[1])
   if (m && method === 'GET') return chatGet(m[1])
   if (p === '/api/sites' && method === 'GET') {
     const d = sitesList()
@@ -417,4 +470,4 @@ export function mockReq(method, path, body) {
 }
 
 // 导出给 Node 单测：真实 localStorage/location 不可用时也能驱动场景切换
-export const __internals = { scenarioOf, LAST_CHAT_KEY }
+export const __internals = { scenarioOf, LAST_CHAT_KEY, credKindOf }

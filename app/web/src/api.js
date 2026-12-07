@@ -2,21 +2,35 @@ import { mockReq } from './aiMock'
 
 const base = ''
 
-async function req(method, path, body) {
+// 默认 15s 超时：LLM 之外的接口都该在这个时间内回；超时/断网抛中文，页面直接 toast。
+const REQ_TIMEOUT = 15000
+
+async function req(method, path, body, opt = {}) {
   // AI 接入的后端在并行开发：localStorage 写了 aiMock=<场景> 时，AI 相关请求走假数据
   const mocked = mockReq(method, path, body)
   if (mocked) return mocked
-  const opt = { method, headers: {} }
+  const ac = new AbortController()
+  const timer = setTimeout(() => ac.abort(), opt.timeout || REQ_TIMEOUT)
+  const o = { method, headers: {}, signal: ac.signal }
   if (body !== undefined) {
-    opt.headers['Content-Type'] = 'application/json'
-    opt.body = JSON.stringify(body)
+    o.headers['Content-Type'] = 'application/json'
+    o.body = JSON.stringify(body)
   }
   // 路径一律按"相对当前页面"发：直连时页面在 /，解析成 /api/xxx；
   // 走飞牛网关时页面在 /app/renwutong/，自动解析成 /app/renwutong/api/xxx。
   // 用绝对路径 /api/xxx 的话，网关下会打到 fnOS 根，接口全 404、页面空白。
   const rel = String(path).replace(/^\/+/, '')
-  const res = await fetch(base + rel, opt)
-  const text = await res.text()
+  let res
+  let text
+  try {
+    res = await fetch(base + rel, o)
+    text = await res.text()
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('连接超时，请检查网络')
+    throw new Error('无法连接服务')
+  } finally {
+    clearTimeout(timer)
+  }
   let data = null
   try { data = text ? JSON.parse(text) : null } catch { data = { raw: text } }
   if (!res.ok) {
@@ -79,18 +93,25 @@ export const api = {
   // apiKey 传空串 = 不修改已存值
   aiSaveSettings: (payload) => req('PUT', '/api/settings/ai', payload),
   aiTest: (payload) => req('POST', '/api/settings/ai/test', payload),
-  // 发起会话：{text} -> {id}；409 = 已有会话进行中（body 带那个会话的 id）
+  // 清除已保存的 AI Key -> {ok}；之后 aiSettings().hasKey === false，baseUrl/model 不变
+  aiKeyClear: () => req('DELETE', '/api/settings/ai/key'),
+  // 发起会话：{text} -> {id}；text 不含 URL 也可（AI 闲聊引导）。
+  // 409 = 仅当已有会话 running（body {error, id, runningId}）
   chatStart: (payload) => req('POST', '/api/agent/chat', payload),
-  // {status, stage, messages: [{role, text, at, kind?, step?, draft?}], error?}
+  // {id, url, status, stage, messages, error?, taskId?, ruleId?}
+  //   status: running | waiting | ready | failed | accepted | idle
+  //   messages: [{role:'ai'|'user', kind:'text'|'progress'|'draft'|'card', text, at, step?, draft?, card?}]
   chatGet: (id) => req('GET', `/api/agent/chat/${id}`),
   // 会话列表 -> {sessions: [{id, title, status, stage, url, updatedAt, createdAt}]}，按 updatedAt 倒序
   chatList: () => req('GET', '/api/agent/chat/list'),
-  // {text, credentials?} -> {ok}；贴凭据时 credentials: {value}
+  // {text, credentials?} -> {ok}；贴凭据时 credentials: {value: '整串'}，后端自动识别 Cookie
   chatReply: (id, payload) => req('POST', `/api/agent/chat/${id}/reply`, payload),
-  // -> {ok, taskId}
+  // -> {ok, taskId, ruleId}
   chatAccept: (id) => req('POST', `/api/agent/chat/${id}/accept`, {}),
   // -> {ok, content}
-  chatContribute: (id) => req('POST', `/api/agent/chat/${id}/contribute`, {})
+  chatContribute: (id) => req('POST', `/api/agent/chat/${id}/contribute`, {}),
+  // -> {ok}；running 中的会话后端返回错误
+  chatDelete: (id) => req('DELETE', `/api/agent/chat/${id}`)
 }
 
 export function fmtTime(ts) {

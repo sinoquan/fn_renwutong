@@ -26,8 +26,8 @@ const sandbox = {
   console
 }
 vm.createContext(sandbox)
-vm.runInContext(src + '\n;globalThis.__m = { mockReq };', sandbox, { filename: 'aiMock.js' })
-const { mockReq } = sandbox.__m
+vm.runInContext(src + '\n;globalThis.__m = { mockReq, __internals };', sandbox, { filename: 'aiMock.js' })
+const { mockReq, __internals } = sandbox.__m
 
 let pass = 0, failCount = 0
 function assert(name, cond, extra) {
@@ -35,6 +35,7 @@ function assert(name, cond, extra) {
   else { failCount++; console.log('  FAIL -', name, extra !== undefined ? JSON.stringify(extra).slice(0, 300) : '') }
 }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms))
+const msgShapeOk = (m) => !!m && ['ai', 'user'].includes(m.role) && ['text', 'progress', 'draft', 'card'].includes(m.kind) && typeof m.text === 'string' && typeof m.at === 'number'
 
 async function main() {
   // ---- AI 设置（沿用旧契约） ----
@@ -49,25 +50,35 @@ async function main() {
   r = await mockReq('POST', '/api/settings/ai/test', { baseUrl: 'https://x/v1', apiKey: 'k', model: 'm1' })
   assert('test ok 字段', r.ok === true && typeof r.message === 'string' && typeof r.latencyMs === 'number', r)
 
-  // ---- 聊天全流程：发起 → running → waiting → 贴凭据 → 进度 → 草稿 ----
-  r = await mockReq('POST', '/api/agent/chat', { text: '帮我接入 https://a.com 的签到' })
+  // ---- 聊天全流程：发起 → running → waiting → 贴 Cookie → 进度 → 草稿 → accept ----
+  r = await mockReq('POST', '/api/agent/chat', { text: '帮我打开 https://a.com/，做一个每日签到任务' })
   assert('chat start 返回 id', typeof r.id === 'string' && r.id.length > 0, r)
   const cid = r.id
 
   r = await mockReq('GET', `/api/agent/chat/${cid}`)
-  assert('会话字段 status/stage/messages', r.status === 'running' && typeof r.stage === 'string' && Array.isArray(r.messages), r)
-  assert('消息字段 role/text/at', r.messages.length >= 2 && r.messages[0].role === 'user' && typeof r.messages[0].text === 'string' && typeof r.messages[0].at === 'number', r.messages && r.messages[0])
+  assert('会话字段 id/url/status/stage/messages', r.id === cid && r.url === 'https://a.com/' && r.status === 'running' && typeof r.stage === 'string' && Array.isArray(r.messages), r)
+  assert('消息元素形状 role/kind/text/at', r.messages.length >= 2 && r.messages.every(msgShapeOk), r.messages)
+  assert('首条是用户文本消息', r.messages[0].role === 'user' && r.messages[0].kind === 'text' && /a\.com/.test(r.messages[0].text), r.messages[0])
 
   await sleep(2100) // el 按秒 floor，真实 >2s 才到 waiting
   r = await mockReq('GET', `/api/agent/chat/${cid}`)
   assert('等凭据 waiting', r.status === 'waiting' && r.stage === 'credentials', r.status)
-  const prog = r.messages.find(m => m.kind === 'progress')
-  assert('进度窄条消息 kind/step/text', !!prog && typeof prog.step === 'string' && typeof prog.text === 'string', prog)
-  assert('AI 引导贴凭据', r.messages.some(m => m.role === 'ai' && /凭据|Cookie/.test(m.text || '')))
+  const prog = r.messages.filter(m => m.kind === 'progress')
+  assert('过程步骤消息 kind/step/text', prog.length === 2 && prog.every(m => typeof m.step === 'string' && typeof m.text === 'string'), prog)
+  assert('连续 progress 可折叠成一组（中间不夹其它消息）', (() => {
+    const i = r.messages.indexOf(prog[0]); const j = r.messages.indexOf(prog[1])
+    return j - i === 1
+  })(), r.messages.map(m => m.kind || m.role))
+  assert('AI 引导贴凭据（人话）', r.messages.some(m => m.role === 'ai' && m.kind === 'text' && /凭据|Cookie/.test(m.text || '')))
 
-  r = await mockReq('POST', `/api/agent/chat/${cid}/reply`, { text: '', credentials: { value: 'cookie=abc123' } })
+  // 整串 Cookie 走 credentials.value，后端自动识别 → 用户消息只记类型，不记原文
+  const cookie = 'a_uid=12345; b_sid=abcdef; c_t=zzz'
+  assert('整串 Cookie 识别为 Cookie', __internals.credKindOf(cookie) === 'Cookie' && __internals.credKindOf('user=me; pass=pw') === 'Cookie', __internals.credKindOf(cookie))
+  r = await mockReq('POST', `/api/agent/chat/${cid}/reply`, { text: '', credentials: { value: cookie } })
   assert('reply 返回 ok', r && r.ok === true, r)
   r = await mockReq('GET', `/api/agent/chat/${cid}`)
+  const credMsg = r.messages.filter(m => m.role === 'user').pop()
+  assert('凭据用户消息记为「已发送凭据：Cookie」且不含原文', !!credMsg && /已发送凭据：Cookie/.test(credMsg.text) && !credMsg.text.includes('abcdef'), credMsg)
   assert('贴凭据后 running（探测接口）', r.status === 'running' && r.messages.some(m => m.kind === 'progress' && m.step === '探测接口'), r.status)
 
   await sleep(2600)
@@ -79,17 +90,39 @@ async function main() {
   const dm = r.messages.find(m => m.kind === 'draft')
   assert('草稿卡消息 ready', r.status === 'ready' && !!dm, r.status)
   assert('draft 字段 yaml/lint/trial', !!dm && typeof dm.draft.yaml === 'string' && Array.isArray(dm.draft.lint) && !!dm.draft.trial, dm && Object.keys(dm.draft || {}))
-  assert('lint 行号 + 试跑 success', dm && dm.draft.lint[0].line === 7 && dm.draft.trial.status === 'success', dm && dm.draft.lint)
+  assert('lint 行号 + 试跑 success + checkResult', dm && dm.draft.lint[0].line === 7 && dm.draft.trial.status === 'success' && typeof dm.draft.trial.checkResult === 'string', dm && dm.draft.lint)
+  assert('ready 会话无顶层 error', r.error === undefined, r.error)
 
   r = await mockReq('POST', `/api/agent/chat/${cid}/accept`, {})
-  assert('accept 返回 ok+taskId', r.ok === true && typeof r.taskId === 'string' && r.taskId.length > 0, r)
+  assert('accept 返回 ok+taskId+ruleId', r.ok === true && !!r.taskId && !!r.ruleId, r)
   r = await mockReq('GET', `/api/agent/chat/${cid}`)
-  assert('accept 后会话 accepted', r.status === 'accepted', r.status)
+  const accCard = r.messages.find(m => m.kind === 'card' && m.card && m.card.type === 'accepted')
+  assert('accept 后会话 accepted + 顶层 taskId/ruleId', r.status === 'accepted' && r.taskId === accCard.card.taskId && r.ruleId, { status: r.status, taskId: r.taskId })
+  assert('后端追加 card type=accepted（带 taskId/ruleId）', !!accCard && !!accCard.card.taskId && !!accCard.card.ruleId, accCard)
+  assert('草稿卡仍保留（按钮变「已加入」用）', r.messages.some(m => m.kind === 'draft'))
 
   r = await mockReq('POST', `/api/agent/chat/${cid}/contribute`, {})
   assert('contribute 返回 ok+content', r.ok === true && typeof r.content === 'string' && r.content.length > 20, r)
 
-  // ---- chat-failed：失败平静呈现 + 重试恢复 ----
+  // 删除：accepted 会话可删
+  r = await mockReq('DELETE', `/api/agent/chat/${cid}`)
+  assert('DELETE 会话返回 ok', r && r.ok === true, r)
+  r = await mockReq('GET', '/api/agent/chat/list')
+  assert('删除后不在列表里', !(r.sessions || []).some(s => s.id === cid), (r.sessions || []).map(s => s.id))
+  let errDel = null
+  try { await mockReq('GET', `/api/agent/chat/${cid}`) } catch (e) { errDel = e }
+  assert('删除后 GET 404', !!errDel && errDel.status === 404, errDel && errDel.status)
+
+  // ---- running 中的会话不能删 ----
+  r = await mockReq('POST', '/api/agent/chat', { text: '帮我打开 https://running-del.example 的签到' })
+  const rid = r.id
+  errDel = null
+  try { await mockReq('DELETE', `/api/agent/chat/${rid}`) } catch (e) { errDel = e }
+  assert('running 中 DELETE 返回 409', !!errDel && errDel.status === 409, errDel && errDel.status)
+  r = await mockReq('GET', `/api/agent/chat/${rid}`)
+  assert('running 中删除被拒后会话仍在', Array.isArray(r.messages), r)
+
+  // ---- chat-failed：AI text 是人话 + error card（technical 折叠）+ 重试恢复 ----
   store.set('aiMock', 'chat-failed')
   r = await mockReq('POST', '/api/agent/chat', { text: '帮我接入 https://b.com 的签到' })
   const fid = r.id
@@ -97,35 +130,44 @@ async function main() {
   await mockReq('POST', `/api/agent/chat/${fid}/reply`, { credentials: { value: 'cookie=x' } })
   await sleep(4600)
   r = await mockReq('GET', `/api/agent/chat/${fid}`)
-  assert('failed 终态 + error 明文', r.status === 'failed' && typeof r.error === 'string' && /Cloudflare/.test(r.error), r.status)
+  const errCard = r.messages.find(m => m.kind === 'card' && m.card && m.card.type === 'error')
+  const lastAiText = r.messages.filter(m => m.role === 'ai' && m.kind === 'text').pop()
+  assert('failed 终态 + 顶层 error 是技术细节', r.status === 'failed' && typeof r.error === 'string' && /403|Cloudflare/.test(r.error), r.status)
+  assert('失败时追加 card type=error（title/detail/technical）', !!errCard && !!errCard.card.title && !!errCard.card.detail && !!errCard.card.technical, errCard)
+  assert('失败时 AI 的 text 消息是人话（不含技术报错原文）', !!lastAiText && /没能接进来|防护/.test(lastAiText.text) && !/invalid character|exit status|<!DOCTYPE/.test(lastAiText.text), lastAiText && lastAiText.text)
+  assert('technical 才带报错原文', /invalid character/.test(errCard.card.technical), errCard.card.technical)
   await mockReq('POST', `/api/agent/chat/${fid}/reply`, { text: '重试' })
   await sleep(4600)
   r = await mockReq('GET', `/api/agent/chat/${fid}`)
   assert('重试后出草稿（ready）', r.status === 'ready' && r.messages.some(m => m.kind === 'draft'), r.status)
 
-  // ---- chat-409：已有会话进行中 ----
+  // ---- chat-409：已有会话 running ----
   store.set('aiMock', 'chat-409')
   let err409 = null
   try { await mockReq('POST', '/api/agent/chat', { text: '帮我接入 https://c.com 的签到' }) }
   catch (e) { err409 = e }
-  assert('409 带 status/data.id', !!err409 && err409.status === 409 && typeof err409.data.id === 'string', err409 && err409.status)
+  assert('409 带 status/data.{error,id,runningId}', !!err409 && err409.status === 409 && typeof err409.data.id === 'string' && err409.data.runningId === err409.data.id && !!err409.data.error, err409 && err409.status)
   r = await mockReq('GET', `/api/agent/chat/${err409.data.id}`)
-  assert('继续那个会话可打开', Array.isArray(r.messages) && ['running', 'waiting'].includes(r.status), r.status)
+  assert('继续那个会话可打开（running）', r.status === 'running' && Array.isArray(r.messages), r.status)
 
-  // ---- 开场白（无 URL）→ 补 URL 进入流程 ----
+  // ---- idle 纯对话：无 URL 首句 → AI 问网址 → 用户补 URL → 探索 ----
   store.set('aiMock', 'chat-happy')
-  r = await mockReq('POST', '/api/agent/chat', { text: '这个站要怎么接入？' })
+  r = await mockReq('POST', '/api/agent/chat', { text: '这个网站怎么自动签到？' })
   const qid = r.id
   r = await mockReq('GET', `/api/agent/chat/${qid}`)
-  assert('开场白引导补 URL', r.status === 'ready' && r.messages.some(m => m.role === 'ai' && /网站地址/.test(m.text || '')), r.status)
-  await mockReq('POST', `/api/agent/chat/${qid}/reply`, { text: '帮我接入 https://d.com 的签到' })
+  assert('无 URL 首句 → idle 会话（AI 问网址）', r.status === 'idle' && r.url === '' && r.messages.some(m => m.role === 'ai' && m.kind === 'text' && /网站地址/.test(m.text || '')), r.status)
+  assert('idle 会话无 error', r.error === undefined, r.error)
+  await mockReq('POST', `/api/agent/chat/${qid}/reply`, { text: '还是不知道怎么弄' })
   r = await mockReq('GET', `/api/agent/chat/${qid}`)
-  assert('补 URL 后进入探索流程', r.status === 'running' && Array.isArray(r.messages), r.status)
+  assert('追问后仍 idle，多一轮问答', r.status === 'idle' && r.messages.filter(m => m.role === 'user').length === 2 && r.messages.some(m => /还差一个网站地址/.test(m.text || '')), r.messages.map(m => m.role))
+  await mockReq('POST', `/api/agent/chat/${qid}/reply`, { text: '帮我打开 https://d.com 每天领积分' })
+  r = await mockReq('GET', `/api/agent/chat/${qid}`)
+  assert('补 URL 后进入探索流程（running，url 记录）', r.status === 'running' && r.url === 'https://d.com' && Array.isArray(r.messages), { status: r.status, url: r.url })
 
-  // ---- chat-list：多会话列表 + 切换 ----
+  // ---- chat-list：多会话列表 + 切换 + 删除 ----
   store.set('aiMock', 'chat-list')
   r = await mockReq('GET', '/api/agent/chat/list')
-  assert('chatList 返回 sessions 数组', Array.isArray(r.sessions) && r.sessions.length >= 3, r)
+  assert('chatList 返回 sessions 数组', Array.isArray(r.sessions) && r.sessions.length >= 4, r)
   const ss = r.sessions
   assert('sessions 字段齐全（id/title/status/stage/url/updatedAt/createdAt）',
     ss.every(s => s.id && typeof s.title === 'string' && typeof s.status === 'string'
@@ -136,15 +178,29 @@ async function main() {
   const pReady = preset('52pojie.cn')
   const pFail = preset('demo.example.org')
   const pAcc = preset('bbs.example.net')
-  assert('预置会话 ready/failed/accepted',
-    !!pReady && pReady.status === 'ready' && !!pFail && pFail.status === 'failed' && !!pAcc && pAcc.status === 'accepted',
+  const pIdle = ss.find(s => s.status === 'idle')
+  assert('预置会话 ready/failed/accepted/idle',
+    !!pReady && pReady.status === 'ready' && !!pFail && pFail.status === 'failed' && !!pAcc && pAcc.status === 'accepted' && !!pIdle && pIdle.url === '',
     ss.map(s => s.status + ':' + s.url))
-  assert('预置会话有标题', [pReady, pFail, pAcc].every(p => p && p.title.length > 0), [pReady, pFail, pAcc].map(p => p && p.title))
-  // 切换：每条预置会话都能按 id 打开，状态对得上
-  for (const p of [pReady, pFail, pAcc]) {
+  assert('预置会话有标题', [pReady, pFail, pAcc, pIdle].every(p => p && p.title.length > 0), [pReady, pFail, pAcc, pIdle].map(p => p && p.title))
+  // 切换：每条预置会话都能按 id 打开，状态对得上、messages 形状对
+  for (const p of [pReady, pFail, pAcc, pIdle]) {
     const g = await mockReq('GET', `/api/agent/chat/${p.id}`)
-    assert(`切换打开 ${p.status} 会话`, g.status === p.status && Array.isArray(g.messages) && g.messages.length > 0, g.status)
+    assert(`切换打开 ${p.status} 会话`, g.id === p.id && g.status === p.status && Array.isArray(g.messages) && g.messages.length > 0 && g.messages.every(msgShapeOk), g.status)
   }
+  // 删除预置的 failed 会话：列表移除 + GET 404
+  r = await mockReq('DELETE', `/api/agent/chat/${pFail.id}`)
+  assert('删除预置 failed 会话 ok', r.ok === true, r)
+  r = await mockReq('GET', '/api/agent/chat/list')
+  assert('删除后列表少一条', r.sessions.length === ss.length - 1 && !r.sessions.some(s => s.id === pFail.id), r.sessions.map(s => s.id))
+  errDel = null
+  try { await mockReq('DELETE', '/api/agent/chat/no-such-id') } catch (e) { errDel = e }
+  assert('删除不存在的会话 404', !!errDel && errDel.status === 404, errDel && errDel.status)
+
+  // ---- chat-idle：只有一条 idle 会话，首条就是 AI 引导语 ----
+  store.set('aiMock', 'chat-idle')
+  r = await mockReq('GET', '/api/agent/chat/list')
+  assert('chat-idle 只有一条 idle 会话', r.sessions.length === 1 && r.sessions[0].status === 'idle', r.sessions.map(s => s.status))
 
   // ---- chat-happy：列表里能看到刚发起的会话 ----
   store.set('aiMock', 'chat-happy')
