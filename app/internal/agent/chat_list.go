@@ -33,12 +33,31 @@ type ChatSummary struct {
 	CreatedAt int64  `json:"createdAt"`
 }
 
-// chatTitleOf 列表标题：用户首句（脱敏后的 Note）优先，其次站点地址。
+// chatTitleOf 列表标题：用户首句（脱敏后的 Note）优先，其次站点地址，
+// 最后回退到首条用户消息（Note 为空的会话）。统一截到 chatTitleLimit 个字符。
 func chatTitleOf(c *ChatSession) string {
 	if n := strings.TrimSpace(c.Note); n != "" {
-		return n
+		return clipTitle(n)
 	}
-	return c.URL
+	if u := strings.TrimSpace(c.URL); u != "" {
+		return clipTitle(u)
+	}
+	for _, m := range c.Messages {
+		if m.Role == ChatRoleUser && m.Kind == ChatKindText && strings.TrimSpace(m.Text) != "" {
+			return clipTitle(m.Text)
+		}
+	}
+	return c.ID
+}
+
+// clipTitle 把标题压成一行并截到 chatTitleLimit 个字符。
+func clipTitle(s string) string {
+	s = strings.Join(strings.Fields(strings.TrimSpace(s)), " ")
+	r := []rune(s)
+	if len(r) > chatTitleLimit {
+		return string(r[:chatTitleLimit]) + "…"
+	}
+	return s
 }
 
 // ListChatSummaries 返回全部会话的列表快照，按 UpdatedAt 倒序、最多 chatListLimit 条。

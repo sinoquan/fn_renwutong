@@ -94,6 +94,43 @@ func TestChatErrorIncludesBodySummary(t *testing.T) {
 	}
 }
 
+// 推理型模型把 <think> 思考段混进 content / reasoning_content：返回前必须剥掉。
+func TestThinkTagStripped(t *testing.T) {
+	cases := map[string]string{
+		"<think>先看看页面…</think>{\"a\":1}": `{"a":1}`,
+		"<think>没闭合，后面全是思考 {\"a\":1}":    "",
+		"前文<think>x</think>后文":           "前文后文",
+		"没有 think 标签":                    "没有 think 标签",
+		"<think>\n多行\n思考\n</think>\n答案":  "答案",
+	}
+	for in, want := range cases {
+		if got := StripThink(in); got != want {
+			t.Errorf("StripThink(%q) = %q, want %q", in, got, want)
+		}
+	}
+
+	// content 路径与 reasoning_content 兜底路径都走剥离。
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"<think>嗯</think>正文"}}]}`)
+	}))
+	defer srv.Close()
+	c := NewOpenAICompat(srv.URL, "k", "m")
+	out, err := c.Chat(context.Background(), ChatRequest{Messages: []Message{{Role: "user", Content: "hi"}}})
+	if err != nil || out != "正文" {
+		t.Fatalf("content 路径未剥离 think：out=%q err=%v", out, err)
+	}
+
+	srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"","reasoning_content":"<think>思考中"}}]}`)
+	}))
+	defer srv2.Close()
+	c2 := NewOpenAICompat(srv2.URL, "k", "m")
+	out2, err := c2.Chat(context.Background(), ChatRequest{Messages: []Message{{Role: "user", Content: "hi"}}})
+	if err != nil || out2 != "" {
+		t.Fatalf("reasoning_content 路径未剥离 think：out=%q err=%v", out2, err)
+	}
+}
+
 func TestChatMissingConfig(t *testing.T) {
 	c := NewOpenAICompat("https://example.com", "k", "  ")
 	if _, err := c.Chat(context.Background(), ChatRequest{}); err == nil {

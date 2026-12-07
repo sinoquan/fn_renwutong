@@ -1,12 +1,20 @@
 // Package agent 的对话式多轮引导（P0.1 改版核心）：用户把站点丢给 AI，AI 分轮引导
 // （要什么凭据、生成草稿、试跑结论），草稿确认后由 server 层真实入库。
 //
-// 会话状态（契约值逐字一致：running|waiting|ready|failed|accepted）：
+// 会话状态（契约值逐字一致：idle|running|waiting|ready|failed|accepted）：
 //
-//	running → (开场分析，需要凭据) waiting → (收到凭据) running → ready
+//	idle   → (用户发了网址) running → (开场分析，需要凭据) waiting → (收到凭据) running → ready
+//	running → (访问/分析失败) failed → (用户说「重试」) running → 重跑开场
 //	running → (试跑失败) failed → (用户反馈重试，预算 2 次) running → …
-//	ready  → (用户确认入库) accepted
-//	任何一步失败 → failed（消息里给中文原因，绝不造假成功）
+//	ready  → (用户点「加入我的任务」) accepted
+//	任何一步失败 → failed（消息里给人话 + 失败卡，error 字段放技术细节，绝不造假成功）
+//
+// 消息流人性化约定：
+//   - 失败时 AI 文本只放人话 detail，另出一张 card{type:error, title, detail, technical}；
+//     顶层 error 字段保留技术细节供前端折叠展示；
+//   - progress/draft/card 不进 LLM 历史（避免进度条污染上下文）；
+//   - 文本轮先落盘用户消息再调 LLM，LLM 失败用户消息也不丢；
+//   - 所有会话 goroutine 入口 recover：一个会话崩了只结束这个会话，不杀进程。
 //
 // 凭据安全（与 explore 同级硬约束）：
 //   - 凭据只存内存（json:"-"），绝不落盘、绝不下发、绝不进日志；
@@ -37,6 +45,8 @@ import (
 
 // 会话状态（API 契约字段值，逐字一致）。
 const (
+	// ChatStatusIdle 是纯对话态：没有在跑流水线，等用户说话（含「等用户发网址」）。
+	ChatStatusIdle     = "idle"
 	ChatStatusRunning  = "running"
 	ChatStatusWaiting  = "waiting"
 	ChatStatusReady    = "ready"
@@ -64,6 +74,19 @@ const (
 	ChatKindCard     = "card"
 )
 
+// 卡片类型（messages[].card.type，契约只有这两种）。
+const (
+	ChatCardAccepted = "accepted"
+	ChatCardError    = "error"
+)
+
+const (
+	// chatActionLabel 是入库按钮在对话里的统一叫法。
+	chatActionLabel = "加入我的任务"
+	// chatTitleLimit 会话列表标题长度上限（字符）。
+	chatTitleLimit = 30
+)
+
 const (
 	// chatTimeout 单轮流水线总时长上限（访问+分析+探测+草稿+试跑）。
 	chatTimeout = 12 * time.Minute
@@ -75,6 +98,19 @@ const (
 	chatTextLimit = 4000
 )
 
+// ChatCard 是消息里的结构化卡片。两种形态（契约逐字一致）：
+//   - {type:"accepted", taskId, ruleId}：规则已入库、任务已创建；
+//   - {type:"error", title, detail, technical}：失败卡，title/detail 给人看，
+//     technical 是技术细节（前端折叠展示）。
+type ChatCard struct {
+	Type      string `json:"type"`
+	Title     string `json:"title,omitempty"`
+	Detail    string `json:"detail,omitempty"`
+	Technical string `json:"technical,omitempty"`
+	TaskID    int64  `json:"taskId,omitempty"`
+	RuleID    string `json:"ruleId,omitempty"`
+}
+
 // ChatMessage 是会话里的一条消息。HasCreds 不下发：它只是历史构建的脱敏标记。
 type ChatMessage struct {
 	Role string `json:"role"` // ai | user
@@ -83,6 +119,8 @@ type ChatMessage struct {
 	Step string `json:"step,omitempty"` // progress 消息对应的步骤名（中文）
 	// Draft 仅 kind=draft 时有值：草稿卡片（yaml/lint/trial）。
 	Draft *Draft `json:"draft,omitempty"`
+	// Card 仅 kind=card 时有值：accepted / error 两种。
+	Card *ChatCard `json:"card,omitempty"`
 	// HasCreds 标记「这条消息已脱敏」。构建 LLM 历史时替换成统一占位符。
 	HasCreds bool  `json:"-"`
 	At       int64 `json:"at"`
@@ -91,7 +129,8 @@ type ChatMessage struct {
 // ChatSession 是一个对话式接入会话。
 // Credentials 与 Jar 只在内存（json:"-"）：值绝不落盘、绝不下发。
 type ChatSession struct {
-	ID       string        `json:"id"`
+	ID string `json:"id"`
+	// URL 可空：用户开场没给网址时为空，后续消息里出现网址再补上并启动探索。
 	URL      string        `json:"url"`
 	Note     string        `json:"note,omitempty"` // 用户第一句话（脱敏后），草稿生成的补充说明
 	Status   string        `json:"status"`
@@ -116,13 +155,14 @@ type ChatSession struct {
 }
 
 // ChatStartRequest 是 POST /api/agent/chat 的入参：text 是用户丢的任意文本
-// （含 URL，也可能夹带其他话），站点地址从里面提取。
+// （含 URL，也可能夹带其他话，也可能只是一句闲聊），站点地址从里面提取。
 type ChatStartRequest struct {
 	Text string `json:"text"`
 }
 
 // ChatReplyRequest 是 POST /api/agent/chat/:id/reply 的入参。
 // credentials 结构化字段优先；text 里贴的 cookie 由 LLM 提取兜底。
+// credentials 支持 {value:"整串"}：值含 ; 或 = 视为整串 Cookie 头。
 type ChatReplyRequest struct {
 	Text        string            `json:"text"`
 	Credentials map[string]string `json:"credentials"`
@@ -133,6 +173,8 @@ type chatTurn struct {
 	Reply string `json:"reply"`
 	// Retry 为 true 表示模型判断用户在反馈草稿问题，需要重试生成。
 	Retry bool `json:"retry"`
+	// Reopen 为 true 表示模型判断用户想重试「访问/分析站点」这一步（开场失败后）。
+	Reopen bool `json:"reopen"`
 	// Feedback 是 retry 时给草稿生成器的修正要点。
 	Feedback string `json:"feedback,omitempty"`
 	// Credentials 是模型从用户文本里提取出的凭据键值（兜底通道）。
@@ -156,10 +198,11 @@ func ParseChatTurn(raw string) (chatTurn, error) {
 }
 
 // ---------------------------------------------------------------------------
-// Service 扩展：发起 / 回复 / 读取 / 入库回写 / 投稿
+// Service 扩展：发起 / 回复 / 读取 / 入库回写 / 投稿 / 删除
 // ---------------------------------------------------------------------------
 
-// StartChat 创建一个会话并立即开跑「访问站点+分析页面」首轮。
+// StartChat 创建一个会话。text 里有 URL → 立即开跑「访问站点+分析页面」首轮；
+// 没有 URL → 进对话轮（AI 自我介绍并请用户发网址），轮末落 idle 等用户。
 // 与 explore.Start 同样的并发闸门模式：单并发，第二个 409（ErrChatBusy）。
 func (s *Service) StartChat(_ context.Context, req ChatStartRequest) (string, error) {
 	text := strings.TrimSpace(req.Text)
@@ -167,9 +210,6 @@ func (s *Service) StartChat(_ context.Context, req ChatStartRequest) (string, er
 		return "", fmt.Errorf("请描述要接入的站点（把网址发给我）")
 	}
 	u := extractSiteURL(text)
-	if u == "" {
-		return "", fmt.Errorf("没看懂站点地址：请发一条以 http:// 或 https:// 开头的网址")
-	}
 	set, err := s.prov.AISettings()
 	if err != nil {
 		return "", err
@@ -198,9 +238,18 @@ func (s *Service) StartChat(_ context.Context, req ChatStartRequest) (string, er
 		UpdatedAt:   now.Unix(),
 		Jar:         jar,
 	}
-	// 用户首句先按原文暂存为 Note（可能含凭据）：开场跑完会做一次脱敏回写。
+	// 用户首句先落盘（用户立刻能看到自己发的）。
+	//   - 有 URL：按原文暂存（它同时是分析环节的补充说明），开场跑完做一次脱敏回写；
+	//   - 无 URL：原文只给本轮 LLM，落盘版本立刻按形态脱敏。
+	rawText := truncateRunes(text, chatTextLimit)
+	stored := rawText
+	if u == "" {
+		sess.Stage = ChatStageIdle
+		stored = maskedUserText(rawText, nil)
+	}
 	sess.Messages = append(sess.Messages, ChatMessage{
-		Role: ChatRoleUser, Kind: ChatKindText, Text: truncateRunes(text, chatTextLimit), At: now.Unix(),
+		Role: ChatRoleUser, Kind: ChatKindText, Text: stored,
+		HasCreds: stored != rawText, At: now.Unix(),
 	})
 	s.chats[sess.ID] = sess
 	s.chatRunningID = sess.ID
@@ -210,13 +259,18 @@ func (s *Service) StartChat(_ context.Context, req ChatStartRequest) (string, er
 	ctx, cancel := context.WithTimeout(context.Background(), chatTimeout)
 	go func() {
 		defer cancel()
-		s.chatOpen(ctx, sess, set)
+		defer s.chatRecover(sess)
+		if u != "" {
+			s.chatOpen(ctx, sess, set)
+			return
+		}
+		s.chatActionTurn(ctx, sess, set, rawText, ChatStatusIdle, 0)
 	}()
 	return sess.ID, nil
 }
 
 // ReplyChat 处理用户的一轮回复：结构化凭据走探测→草稿→试跑流水线，
-// 纯文本走 LLM 对话轮（它可以提取凭据、请求重试、或只是回答问题）。
+// 纯文本走 LLM 对话轮（它可以提取凭据、补网址、请求重试/重开、或只是回答问题）。
 func (s *Service) ReplyChat(_ context.Context, id string, req ChatReplyRequest) error {
 	text := strings.TrimSpace(req.Text)
 	creds := normalizeCreds(req.Credentials)
@@ -241,7 +295,7 @@ func (s *Service) ReplyChat(_ context.Context, id string, req ChatReplyRequest) 
 	}
 	if sess.Status == ChatStatusAccepted {
 		s.mu.Unlock()
-		return fmt.Errorf("该会话已确认入库，如需重新接入请开新会话")
+		return fmt.Errorf("该会话已加入任务，如需重新接入请开新会话")
 	}
 	if s.chatRunningID != "" {
 		s.mu.Unlock()
@@ -249,9 +303,10 @@ func (s *Service) ReplyChat(_ context.Context, id string, req ChatReplyRequest) 
 	}
 	now := s.now()
 	// prevStatus 是这一轮开始前的状态：对外一律置 running（本轮在处理中），
-	// 轮内用 prevStatus 判断能否重试、轮结束恢复到它。
+	// 轮内用 prevStatus 判断能否重试/重开、轮结束恢复到它。
 	prevStatus := sess.Status
 	withCreds := false
+	userMsgIdx := -1
 	if len(creds) > 0 {
 		// 结构化凭据：直接合并进会话（值只进内存），用户消息以脱敏形式存盘。
 		// 凭据路径直接进流水线，状态在这里置 running。
@@ -271,6 +326,16 @@ func (s *Service) ReplyChat(_ context.Context, id string, req ChatReplyRequest) 
 		})
 		sess.Stage = ChatStageProbe
 		withCreds = true
+	} else {
+		// 文本轮：用户消息先落盘（按形态脱敏），再进 goroutine 调 LLM。
+		rawText := truncateRunes(text, chatTextLimit)
+		stored := maskedUserText(rawText, nil)
+		userMsgIdx = len(sess.Messages)
+		sess.Messages = append(sess.Messages, ChatMessage{
+			Role: ChatRoleUser, Kind: ChatKindText, Text: stored,
+			HasCreds: stored != rawText, At: now.Unix(),
+		})
+		sess.Stage = ChatStageIdle
 	}
 	sess.Status = ChatStatusRunning
 	sess.Error = ""
@@ -281,11 +346,12 @@ func (s *Service) ReplyChat(_ context.Context, id string, req ChatReplyRequest) 
 	ctx, cancel := context.WithTimeout(context.Background(), chatTimeout)
 	go func() {
 		defer cancel()
+		defer s.chatRecover(sess)
 		if withCreds {
 			s.chatPipeline(ctx, sess, set, "")
-		} else {
-			s.chatActionTurn(ctx, sess, set, truncateRunes(text, chatTextLimit), prevStatus)
+			return
 		}
+		s.chatActionTurn(ctx, sess, set, truncateRunes(text, chatTextLimit), prevStatus, userMsgIdx)
 	}()
 	return nil
 }
@@ -309,6 +375,8 @@ func (s *Service) ChatRunningID() string {
 	return s.chatRunningID
 }
 
+// DeleteChat 见 chat_delete.go（be-sys 并行交付：内存项 + 磁盘文件一并删除）。
+
 // AcceptChat 校验会话可入库并乐观置 accepted。
 // server 层随后写 user_rules、建任务；任一步失败用 ChatAcceptRollback 回滚。
 func (s *Service) AcceptChat(id string) (*ChatSession, error) {
@@ -319,7 +387,7 @@ func (s *Service) AcceptChat(id string) (*ChatSession, error) {
 		return nil, ErrNotFound
 	}
 	if c.Status == ChatStatusAccepted {
-		return nil, fmt.Errorf("该会话已确认入库")
+		return nil, fmt.Errorf("该会话已加入任务")
 	}
 	if c.Status == ChatStatusRunning {
 		return nil, fmt.Errorf("会话正在处理中，请等这一轮结束后再确认")
@@ -337,7 +405,9 @@ func (s *Service) AcceptChat(id string) (*ChatSession, error) {
 	return cloneChat(c), nil
 }
 
-// MarkChatAccepted 把入库结果写回会话（任务 ID + 规则 ID），并给用户一条确认消息。
+// MarkChatAccepted 把入库结果写回会话（任务 ID + 规则 ID）。
+// 只出一张 accepted 卡（规则 ID 只在 card 结构里，文案不给用户看内部 ID），
+// 不再追加重复的 text 消息。
 func (s *Service) MarkChatAccepted(id string, taskID int64, ruleID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -349,7 +419,8 @@ func (s *Service) MarkChatAccepted(id string, taskID int64, ruleID string) error
 	c.RuleID = ruleID
 	c.Messages = append(c.Messages, ChatMessage{
 		Role: ChatRoleAI, Kind: ChatKindCard,
-		Text: fmt.Sprintf("规则已入库（%s），并创建了每日任务 #%d，窗口 08:00-22:00。到「任务」页就能看到它。", ruleID, taskID),
+		Text: fmt.Sprintf("已加入「我的任务」，并创建了每日任务 #%d（每天自动执行，窗口 08:00-22:00）。到「任务」页就能看到它。", taskID),
+		Card: &ChatCard{Type: ChatCardAccepted, TaskID: taskID, RuleID: ruleID},
 		At:   s.now().Unix(),
 	})
 	s.persistChatLocked(c)
@@ -370,7 +441,7 @@ func (s *Service) ChatAcceptRollback(id, reason string) error {
 	c.RuleID = ""
 	c.Messages = append(c.Messages, ChatMessage{
 		Role: ChatRoleAI, Kind: ChatKindText,
-		Text: "入库失败：" + reason + "。草稿还在，可以直接再试一次。",
+		Text: "加入任务失败：" + reason + "。草稿还在，可以直接再试一次。",
 		At:   s.now().Unix(),
 	})
 	s.persistChatLocked(c)
@@ -403,18 +474,34 @@ func (s *Service) ClearCredentials(id string) {
 	}
 }
 
-// normalizeCreds 复制并清洗一份凭据：去空键空值、修剪空白。
+// normalizeCreds 复制并清洗一份凭据：去空键空值、修剪空白，并识别整串 Cookie。
+//
+// 前端「凭据」输入框提交的是 {value:"整串"}。值含 ; 或 = 就是整串 Cookie 头
+// （"a=1; b=2"），键名归一成 cookie；否则当单值保留原键名（挂成 cookie 名值对）。
+// 其他非 cookie 类键（authorization / x-* 除外）的值里出现 ; 也按整串 Cookie 处理 ——
+// 以前这种值会落进 default 分支拼成 "value=整串"，整串被当成一个 cookie 名值对，
+// 登录态必失效。
 func normalizeCreds(in map[string]string) map[string]string {
 	if len(in) == 0 {
 		return nil
 	}
 	out := map[string]string{}
 	for k, v := range in {
-		k = strings.TrimSpace(k)
+		k = strings.ToLower(strings.TrimSpace(k))
 		v = strings.TrimSpace(v)
-		if k != "" && v != "" {
-			out[k] = v
+		if k == "" || v == "" {
+			continue
 		}
+		switch {
+		case k == "value" && looksLikeCookieHeader(v):
+			k = "cookie"
+		case k == "cookies" || k == "cookie_str":
+			k = "cookie"
+		case k != "cookie" && k != "authorization" && k != "value" &&
+			!strings.HasPrefix(k, "x-") && !strings.HasPrefix(k, "x_") && strings.Contains(v, ";"):
+			k = "cookie"
+		}
+		out[k] = v
 	}
 	if len(out) == 0 {
 		return nil
@@ -458,39 +545,48 @@ func extractSiteURL(text string) string {
 // 首轮：访问站点 + 分析页面 + 开场引导
 // ---------------------------------------------------------------------------
 
-// chatOpen 是会话的第一轮：访问 + 分析 → 开场消息 → 需要凭据则 waiting 等用户，
-// 不需要则直接进探测→草稿流水线。
+// chatOpen 是会话的探索开场（首次与「重试」重开共用）：访问 + 分析 → 开场消息 →
+// 需要凭据且用户没给则 waiting 等用户，否则直接进探测→草稿流水线。
+// 任何一步失败都经 humanizeError 落人话 + 失败卡。
 func (s *Service) chatOpen(ctx context.Context, sess *ChatSession, set AISettings) {
 	llm := s.factory(set)
+	s.ensureJar(sess)
+	s.mu.Lock()
+	sess.Stage = ChatStageAnalyze
+	s.persistChatLocked(sess)
+	s.mu.Unlock()
 	mainHost := mainDomain(sess.URL)
 	allowed := []string{mainHost}
 
 	s.chatProgress(sess, ChatStageAnalyze, StepVisit, "正在访问站点…")
 	home, err := fetchPage(ctx, s.nc, sess.URL, allowed, sess.Jar, nil)
 	if err != nil {
-		s.chatFail(sess, "访问站点失败："+shortMsg(err.Error()),
-			"这个地址现在打不开（"+shortMsg(err.Error())+"）。可以稍后回复「继续」让我再试，或确认一下地址是否正确。")
+		s.chatFail(sess, fmt.Errorf("访问站点失败: %w", err),
+			"你可以说「重试」，或换个网址再试。")
 		return
 	}
 	s.chatProgress(sess, ChatStageAnalyze, StepAnalyze, fmt.Sprintf("已访问站点（HTTP %d），AI 正在分析页面结构…", home.status))
 	an, aerr := s.analyzePage(ctx, llm, tmpRun(sess), home.body)
 	if aerr != nil {
-		s.chatFail(sess, "AI 分析失败："+shortMsg(aerr.Error()),
-			"AI 没能分析这个页面（"+shortMsg(aerr.Error())+"）。可以稍后回复「继续」让我再试。")
+		s.chatFail(sess, fmt.Errorf("AI 分析失败: %w", aerr),
+			"你可以说「重试」，或换个网址再试。")
 		return
 	}
-	// 分析结果持锁发布；用户首句可能带凭据，这里顺带脱敏回写。
-	uncensored := maskedUserText(sess.Note, nil)
-	userMasked := uncensored != sess.Note
+	// 分析结果持锁发布；用户首句可能带凭据，这里顺带脱敏回写（只改仍是原文的那条）。
 	s.mu.Lock()
+	rawNote := sess.Note
+	uncensored := maskedUserText(rawNote, nil)
+	userMasked := uncensored != rawNote
 	sess.Analysis = &an
 	sess.Note = uncensored
 	for i := range sess.Messages {
-		if sess.Messages[i].Role == ChatRoleUser && sess.Messages[i].Kind == ChatKindText {
+		if sess.Messages[i].Role == ChatRoleUser && sess.Messages[i].Kind == ChatKindText &&
+			sess.Messages[i].Text == rawNote {
 			sess.Messages[i].Text = uncensored
 			sess.Messages[i].HasCreds = userMasked
 		}
 	}
+	hasCreds := len(sess.Credentials) > 0
 	s.persistChatLocked(sess)
 	s.mu.Unlock()
 
@@ -504,7 +600,7 @@ func (s *Service) chatOpen(ctx context.Context, sess *ChatSession, set AISetting
 		intro.WriteString(fmt.Sprintf("我找到了 %d 个可能的任务入口（签到/打卡类）。\n\n", len(an.SigninHints)))
 	}
 	if len(an.FieldsNeeded) > 0 {
-		intro.WriteString("要完成打卡，我还需要你的登录凭据：\n")
+		intro.WriteString("要完成打卡，我需要你的登录凭据：\n")
 		for _, f := range an.FieldsNeeded {
 			label := firstNonEmpty(f.Label, f.Key)
 			line := "· " + label + "：" + firstNonEmpty(f.Why, "任务接口需要")
@@ -513,9 +609,15 @@ func (s *Service) chatOpen(ctx context.Context, sess *ChatSession, set AISetting
 			}
 			intro.WriteString(line + "\n")
 		}
-		intro.WriteString("\n直接把值贴出来回复我就行；凭据只保存在本机，不会出现在聊天记录里。")
+		if !hasCreds {
+			intro.WriteString("\n直接把值贴出来回复我就行；凭据只保存在本机，不会出现在聊天记录里。")
+			s.chatAppend(sess, ChatRoleAI, ChatKindText, intro.String())
+			s.chatEndRound(sess, ChatStatusWaiting, "")
+			return
+		}
+		intro.WriteString("\n你已经提供了凭据，我直接开始生成规则草稿。")
 		s.chatAppend(sess, ChatRoleAI, ChatKindText, intro.String())
-		s.chatEndRound(sess, ChatStatusWaiting, "")
+		s.chatPipeline(ctx, sess, set, "")
 		return
 	}
 	intro.WriteString("看起来这个站不需要凭据，我直接开始生成规则草稿。")
@@ -527,16 +629,45 @@ func (s *Service) chatOpen(ctx context.Context, sess *ChatSession, set AISetting
 // 流水线：探测 → 草稿 → 验证（开场与重试共用）
 // ---------------------------------------------------------------------------
 
-// chatPipeline 是探测→草稿→试跑的公共后半段。调用方保证分析已就绪
-// （会话凭据缺失时不要进这里）。feedback 非空表示用户反馈驱动的重试。
+// chatPipeline 是探测→草稿→试跑的公共后半段。feedback 非空表示用户反馈驱动的重试。
+//
+// Analysis nil 守卫：会话可能是重启恢复/开场失败后直接送来凭据的，分析结果缺失时
+// 先重跑 chatOpen（它会自己决定 waiting / 失败 / 继续流水线），绝不对 nil 解引用。
 func (s *Service) chatPipeline(ctx context.Context, sess *ChatSession, set AISettings, feedback string) {
 	llm := s.factory(set)
+	s.mu.Lock()
+	an := sess.Analysis
+	creds := len(sess.Credentials)
+	s.mu.Unlock()
+	if an == nil {
+		s.chatOpen(ctx, sess, set)
+		// chatOpen 成功且无需等凭据时它自己已经跑完整条流水线并释放并发位；
+		// 仍在 running 才是「分析有了、等这里接着跑」的情况。
+		if s.ChatRunningID() != sess.ID {
+			return
+		}
+		s.mu.Lock()
+		an = sess.Analysis
+		creds = len(sess.Credentials)
+		s.mu.Unlock()
+		if an == nil {
+			// 理论上到不了这里（chatOpen 失败会 chatFail 并释放并发位）；
+			// 真到了就按人话收尾，绝不空指针。
+			s.chatFail(sess, errors.New("站点分析结果缺失，无法继续生成草稿"), "你可以说「重试」。")
+			return
+		}
+		if len(an.FieldsNeeded) > 0 && creds == 0 {
+			s.chatEndRound(sess, ChatStatusWaiting, "")
+			return
+		}
+	}
+	s.ensureJar(sess)
 	mainHost := mainDomain(sess.URL)
 	allowed := []string{mainHost}
 
 	// 1. 探测接口（带凭据；上一轮结果不复用——凭据或站点状态可能已变化）。
 	s.chatProgress(sess, ChatStageProbe, StepProbe, "正在探测任务接口…")
-	probes := s.probeHints(ctx, tmpRun(sess), allowed, sess.Jar, sess.Analysis.SigninHints)
+	probes := s.probeHints(ctx, tmpRun(sess), allowed, sess.Jar, an.SigninHints)
 	s.mu.Lock()
 	sess.Probes = probes
 	s.persistChatLocked(sess)
@@ -552,10 +683,11 @@ func (s *Service) chatPipeline(ctx context.Context, sess *ChatSession, set AISet
 
 	// 2. 生成规则草稿。
 	s.chatProgress(sess, ChatStageDraft, StepDraft, "AI 正在生成规则草稿…")
-	yamlText, err := s.draftCore(ctx, llm, tmpRun(sess), sess.Analysis, probes, feedback)
+	yamlText, err := s.draftCore(ctx, llm, tmpRun(sess), an, probes, feedback)
 	if err != nil {
-		s.chatFail(sess, "AI 生成规则失败："+shortMsg(err.Error()),
-			"草稿生成失败了（"+shortMsg(err.Error())+"）。可以回复一句哪里不满意，我还有 "+strconv.Itoa(sess.RetryBudget)+" 次重试机会。")
+		s.chatFail(sess, fmt.Errorf("AI 生成规则失败: %w", err),
+			"直接回复哪里不对（或站点实际返回了什么），我来修正，还剩 "+
+				strconv.Itoa(sess.RetryBudget)+" 次重试机会。")
 		return
 	}
 
@@ -569,7 +701,7 @@ func (s *Service) chatPipeline(ctx context.Context, sess *ChatSession, set AISet
 		s.chatAppend(sess, ChatRoleAI, ChatKindText,
 			"试跑结论：✅ "+trialLabel(draft.Trial.Status)+
 				checkPart(draft.Trial)+
-				"\n\n确认没问题就点「确认入库」，我会把它存成你自己的规则并创建每日任务；有问题直接回复哪里不对，我来改。")
+				"\n\n确认没问题就点「"+chatActionLabel+"」，我会把它存成你自己的规则并创建每日任务；有问题直接回复哪里不对，我来改。")
 	} else {
 		s.chatSetDraft(sess, draft, ChatStatusFailed, "")
 		s.chatAppend(sess, ChatRoleAI, ChatKindText,
@@ -597,19 +729,26 @@ func checkPart(t Trial) string {
 // 对话轮：纯文本输入的处理
 // ---------------------------------------------------------------------------
 
-// chatActionTurn 处理用户的一轮文本：送最近 20 条历史给 LLM，
-// 按它的动作分派（提取凭据 / 重试草稿 / 纯回复）。
+// chatActionTurn 处理用户的一轮文本：送最近历史给 LLM，按它的动作分派
+// （补网址 → 开场 / 提取凭据 → 流水线 / 重开开场 / 重试草稿 / 纯回复）。
+//
+// 调用方已把用户消息落盘在 Messages[userMsgIdx]（先落盘再调 LLM，LLM 失败用户消息
+// 也不丢）；本轮 LLM 原文临时拼进上下文（它要看到原文才能提取凭据），返回后
+// 再按解析结果把那条消息脱敏回写 —— 凭据值绝不进会话历史。
 // prevStatus 是本轮开始前的会话状态：重试判断与轮末恢复都以它为准。
 func (s *Service) chatActionTurn(ctx context.Context, sess *ChatSession, set AISettings,
-	userText, prevStatus string) {
+	userText, prevStatus string, userMsgIdx int) {
 	llm := s.factory(set)
-	// 本轮用户原文临时拼进上下文（LLM 要看到原文才能提取凭据）；
-	// 存盘版本按解析结果脱敏 —— 凭据值绝不进会话历史。
-	history := s.chatHistoryForLLM(sess)
+	// 会话还没网址且这句话里有 → 补上并启动探索（不依赖模型是否配合）。
+	pendingURL := ""
+	if s.chatURLOf(sess) == "" {
+		pendingURL = extractSiteURL(userText)
+	}
+	history := s.chatHistoryForLLM(sess, userMsgIdx)
 	history = append(history, ai.Message{Role: ChatRoleUser, Content: userText})
 
 	raw, err := ai.ChatJSON(ctx, llm, ai.ChatRequest{
-		System:      chatSystemPrompt(sess),
+		System:      chatSystemPrompt(sess, pendingURL),
 		Messages:    history,
 		Temperature: 0.3,
 		MaxTokens:   2000,
@@ -617,32 +756,34 @@ func (s *Service) chatActionTurn(ctx context.Context, sess *ChatSession, set AIS
 		_, perr := ParseChatTurn(raw)
 		return perr
 	})
-	if err != nil {
-		// 网络故障或两次解析都失败：如实回一句，响应片段在错误里，用户可以再发。
-		s.chatAppend(sess, ChatRoleAI, ChatKindText,
-			"这条回复出了问题（"+shortMsg(err.Error())+"）。请再发一次。")
-		s.chatEndRound(sess, prevStatus, "")
-		return
+	var turn chatTurn
+	if err == nil {
+		turn, _ = ParseChatTurn(raw)
 	}
-	turn, _ := ParseChatTurn(raw)
 	reply := strings.TrimSpace(turn.Reply)
-	if reply == "" {
+	if reply == "" && err == nil {
 		reply = "好的。"
 	}
 
 	// 凭据提取：LLM 返回的凭据 + 文本脱敏判定。
 	extracted := normalizeCreds(turn.Credentials)
-	masked := maskedUserText(userText, extracted)
 	credNames := credentialNames(extracted)
 
 	s.mu.Lock()
-	sess.Messages = append(sess.Messages, ChatMessage{
-		Role: ChatRoleUser, Kind: ChatKindText, Text: masked,
-		HasCreds: len(extracted) > 0, At: s.now().Unix(),
-	})
-	sess.Messages = append(sess.Messages, ChatMessage{
-		Role: ChatRoleAI, Kind: ChatKindText, Text: reply, At: s.now().Unix(),
-	})
+	if userMsgIdx >= 0 && userMsgIdx < len(sess.Messages) {
+		cur := sess.Messages[userMsgIdx].Text
+		masked := maskedUserText(userText, extracted)
+		// 落盘时已按形态预脱敏的，模型没提取出凭据就继续保持隐藏。
+		if masked != userText || cur == userText {
+			sess.Messages[userMsgIdx].Text = masked
+		}
+		sess.Messages[userMsgIdx].HasCreds = len(extracted) > 0 || sess.Messages[userMsgIdx].Text != userText
+	}
+	if err == nil {
+		sess.Messages = append(sess.Messages, ChatMessage{
+			Role: ChatRoleAI, Kind: ChatKindText, Text: reply, At: s.now().Unix(),
+		})
+	}
 	if len(extracted) > 0 {
 		if sess.Credentials == nil {
 			sess.Credentials = map[string]string{}
@@ -650,18 +791,57 @@ func (s *Service) chatActionTurn(ctx context.Context, sess *ChatSession, set AIS
 		for k, v := range extracted {
 			sess.Credentials[k] = v
 		}
-		s.persistChatLocked(sess)
-		s.mu.Unlock()
-		// 用户文本里贴了凭据且模型提取成功 → 直接进流水线。
+	}
+	if pendingURL != "" {
+		sess.URL = pendingURL
+		sess.Stage = ChatStageAnalyze
+		// 这句话往往就是用户对站点的真实描述，补进 Note 给分析环节当说明。
+		sess.Note = truncateRunes(strings.TrimSpace(sess.Note+"\n"+
+			maskedUserText(userText, extracted)), chatTextLimit)
+	}
+	s.persistChatLocked(sess)
+	s.mu.Unlock()
+
+	if err != nil {
+		// 网络故障或两次解析都失败：人话 + 失败卡；有网址要开就照常开。
+		s.chatAppendError(sess, err, "你可以再发一次，或稍后说「重试」。")
+		if pendingURL != "" {
+			s.chatOpen(ctx, sess, set)
+			return
+		}
+		s.chatEndRound(sess, prevStatus, "")
+		return
+	}
+	if len(extracted) > 0 && s.chatURLOf(sess) != "" {
+		// 用户文本里贴了凭据且模型提取成功 → 直接进流水线（Analysis nil 由它守卫）。
 		s.chatAppend(sess, ChatRoleAI, ChatKindProgress,
 			"收到凭据（"+strings.Join(credNames, "、")+"），开始探测与生成草稿…")
 		s.chatPipeline(ctx, sess, set, "")
 		return
 	}
-	s.persistChatLocked(sess)
-	s.mu.Unlock()
+	if pendingURL != "" {
+		s.chatProgress(sess, ChatStageAnalyze, StepVisit, "收到网址，我先去看看这个站…")
+		s.chatOpen(ctx, sess, set)
+		return
+	}
 
-	// 重试分派：模型请求重试且预算未耗尽、本轮开始前不在处理中。
+	// 重开开场：访问/分析失败后用户说「重试」。模型置 reopen=true 即重开；
+	// 分析结果缺失时用户明说「重试/继续/再试」也兜底重开（模型漏判不再让用户卡死）。
+	s.mu.Lock()
+	analysisNil := sess.Analysis == nil
+	s.mu.Unlock()
+	if s.chatURLOf(sess) != "" && (turn.Reopen || (analysisNil && wantsReopen(userText))) &&
+		prevStatus != ChatStatusRunning {
+		s.mu.Lock()
+		sess.Stage = ChatStageAnalyze
+		s.persistChatLocked(sess)
+		s.mu.Unlock()
+		s.chatProgress(sess, ChatStageAnalyze, StepVisit, "好，我重新访问站点…")
+		s.chatOpen(ctx, sess, set)
+		return
+	}
+
+	// 重试草稿：模型请求重试且预算未耗尽、本轮开始前不在处理中。
 	if turn.Retry && sess.RetryBudget > 0 &&
 		(prevStatus == ChatStatusFailed || prevStatus == ChatStatusReady || prevStatus == ChatStatusWaiting) {
 		feedback := strings.TrimSpace(turn.Feedback)
@@ -675,7 +855,24 @@ func (s *Service) chatActionTurn(ctx context.Context, sess *ChatSession, set AIS
 			return
 		}
 	}
+	if prevStatus == ChatStatusRunning || prevStatus == "" {
+		prevStatus = ChatStatusIdle
+	}
 	s.chatEndRound(sess, prevStatus, "")
+}
+
+// wantsReopen 判断用户这句话是不是在要求重试开场（「继续」「重试」「再试一次」之类）。
+func wantsReopen(text string) bool {
+	low := strings.ToLower(strings.TrimSpace(text))
+	if low == "" {
+		return false
+	}
+	for _, kw := range []string{"重试", "再试", "继续", "接着", "retry", "again", "go on"} {
+		if strings.Contains(low, kw) {
+			return true
+		}
+	}
+	return false
 }
 
 // chatConsumeRetry 消耗一次重试预算并把会话置回运行态。预算耗尽返回 false。
@@ -699,52 +896,64 @@ func (s *Service) chatConsumeRetry(sess *ChatSession) bool {
 
 // chatHistoryForLLM 构建送 LLM 的最近历史（最多 chatHistoryLimit 条）。硬约束：
 //   - 带凭据的用户消息一律替换成占位符（凭据值绝不进 LLM 上下文）；
-//   - 草稿卡片折叠成一行结论（YAML 太长会挤爆上下文）；
-//   - 进度消息保留（模型需要知道后台做到哪一步了）。
-func (s *Service) chatHistoryForLLM(sess *ChatSession) []ai.Message {
+//   - 只送 kind=text 的消息：progress / draft / card 是给用户看的过程事件，
+//     不进上下文（进度条把对话切碎、草稿 YAML 挤爆上下文都是历史问题）；
+//   - skipIdx 是本轮用户消息已落盘的下标：它由调用方原文临时拼进去，这里跳过。
+func (s *Service) chatHistoryForLLM(sess *ChatSession, skipIdx int) []ai.Message {
 	s.mu.Lock()
-	msgs := make([]ChatMessage, len(sess.Messages))
-	copy(msgs, sess.Messages)
+	msgs := make([]ChatMessage, 0, len(sess.Messages))
+	for i, m := range sess.Messages {
+		if i == skipIdx || m.Kind != ChatKindText {
+			continue
+		}
+		msgs = append(msgs, m)
+	}
 	s.mu.Unlock()
 	if len(msgs) > chatHistoryLimit {
 		msgs = msgs[len(msgs)-chatHistoryLimit:]
 	}
 	out := make([]ai.Message, 0, len(msgs))
 	for _, m := range msgs {
-		switch {
-		case m.Kind == ChatKindDraft:
-			out = append(out, ai.Message{Role: ChatRoleAI, Content: "[已生成规则草稿卡片（YAML+试跑结论），详见系统提示里的最新结论]"})
-		case m.Kind == ChatKindCard:
-			out = append(out, ai.Message{Role: ChatRoleAI, Content: m.Text})
-		case m.HasCreds:
+		if m.HasCreds {
 			out = append(out, ai.Message{Role: m.Role, Content: "[用户已提供凭据，值保密]"})
-		default:
-			out = append(out, ai.Message{Role: m.Role, Content: m.Text})
+			continue
 		}
+		out = append(out, ai.Message{Role: m.Role, Content: m.Text})
 	}
 	return out
 }
 
-// chatSystemPrompt 是对话轮的系统提示：动作约定 + 会话上下文（状态/探测摘要）。
-func chatSystemPrompt(sess *ChatSession) string {
+// chatSystemPrompt 是对话轮的系统提示：动作约定 + 会话上下文（状态/探测摘要/最近错误）。
+// pendingURL 非空表示本轮消息里出现了网址、系统会自动开始探索，模型只需简短回应。
+func chatSystemPrompt(sess *ChatSession, pendingURL string) string {
 	var sb strings.Builder
-	sb.WriteString(`你是任务通的接入助手，正在聊天里帮用户把一个站点接入自动打卡。
+	sb.WriteString(`你是任务通的接入助手，正在聊天里帮用户把一个站点接入自动打卡（每日签到、积分领取等）。语气像正常聊天：简短、口语化、不堆列表，中文回答。
 你能做的动作：
-1. 用中文简短回答用户的问题、解释草稿结论；
+1. 回答用户的问题、解释草稿结论；
 2. 用户贴了凭据（Cookie/Token 等键值）时，把它整理进 credentials 字段返回；
-3. 用户指出草稿有问题时，置 retry=true 并用 feedback 概括要修正什么。
+3. 用户指出草稿有问题时，置 retry=true 并用 feedback 概括要修正什么；
+4. 访问站点/分析页面失败后，用户说「继续」「重试」「再试」时，置 reopen=true 让我重新访问站点；
+5. 用户还没给网址时，用一两句话介绍你能做什么（把站点接成每日自动任务），并请用户发一个网址，给个示例：「帮我打开 xxx.com，然后做每日积分领取」。这时不要编造任何站点分析结论。
 
-只输出一个 JSON 对象，不要围栏、不要解释文字：
-{"reply": "给用户看的中文回复（必填）", "retry": false, "feedback": "retry=true 时给生成器的修正要点", "credentials": {"字段名": "值"}, "needCredentials": ["还缺的凭据字段名"]}
+只输出一个 JSON 对象，不要围栏、不要解释文字、不要输出思考过程：
+{"reply": "给用户看的中文回复（必填）", "retry": false, "reopen": false, "feedback": "retry=true 时给生成器的修正要点", "credentials": {"字段名": "值"}, "needCredentials": ["还缺的凭据字段名"]}
 
 规则：
-- reply 必须有值；retry 只在用户明确反馈草稿问题时才为 true。
-- 用户贴的凭据要完整整理进 credentials（键名用小写英文，如 cookie）；整理不出来就在 reply 里教用户怎么贴。
+- reply 必须有值，一两句话即可；retry 只在用户明确反馈草稿问题时才为 true；reopen 只在用户想重试访问/分析站点时才为 true。
+- 用户贴的凭据要完整整理进 credentials（键名用小写英文，如 cookie；整串 Cookie 头键名用 cookie）；整理不出来就在 reply 里教用户怎么贴。
 - 绝不编造凭据值；绝不主动复述用户贴过的凭据内容。
 - 绝不输出规则 YAML —— 草稿由专门的生成环节产出。
+- 提到入库按钮时叫「` + chatActionLabel + `」；失败后不要说「回复继续让我再试」，改成「你可以说「重试」，或换个网址」。
 `)
 	sb.WriteString("\n当前会话上下文：\n")
-	sb.WriteString("站点地址：" + sess.URL + "\n")
+	if sess.URL != "" {
+		sb.WriteString("站点地址：" + sess.URL + "\n")
+	} else {
+		sb.WriteString("站点地址：（用户还没给网址）\n")
+	}
+	if pendingURL != "" {
+		sb.WriteString("用户这句话里给了网址 " + pendingURL + "，系统会自动开始访问和分析，你只需简短回应。\n")
+	}
 	if sess.Analysis != nil {
 		sb.WriteString("站点识别名：" + firstNonEmpty(sess.Analysis.SiteName, "未知") + "\n")
 	}
@@ -760,6 +969,13 @@ func chatSystemPrompt(sess *ChatSession) string {
 			sb.WriteString("（" + sess.Draft.Trial.CheckResult + "）")
 		}
 		sb.WriteString("\n")
+	}
+	if sess.Status == ChatStatusFailed && sess.Error != "" {
+		if sess.Analysis == nil {
+			sb.WriteString("最近一次失败：站点访问或分析没成功（" + shortMsg(sess.Error) + "）。用户说重试就 reopen=true。\n")
+		} else {
+			sb.WriteString("最近一次失败：" + shortMsg(sess.Error) + "\n")
+		}
 	}
 	if sess.RetryBudget <= 0 {
 		sb.WriteString("重试预算已用完：本轮不能 retry，只能解释或建议用户开新会话。\n")
@@ -794,6 +1010,30 @@ func chatProbeSummary(probes []ProbeResult) string {
 // ---------------------------------------------------------------------------
 // 状态变更 helper（全部持锁 + 落盘；流水线 goroutine 只经它们改会话）
 // ---------------------------------------------------------------------------
+
+// chatRecover 是所有会话 goroutine 的兜底：panic 转成这个会话的失败，
+// 绝不让一个会话的 bug 带崩整个进程。调用方 defer 它。
+func (s *Service) chatRecover(sess *ChatSession) {
+	if r := recover(); r != nil {
+		s.chatFail(sess, fmt.Errorf("内部错误: %v", r), "你可以说「重试」。")
+	}
+}
+
+// chatURLOf 锁内读会话网址。
+func (s *Service) chatURLOf(sess *ChatSession) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return sess.URL
+}
+
+// ensureJar 保证会话有 cookie jar：重启恢复的会话 Jar 为 nil，重跑前必须重建。
+func (s *Service) ensureJar(sess *ChatSession) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if sess.Jar == nil {
+		sess.Jar, _ = cookiejar.New(nil)
+	}
+}
 
 // chatAppend 追加一条消息并落盘。
 func (s *Service) chatAppend(sess *ChatSession, role, kind, text string) {
@@ -836,20 +1076,45 @@ func (s *Service) chatSetDraft(sess *ChatSession, d *Draft, status, errMsg strin
 	s.persistChatLocked(sess)
 }
 
-// chatFail 以失败结束当前一轮：状态 failed、中文原因进消息、清并发位。
-func (s *Service) chatFail(sess *ChatSession, logDetail, userText string) {
+// errorMessages 构造失败时的两条消息：人话 text + error 卡。
+// hint 非空时接在 detail 后面（给用户下一步建议）。
+func errorMessages(err error, hint string, at int64) []ChatMessage {
+	title, detail, technical := humanizeError(err)
+	if strings.TrimSpace(hint) != "" {
+		detail = strings.TrimSpace(detail + "\n" + hint)
+	}
+	return []ChatMessage{
+		{Role: ChatRoleAI, Kind: ChatKindText, Text: detail, At: at},
+		{
+			Role: ChatRoleAI, Kind: ChatKindCard, Text: title,
+			Card: &ChatCard{Type: ChatCardError, Title: title, Detail: detail, Technical: technical},
+			At:   at,
+		},
+	}
+}
+
+// chatAppendError 追加人话 text + error 卡（不改会话状态与并发位）。
+func (s *Service) chatAppendError(sess *ChatSession, err error, hint string) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	sess.Messages = append(sess.Messages, errorMessages(err, hint, s.now().Unix())...)
+	s.persistChatLocked(sess)
+}
+
+// chatFail 以失败结束当前一轮：状态 failed、人话 text + error 卡、顶层 error 放技术细节、
+// 清并发位。hint 非空时接在人话后面（如剩余重试次数）。
+func (s *Service) chatFail(sess *ChatSession, err error, hint string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	msgs := errorMessages(err, hint, s.now().Unix())
 	sess.Status = ChatStatusFailed
-	sess.Error = logDetail
+	sess.Error = msgs[1].Card.Technical
 	sess.Stage = ChatStageIdle
-	sess.Messages = append(sess.Messages, ChatMessage{
-		Role: ChatRoleAI, Kind: ChatKindText, Text: userText, At: s.now().Unix(),
-	})
+	sess.Messages = append(sess.Messages, msgs...)
 	if s.chatRunningID == sess.ID {
 		s.chatRunningID = ""
 	}
 	s.persistChatLocked(sess)
-	s.mu.Unlock()
 }
 
 // chatEndRound 正常结束当前一轮（不改状态结论，只清阶段与并发位）。
@@ -894,8 +1159,8 @@ func (s *Service) persistChatLocked(sess *ChatSession) {
 }
 
 // recoverChats 启动恢复：还挂着 running 的会话按进度改判 ——
-// 分析已产出（探测阶段中断）→ waiting 等用户「继续」；否则 failed。
-// 凭据与 cookie jar 都不在盘上，一律清空。
+// 分析已产出（探测阶段中断）→ waiting 等用户「继续」；否则 failed（说「重试」可重开）。
+// 凭据与 cookie jar 都不在盘上，一律清空（jar 在重跑前由 ensureJar 重建）。
 func (s *Service) recoverChats() {
 	entries, err := os.ReadDir(s.chatsDir)
 	if err != nil {
@@ -925,15 +1190,20 @@ func (s *Service) recoverChats() {
 			if sess.Analysis != nil {
 				sess.Status = ChatStatusWaiting
 				sess.Error = ""
+				sess.Messages = append(sess.Messages, ChatMessage{
+					Role: ChatRoleAI, Kind: ChatKindText,
+					Text: "程序重启过，上一轮中断了。回复「继续」我接着做。",
+					At:   time.Now().Unix(),
+				})
 			} else {
 				sess.Status = ChatStatusFailed
 				sess.Error = "进程重启，会话中断"
+				sess.Messages = append(sess.Messages, ChatMessage{
+					Role: ChatRoleAI, Kind: ChatKindText,
+					Text: "程序重启过，上一轮中断了。回复「重试」我重新开始，或换个网址再试。",
+					At:   time.Now().Unix(),
+				})
 			}
-			sess.Messages = append(sess.Messages, ChatMessage{
-				Role: ChatRoleAI, Kind: ChatKindText,
-				Text: "程序重启过，上一轮中断了。直接回复「继续」，我接着做。",
-				At:   time.Now().Unix(),
-			})
 		}
 		sess.Stage = ChatStageIdle
 		s.chats[sess.ID] = &sess
@@ -955,6 +1225,10 @@ func cloneChat(c *ChatSession) *ChatSession {
 				d.Lint = []LintItem{}
 			}
 			cp.Messages[i].Draft = &d
+		}
+		if cp.Messages[i].Card != nil {
+			card := *cp.Messages[i].Card
+			cp.Messages[i].Card = &card
 		}
 	}
 	cp.Probes = append([]ProbeResult(nil), c.Probes...)

@@ -390,7 +390,9 @@ func attachCredentials(req *http.Request, creds map[string]string) {
 		}
 		low := strings.ToLower(name)
 		switch {
-		case low == "cookie":
+		case low == "cookie" || (low == "value" && looksLikeCookieHeader(value)):
+			// 整串 Cookie 头原样挂上。前端「凭据」输入框提交的是 {value: 整串}：
+			// 以前会落进 default 分支拼成 "value=整串"，整串就被当成了一个 cookie 值。
 			cookies = append(cookies, value)
 		case low == "authorization":
 			req.Header.Set("Authorization", value)
@@ -403,6 +405,13 @@ func attachCredentials(req *http.Request, creds map[string]string) {
 	if len(cookies) > 0 {
 		req.Header.Set("Cookie", strings.Join(cookies, "; "))
 	}
+}
+
+// looksLikeCookieHeader 判断一个凭据值是不是整串 Cookie 头
+// （"a=1; b=2" 形态）。只看有没有 '=' 或 ';'：单值 token 里两者都极少见，
+// 而整串 Cookie 头必含 '='。
+func looksLikeCookieHeader(v string) bool {
+	return strings.Contains(v, "=") || strings.Contains(v, ";")
 }
 
 // clipBody 截断响应体并压成单行，供记录与喂给 LLM。

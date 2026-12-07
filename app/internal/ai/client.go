@@ -11,9 +11,28 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
+
+// thinkTagRe 匹配 <think>…</think> 段（ DOTALL：思考链里有换行）。
+var thinkTagRe = regexp.MustCompile(`(?s)<think>.*?</think>\s*`)
+
+// thinkOpenRe 匹配未闭合的 <think>（模型把思考过程占满输出预算时常见）。
+var thinkOpenRe = regexp.MustCompile(`(?s)<think>.*$`)
+
+// StripThink 剥离推理型模型输出里的 <think>…</think> 思考段。
+// 闭合的整段删除；未闭合的（<think> 之后到结尾全是思考）也一并删掉 ——
+// 这类输出本就没有答案，留着只会污染 JSON/YAML 提取。
+func StripThink(s string) string {
+	if !strings.Contains(s, "<think>") {
+		return s
+	}
+	s = thinkTagRe.ReplaceAllString(s, "")
+	s = thinkOpenRe.ReplaceAllString(s, "")
+	return strings.TrimSpace(s)
+}
 
 // callTimeout 单次调用上限。一次探索要发多次 LLM 请求，
 // 单次超时必须收敛，否则一次探索可能挂几十分钟。
@@ -151,9 +170,9 @@ func (c *OpenAICompat) Chat(ctx context.Context, req ChatRequest) (string, error
 		// content 空、思考链非空：推理型模型的答案大概率混在思考链尾部
 		// （ExtractJSON/ExtractYAML 是宽松提取，能救回来）；救不回来时
 		// 错误信息里的片段也让用户看到模型真实输出了什么。
-		return msg.ReasoningContent, nil
+		return StripThink(msg.ReasoningContent), nil
 	}
-	return msg.Content, nil
+	return StripThink(msg.Content), nil
 }
 
 // bodySummary 生成单行摘要并控制长度。只用于错误信息，apiKey 不在响应体里。
