@@ -50,6 +50,14 @@ async function main() {
   r = await mockReq('POST', '/api/settings/ai/test', { baseUrl: 'https://x/v1', apiKey: 'k', model: 'm1' })
   assert('test ok 字段', r.ok === true && typeof r.message === 'string' && typeof r.latencyMs === 'number', r)
 
+  // ---- 模型列表：空 body 用已存配置；不支持的服务给 ok=false + 人话；拉取不落盘 ----
+  r = await mockReq('POST', '/api/settings/ai/models', {})
+  assert('models 空 body 用已存 Base URL：ok + models 数组', r.ok === true && Array.isArray(r.models) && r.models.includes('deepseek-chat'), r)
+  r = await mockReq('POST', '/api/settings/ai/models', { baseUrl: 'https://bad.example/v1' })
+  assert('models 不支持列模型的服务：ok=false + 人话提示', r.ok === false && /不支持列出模型/.test(r.message), r)
+  const cfgAfterModels = await mockReq('GET', '/api/settings/ai')
+  assert('拉模型列表不落盘（baseUrl 未被 body 覆盖）', cfgAfterModels.baseUrl === 'https://x/v1', cfgAfterModels)
+
   // ---- 聊天全流程：发起 → running → waiting → 贴 Cookie → 进度 → 草稿 → accept ----
   r = await mockReq('POST', '/api/agent/chat', { text: '帮我打开 https://a.com/，做一个每日签到任务' })
   assert('chat start 返回 id', typeof r.id === 'string' && r.id.length > 0, r)
@@ -59,10 +67,12 @@ async function main() {
   assert('会话字段 id/url/status/stage/messages', r.id === cid && r.url === 'https://a.com/' && r.status === 'running' && typeof r.stage === 'string' && Array.isArray(r.messages), r)
   assert('消息元素形状 role/kind/text/at', r.messages.length >= 2 && r.messages.every(msgShapeOk), r.messages)
   assert('首条是用户文本消息', r.messages[0].role === 'user' && r.messages[0].kind === 'text' && /a\.com/.test(r.messages[0].text), r.messages[0])
+  assert('running 时下发 thinking（当前这一步的思考片段）', typeof r.thinking === 'string' && r.thinking.length > 0, r.thinking)
 
   await sleep(2100) // el 按秒 floor，真实 >2s 才到 waiting
   r = await mockReq('GET', `/api/agent/chat/${cid}`)
   assert('等凭据 waiting', r.status === 'waiting' && r.stage === 'credentials', r.status)
+  assert('waiting 不下发 thinking（跑完就清）', r.thinking === undefined, r.thinking)
   const prog = r.messages.filter(m => m.kind === 'progress')
   assert('过程步骤消息 kind/step/text', prog.length === 2 && prog.every(m => typeof m.step === 'string' && typeof m.text === 'string'), prog)
   assert('连续 progress 可折叠成一组（中间不夹其它消息）', (() => {
@@ -152,6 +162,18 @@ async function main() {
   r = await mockReq('GET', `/api/agent/chat/${err409.data.id}`)
   assert('继续那个会话可打开（running）', r.status === 'running' && Array.isArray(r.messages), r.status)
 
+  // ---- chat-resume：预置一条一直 running 的会话（回到 AI 页要自动接上） ----
+  store.set('aiMock', 'chat-resume')
+  r = await mockReq('GET', '/api/agent/chat/list')
+  assert('chat-resume 列表只有一条 running 会话（带标题）', r.sessions.length === 1 && r.sessions[0].status === 'running' && /resume\.example\.com/.test(r.sessions[0].title), r.sessions)
+  const rc = await mockReq('GET', `/api/agent/chat/${r.sessions[0].id}`)
+  assert('预置会话 running + 带 thinking', rc.status === 'running' && typeof rc.thinking === 'string' && rc.thinking.length > 0, rc.thinking)
+  errDel = null
+  try { await mockReq('DELETE', `/api/agent/chat/${rc.id}`) } catch (e) { errDel = e }
+  assert('预置会话处理中不能删（409）', !!errDel && errDel.status === 409, errDel && errDel.status)
+  r = await mockReq('GET', '/api/agent/chat/list')
+  assert('预置会话列表稳定（不会重复创建）', r.sessions.length === 1 && r.sessions[0].id === rc.id, r.sessions.map(s => s.id))
+
   // ---- idle 纯对话：无 URL 首句 → AI 问网址 → 用户补 URL → 探索 ----
   store.set('aiMock', 'chat-happy')
   r = await mockReq('POST', '/api/agent/chat', { text: '这个网站怎么自动签到？' })
@@ -217,6 +239,8 @@ async function main() {
   store.set('aiMock', 'unconfigured')
   r = await mockReq('GET', '/api/settings/ai')
   assert('未配置 hasKey=false', r.hasKey === false && r.baseUrl === '' && r.model === '', r)
+  r = await mockReq('POST', '/api/settings/ai/models', {})
+  assert('未配置时拉模型：ok=false + 提示先填 Base URL', r.ok === false && /未配置 Base URL/.test(r.message), r)
 
   // ---- 自建站点/任务（source + verified） ----
   store.set('aiMock', 'sites-userai')

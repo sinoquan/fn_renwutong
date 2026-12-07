@@ -153,6 +153,11 @@ type ChatSession struct {
 	CreatedAt   int64 `json:"createdAt"`
 	UpdatedAt   int64 `json:"updatedAt"`
 
+	// Thinking 是这一轮 LLM 调用正在输出的片段（思考链或正文尾部）。仅内存：不落盘，
+	// 由 server 层的 chatView 单独下发——推理模型一次思考动辄一两分钟，
+	// 没有它用户只看到一句「正在分析」，会以为卡死了。
+	Thinking string `json:"-"`
+
 	Credentials map[string]string `json:"-"`
 	Jar         http.CookieJar    `json:"-"`
 }
@@ -594,7 +599,8 @@ func (s *Service) chatOpen(ctx context.Context, sess *ChatSession, set AISetting
 		return
 	}
 	s.chatProgress(sess, ChatStageAnalyze, StepAnalyze, fmt.Sprintf("已访问站点（HTTP %d），AI 正在分析页面结构…", home.status))
-	an, aerr := s.analyzePage(ctx, llm, tmpRun(sess), home.body)
+	an, aerr := s.analyzePageObserved(ctx, llm, tmpRun(sess), home.body, s.thinkingObserver(sess))
+	s.setThinking(sess, "")
 	if aerr != nil {
 		s.chatFail(sess, fmt.Errorf("AI 分析失败: %w", aerr),
 			"你可以说「重试」，或换个网址再试。")
@@ -712,7 +718,8 @@ func (s *Service) chatPipeline(ctx context.Context, sess *ChatSession, set AISet
 
 	// 2. 生成规则草稿。
 	s.chatProgress(sess, ChatStageDraft, StepDraft, "AI 正在生成规则草稿…")
-	yamlText, err := s.draftCore(ctx, llm, tmpRun(sess), an, probes, feedback)
+	yamlText, err := s.draftCoreObserved(ctx, llm, tmpRun(sess), an, probes, feedback, s.thinkingObserver(sess))
+	s.setThinking(sess, "")
 	if err != nil {
 		s.chatFail(sess, fmt.Errorf("AI 生成规则失败: %w", err),
 			"直接回复哪里不对（或站点实际返回了什么），我来修正，还剩 "+
@@ -776,7 +783,7 @@ func (s *Service) chatActionTurn(ctx context.Context, sess *ChatSession, set AIS
 	history := s.chatHistoryForLLM(sess, userMsgIdx)
 	history = append(history, ai.Message{Role: ChatRoleUser, Content: userText})
 
-	raw, err := ai.ChatJSON(ctx, llm, ai.ChatRequest{
+	raw, err := ai.ChatJSONObserved(ctx, llm, ai.ChatRequest{
 		System:      chatSystemPrompt(sess, pendingURL),
 		Messages:    history,
 		Temperature: 0.3,
@@ -784,7 +791,8 @@ func (s *Service) chatActionTurn(ctx context.Context, sess *ChatSession, set AIS
 	}, func(raw string) error {
 		_, perr := ParseChatTurn(raw)
 		return perr
-	})
+	}, s.thinkingObserver(sess))
+	s.setThinking(sess, "")
 	var turn chatTurn
 	if err == nil {
 		turn, _ = ParseChatTurn(raw)
@@ -1083,6 +1091,48 @@ func (s *Service) chatProgress(sess *ChatSession, stage, step, text string) {
 	s.persistChatLocked(sess)
 }
 
+// chatThinkingRunes 下发的思考片段上限：只保留最新的一段，前端滚动显示。
+const chatThinkingRunes = 600
+
+// setThinking 记录当前 LLM 调用已输出的片段尾部（仅内存，不落盘）；空串表示没有在输出的内容。
+func (s *Service) setThinking(sess *ChatSession, text string) {
+	s.mu.Lock()
+	sess.Thinking = tailRunes(text, chatThinkingRunes)
+	s.mu.Unlock()
+}
+
+// tailRunes 取字符串最后 n 个 rune。
+func tailRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[len(r)-n:])
+}
+
+// thinkingObserver 给流式 LLM 调用用的回调：把思考链 / 正文片段累积起来，节流（250ms）
+// 写进会话的 Thinking，前端轮询时就能看到「AI 正在想什么」。LLM 调用结束后由调用方清空。
+// 节流按真实时间而不是 s.now()：测试里时钟可能是固定的。
+func (s *Service) thinkingObserver(sess *ChatSession) ai.DeltaObserver {
+	var last time.Time
+	acc := ""
+	return func(reasoning, content string) {
+		if reasoning != "" {
+			acc += reasoning
+		} else if content != "" {
+			acc += content
+		} else {
+			return
+		}
+		now := time.Now()
+		if !last.IsZero() && now.Sub(last) < 250*time.Millisecond {
+			return
+		}
+		last = now
+		s.setThinking(sess, acc)
+	}
+}
+
 // chatDraftCard 追加草稿卡片消息并落盘（无论试跑成败，用户都能看到草稿）。
 func (s *Service) chatDraftCard(sess *ChatSession, d *Draft) {
 	s.mu.Lock()
@@ -1137,6 +1187,7 @@ func (s *Service) chatFail(sess *ChatSession, err error, hint string) {
 	sess.Status = ChatStatusFailed
 	sess.Error = msgs[1].Card.Technical
 	sess.Stage = ChatStageIdle
+	sess.Thinking = ""
 	sess.Messages = append(sess.Messages, msgs...)
 	if s.chatRunningID == sess.ID {
 		s.chatRunningID = ""
@@ -1154,6 +1205,7 @@ func (s *Service) chatEndRound(sess *ChatSession, status, errMsg string) {
 		sess.Error = errMsg
 	}
 	sess.Stage = ChatStageIdle
+	sess.Thinking = ""
 	if s.chatRunningID == sess.ID {
 		s.chatRunningID = ""
 	}
@@ -1165,6 +1217,7 @@ func (s *Service) chatEndRound(sess *ChatSession, status, errMsg string) {
 func (s *Service) chatRelease(sess *ChatSession) {
 	s.mu.Lock()
 	sess.Stage = ChatStageIdle
+	sess.Thinking = ""
 	if s.chatRunningID == sess.ID {
 		s.chatRunningID = ""
 	}

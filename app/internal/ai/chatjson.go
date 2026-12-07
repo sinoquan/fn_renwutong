@@ -15,11 +15,18 @@ import (
 // 错误信息带响应片段（截断），便于用户诊断模型质量。
 func ChatJSON(ctx context.Context, client Client, req ChatRequest,
 	parse func(raw string) error) (string, error) {
+	return ChatJSONObserved(ctx, client, req, parse, nil)
+}
+
+// ChatJSONObserved 与 ChatJSON 相同，另外把模型输出过程通过 onDelta 回调出去
+// （思考链 / 正文片段），供界面实时显示「AI 正在想什么」。onDelta 可为 nil。
+func ChatJSONObserved(ctx context.Context, client Client, req ChatRequest,
+	parse func(raw string) error, onDelta DeltaObserver) (string, error) {
 
 	correction := "你上一条回复不是要求的 JSON 对象。请严格只输出一个 JSON 对象：" +
 		"以 { 开头、} 结尾，不要任何解释文字，不要 markdown 代码围栏，不要输出思考过程。"
 
-	raw, err := client.Chat(ctx, req)
+	raw, err := ChatObserved(ctx, client, req, onDelta)
 	if err == nil {
 		if perr := parse(raw); perr == nil {
 			return raw, nil
@@ -37,7 +44,7 @@ func ChatJSON(ctx context.Context, client Client, req ChatRequest,
 	retry := req
 	retry.Messages = msgs
 
-	raw2, err2 := client.Chat(ctx, retry)
+	raw2, err2 := ChatObserved(ctx, client, retry, onDelta)
 	if err2 != nil {
 		return "", fmt.Errorf("%v（重试也失败：%v）", err, err2)
 	}

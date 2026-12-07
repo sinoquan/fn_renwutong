@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,6 +65,8 @@ func callHandler(t *testing.T, srv *Server, method, path string, body any, wantC
 		srv.handlePutAISettings(rec, req)
 	case path == "/api/settings/ai/test":
 		srv.handleAITest(rec, req)
+	case path == "/api/settings/ai/models":
+		srv.handleAIModels(rec, req)
 	case path == "/api/agent/explore":
 		srv.handleAgentExplore(rec, req)
 	default:
@@ -261,5 +264,60 @@ func TestAITestMissingConfigStillReported(t *testing.T) {
 		map[string]string{"baseUrl": "http://x.example.com", "model": "m"}, 200)
 	if msg, _ := out2["message"].(string); msg != "未配置 API Key" {
 		t.Fatalf("message = %q, want 未配置 API Key", msg)
+	}
+}
+
+func TestAIModelsListsEndpointModels(t *testing.T) {
+	var gotAuth, gotPath string
+	llm := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth, gotPath = r.Header.Get("Authorization"), r.URL.Path
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"data":[{"id":"cn:deep-model"},{"id":"qwen3"},{"id":"abc"}]}`))
+	}))
+	defer llm.Close()
+	unsupported := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer unsupported.Close()
+
+	srv := newAITestServer(t)
+	// 什么都没配：明确提示，而不是抛一个 URL 解析错误。
+	out := callHandler(t, srv, "POST", "/api/settings/ai/models", map[string]string{}, 200)
+	if ok, _ := out["ok"].(bool); ok {
+		t.Fatalf("未配置时不应 ok：%v", out)
+	}
+	if msg, _ := out["message"].(string); msg != "未配置 Base URL" {
+		t.Fatalf("message = %q", msg)
+	}
+
+	callHandler(t, srv, "PUT", "/api/settings/ai", map[string]string{
+		"baseUrl": llm.URL, "apiKey": "sk-stored-key", "model": "whatever",
+	}, 200)
+
+	// 空 body：用已存配置拉模型；已存 key 要带上，模型名不需要。
+	out = callHandler(t, srv, "POST", "/api/settings/ai/models", map[string]string{}, 200)
+	if ok, _ := out["ok"].(bool); !ok {
+		t.Fatalf("应成功：%v", out)
+	}
+	models, _ := out["models"].([]any)
+	if len(models) != 3 || models[0] != "abc" || models[2] != "qwen3" {
+		t.Fatalf("models = %v（应按字典序）", out["models"])
+	}
+	if gotAuth != "Bearer sk-stored-key" || gotPath != "/v1/models" {
+		t.Fatalf("auth=%q path=%q", gotAuth, gotPath)
+	}
+
+	// body 里的 baseUrl 覆盖本次请求（未保存的表单值也能拉），不落盘。
+	out = callHandler(t, srv, "POST", "/api/settings/ai/models",
+		map[string]string{"baseUrl": unsupported.URL}, 200)
+	if ok, _ := out["ok"].(bool); ok {
+		t.Fatalf("404 的服务不应 ok：%v", out)
+	}
+	if msg, _ := out["message"].(string); !strings.Contains(msg, "不支持列出模型") {
+		t.Fatalf("message = %q", msg)
+	}
+	get := callHandler(t, srv, "GET", "/api/settings/ai", nil, 200)
+	if get["baseUrl"] != llm.URL {
+		t.Fatalf("baseUrl 被意外改写 = %v", get["baseUrl"])
 	}
 }

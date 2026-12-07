@@ -2532,6 +2532,45 @@ body {
 .chat-step-name { font-weight: 600; flex: 0 0 auto; }
 .chat-step-text { color: var(--sub); overflow-wrap: anywhere; }
 .chat-step-time { flex: 0 0 auto; margin-left: auto; font-size: 10.5px; color: var(--text-2); }
+/* 进行中：步骤明细默认展开，左竖线用品牌色；做完的步骤打勾、当前一步转圈 */
+.chat-steps.live .chat-steps-list { border-left-color: var(--brand); }
+.chat-steps.live .chat-steps-live { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-step.done .chat-step-name { color: var(--sub); font-weight: 500; }
+.chat-step.done .chat-step-n, .chat-step.cur .chat-step-n {
+  display: inline-flex; align-items: center; justify-content: center; align-self: center; color: #0e8a4f;
+}
+.chat-step.cur .chat-step-n { color: var(--brand); }
+.chat-step.cur .chat-step-n .chat-spin { width: 10px; height: 10px; border-width: 1.5px; }
+
+/* AI 的思考过程：进行中那一步下面实时滚动的文本 */
+.chat-think { margin-top: 8px; font-size: 12px; min-width: 0; }
+.chat-think-head { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 11.5px; margin-bottom: 4px; }
+.chat-think-head .chat-spin { width: 10px; height: 10px; border-width: 1.5px; }
+.chat-think-body {
+  margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: inherit; font-size: 12px; line-height: 1.7; color: var(--sub);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+}
+.chat-think-body.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+.chat-think-empty { color: var(--text-2); font-size: 12px; line-height: 1.6; }
+/* 没有进度行可挂时（纯问答轮）思考框单独占一行，与气泡同宽 */
+.chat-think.flat { flex: 0 1 auto; max-width: 76%; min-width: 0; margin-top: 0; }
+
+/* 首屏「后台处理中 / 继续上次对话」条：出现在引导语和示例卡之间 */
+.chat-resume {
+  display: flex; gap: 12px; align-items: center; text-align: left; width: min(620px, 100%);
+  border: 1px solid var(--border-strong); background: var(--surface); border-radius: 12px;
+  padding: 10px 14px; margin: 16px 0 0; cursor: pointer; transition: border-color .12s ease;
+}
+.chat-resume:hover { border-color: var(--brand); }
+.chat-resume > .chat-spin { width: 14px; height: 14px; }
+.chat-resume-main { flex: 1 1 auto; min-width: 0; }
+.chat-resume-title { font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-resume-sub { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 2px; }
+@media (max-width: 720px) {
+  .chat-resume { flex-wrap: wrap; }
+  .chat-resume .btn { flex: 1 1 100%; }
+}
 
 /* ---------- 草稿卡 ---------- */
 .chat-row.ai .chat-draft, .chat-row.ai .chat-ok-card, .chat-row.ai .chat-err-card { max-width: 76%; min-width: 0; }

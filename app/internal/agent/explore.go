@@ -144,7 +144,13 @@ func fetchPage(ctx context.Context, nc *netx.Client, rawURL string, allowed []st
 // （模型偶尔无视 JSON 指令，原样重发等于重复失败），两次都失败就
 // 放弃 —— 不硬编造分析结果。
 func (s *Service) analyzePage(ctx context.Context, llm ai.Client, run *Run, html string) (Analysis, error) {
-	raw, err := ai.ChatJSON(ctx, llm, ai.ChatRequest{
+	return s.analyzePageObserved(ctx, llm, run, html, nil)
+}
+
+// analyzePageObserved 是 analyzePage 的可观察版本：onDelta 实时收到模型的思考 / 输出片段（可 nil）。
+func (s *Service) analyzePageObserved(ctx context.Context, llm ai.Client, run *Run, html string,
+	onDelta ai.DeltaObserver) (Analysis, error) {
+	raw, err := ai.ChatJSONObserved(ctx, llm, ai.ChatRequest{
 		System:      analyzeSystemPrompt(),
 		Messages:    []ai.Message{{Role: "user", Content: analyzeUserPrompt(run.URL, run.Note, html)}},
 		Temperature: 0.2,
@@ -152,7 +158,7 @@ func (s *Service) analyzePage(ctx context.Context, llm ai.Client, run *Run, html
 	}, func(raw string) error {
 		_, perr := ParseAnalysis(raw)
 		return perr
-	})
+	}, onDelta)
 	if err != nil {
 		return Analysis{}, err
 	}
@@ -227,18 +233,24 @@ func (s *Service) generateDraft(ctx context.Context, llm ai.Client, run *Run,
 // feedback 非空表示这是用户反馈驱动的重试：把上一稿的问题随 prompt 送给模型。
 func (s *Service) draftCore(ctx context.Context, llm ai.Client, run *Run,
 	an *Analysis, probes []ProbeResult, feedback string) (string, error) {
+	return s.draftCoreObserved(ctx, llm, run, an, probes, feedback, nil)
+}
+
+// draftCoreObserved 是 draftCore 的可观察版本：onDelta 实时收到模型的思考 / 输出片段（可 nil）。
+func (s *Service) draftCoreObserved(ctx context.Context, llm ai.Client, run *Run,
+	an *Analysis, probes []ProbeResult, feedback string, onDelta ai.DeltaObserver) (string, error) {
 	user := draftUserPrompt(run, an, probes, s.now().Format("2006-01-02"))
 	if strings.TrimSpace(feedback) != "" {
 		user += "\n\n## 用户反馈（上一稿的问题，这次必须修正）\n" +
 			truncateRunes(strings.TrimSpace(feedback), 2000) +
 			"\n\n请输出修正后的完整规则 YAML。"
 	}
-	raw, err := llm.Chat(ctx, ai.ChatRequest{
+	raw, err := ai.ChatObserved(ctx, llm, ai.ChatRequest{
 		System:      draftSystemPrompt(),
 		Messages:    []ai.Message{{Role: "user", Content: user}},
 		Temperature: 0.1,
 		MaxTokens:   8192,
-	})
+	}, onDelta)
 	if err != nil {
 		return "", err
 	}

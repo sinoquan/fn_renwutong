@@ -2,9 +2,16 @@
 // 首屏是助手引导（头像 + 一句话 + 4 张示例卡），有会话后是消息流 + 固定在底部的输入区。
 //
 // 路由：#/ai/<会话id>（App.vue 支持一级子路径）。刷新时地址栏带着会话 id，自然回到
-// 上次的聊天；打开不带 id 的 #/ai（点侧栏「AI 助手」或「新对话」）一律回到首屏引导，
-// 不自动跳进上一次的对话——用户要的是一进来就看到"能帮我做什么"，历史从右上角进。
-// 行为：status=running/waiting 时 2s 轮询，idle/ready/failed/accepted 停止。
+// 上次的聊天。打开不带 id 的 #/ai（点侧栏「AI 助手」、从别的页面回来）时自动接上：
+// 有对话正在后台处理，或者离开时还在跑、现在刚跑完，就直接回到那个对话；其余情况停在
+// 首屏引导，并在引导语下面给一条「继续上次对话」的入口（不用再去「历史」里翻）。
+// 只有用户主动点「新对话」才停在首屏不打扰——后台还有对话在跑时给一条提示条。
+// 行为：status=running/waiting 时 2s 轮询，idle/ready/failed/accepted 停止；
+// 首屏（没有打开的会话）每 5s 看一眼列表，后台对话的状态变化能及时反映到提示条。
+//
+// 处理过程：进行中的步骤组默认展开（跑完自动折叠），每一步打勾、当前一步转圈，
+// 并实时显示服务端流式下发的 thinking（推理模型的思考链，没有思考链的模型是正在
+// 生成的正文尾部），加上这一步已经用了多久——不用盯着一句「正在分析页面结构…」干等。
 //
 // 设计基调：AI 成功率不会是 100%，failed 和「只能人工」都是正常产出，
 // 平静呈现，不做成功庆祝 / 失败难堪的极端设计。
@@ -40,6 +47,7 @@ const localTaskId = ref('')
 const notFound = ref(false)
 const pollErr = ref('')
 const busy409 = ref(null)       // 发起会话撞 409：{ id: 进行中会话 }
+const resumeHint = ref(null)    // 首屏「继续上次对话」条：{ id, title, status }
 
 const input = ref('')
 const credDismissed = ref('')   // 用户点 × 取消「Cookie 识别」时的输入内容（同一内容不再提示）
@@ -71,6 +79,18 @@ let pollFails = 0
 let lastMsgCount = -1
 let pendingSeq = 0
 let keepHist = false       // 删除当前会话时历史下拉保持打开（方便连删）
+let suppressAutoOpen = false // 用户主动点了「新对话」：回到首屏后这一次不自动跳回后台会话
+let listTimer = null         // 首屏的列表慢轮询
+let clockTimer = null        // 每秒走一次：算「这一步已经用了多久」
+const LIST_POLL_MS = 5000
+const RESUME_FRESH_SEC = 24 * 3600 // 上次对话在这个时间内有更新，首屏就给「继续」入口
+const WATCHED_FRESH_SEC = 30 * 60   // 离开时还在跑的对话，跑完多久以内回来仍自动打开
+
+// 「离开页面时还在跑」的会话 id。放在模块级：切到别的页面再回来组件会重建，这个记忆不能丢。
+// 回到 AI 页时它已经跑完 → 直接打开让用户看结果，而不是停在首屏让人以为对话没了。
+let watchedRun = null
+
+const nowTick = ref(Math.floor(Date.now() / 1000))
 
 const notConfigured = computed(() => !!(aiCfg.value && aiCfg.value.hasKey === false))
 const status = computed(() => (st.value && st.value.status) || '')
@@ -86,6 +106,35 @@ const livePending = computed(() => pendingMsgs.value.filter(p => p.before < 0 ||
 const msgs = computed(() => serverMsgs.value.concat(livePending.value.map(p => ({
   role: 'user', kind: 'text', text: p.cred ? '已发送凭据：' + credLabel(p.text) : p.text, at: p.at, local: true
 }))))
+
+// 后台还有对话在跑（不是当前打开的这个）：首屏出「正在后台处理」条
+const bgRunning = computed(() => sessions.value.find(s => s && s.status === 'running' && s.id !== props.taskId) || null)
+// AI 当前这一步正在输出的内容（服务端流式下发）：只有处理中才有，跑完就清空
+const thinking = computed(() => (running.value && st.value && st.value.thinking) || '')
+// 没有思考链的模型下发的是正在生成的正文 / JSON：换个说法并用等宽字体，别让人以为是报错
+const thinkingIsJson = computed(() => /^\s*[{[]/.test(thinking.value))
+// 这一步已经用了多久：从最后一条进度算起（还没有进度就从最后一句用户消息算起）
+const stepElapsed = computed(() => {
+  const ms = msgs.value
+  let start = 0
+  for (let i = ms.length - 1; i >= 0; i--) {
+    if (ms[i] && ms[i].kind === 'progress') { start = ms[i].at || 0; break }
+  }
+  if (!start) {
+    const last = ms[ms.length - 1]
+    if (last && last.role === 'user') start = last.at || 0
+  }
+  return start ? Math.max(0, nowTick.value - start) : 0
+})
+function fmtElapsed(sec) {
+  const s = Math.max(0, Math.floor(sec || 0))
+  if (s < 60) return s + ' 秒'
+  return Math.floor(s / 60) + ' 分 ' + (s % 60) + ' 秒'
+}
+
+// 步骤组开合三态：stepsOpen 里没有记录 = 跟随默认（进行中展开、跑完折叠）；用户点过就按用户的来
+function isOpen(b) { return stepsOpen.value[b.key] !== undefined ? !!stepsOpen.value[b.key] : !!b.live }
+function toggleSteps(b) { stepsOpen.value = { ...stepsOpen.value, [b.key]: !isOpen(b) } }
 
 // ---- 消息流分块：连续的 progress 折成一组步骤，其它一条一块 ----
 // 失败时后端同时落两条：人话 text（进 LLM 历史）+ error 卡（给人看）。两条内容相同，
@@ -254,14 +303,77 @@ async function loadCfg() {
   }
 }
 
-// 会话列表：「历史」下拉与标题的数据源。拉失败不拦聊天主流程。
+// 会话列表：「历史」下拉、标题、首屏「继续 / 后台处理中」条的数据源。拉失败不拦聊天主流程。
 async function loadSessions() {
   try {
     const d = await api.chatList()
-    sessions.value = (Array.isArray(d.sessions) ? d.sessions : [])
+    const list = (Array.isArray(d.sessions) ? d.sessions : [])
       .slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-  } catch (e) { /* 列表拉不到就先用空列表 */ }
+    sessions.value = list
+    return list
+  } catch (e) { return [] } // 列表拉不到就先用空列表
 }
+
+// 进入不带会话 id 的 #/ai（首次挂载、从别的页面回来、「新对话」之后）：
+// 有对话正在后台处理 → 直接打开它；离开时还在跑、现在刚跑完 → 也打开让用户看结果；
+// 其余情况停在首屏引导，并给一条「继续上次对话」的入口。
+async function landOnEntry() {
+  clearTimeout(listTimer)
+  const list = await loadSessions()
+  if (stopped || props.taskId) return
+  if (suppressAutoOpen) {
+    // 用户刚点了「新对话」：这一次不自动跳回去；但「继续上次对话」的入口照给，想回去点一下就行
+    suppressAutoOpen = false
+  } else {
+    const run = list.find(s => s && s.status === 'running')
+    if (run) { watchedRun = { id: run.id }; emit('go', 'ai', run.id); return }
+    if (watchedRun) {
+      const w = list.find(s => s && s.id === watchedRun.id)
+      const fresh = w && nowTick.value - (w.updatedAt || 0) < WATCHED_FRESH_SEC
+      const id = watchedRun.id
+      watchedRun = null
+      if (fresh) { emit('go', 'ai', id); return }
+    }
+  }
+  const latest = list.find(s => s && s.id)
+  const recent = latest && nowTick.value - (latest.updatedAt || 0) < RESUME_FRESH_SEC
+  resumeHint.value = recent ? { id: latest.id, title: latest.title || '', status: latest.status } : null
+  scheduleListPoll()
+}
+
+// 首屏慢轮询：后台对话跑完了，「正在后台处理」条要变成「继续上次对话」；状态文案也要跟上
+function scheduleListPoll() {
+  clearTimeout(listTimer)
+  listTimer = setTimeout(async () => {
+    const list = await loadSessions()
+    if (stopped || props.taskId) return
+    if (!bgRunning.value && !resumeHint.value) {
+      const latest = list.find(s => s && s.id)
+      if (latest && nowTick.value - (latest.updatedAt || 0) < RESUME_FRESH_SEC) {
+        resumeHint.value = { id: latest.id, title: latest.title || '', status: latest.status }
+      }
+    } else if (resumeHint.value) {
+      const cur = list.find(s => s && s.id === resumeHint.value.id)
+      if (cur) resumeHint.value = { id: cur.id, title: cur.title || '', status: cur.status }
+    }
+    scheduleListPoll()
+  }, LIST_POLL_MS)
+}
+
+function startClock() {
+  clearInterval(clockTimer)
+  clockTimer = setInterval(() => { nowTick.value = Math.floor(Date.now() / 1000) }, 1000)
+}
+
+// 首屏「继续上次对话」条的说明：按上次停在哪一步说话
+const RESUME_TEXT = {
+  waiting: 'AI 在等你提供这个站的登录凭据，贴一次 Cookie 或账号密码就能继续。',
+  running: 'AI 还在处理这个站的任务。',
+  ready: '接入草稿已经准备好了，等你确认要不要加入「我的任务」。',
+  failed: '上次没能自动接入，可以重试，或换个说法再试。',
+  accepted: '这个站已经加入「我的任务」，有需要可以接着问。'
+}
+function resumeSub(h) { return RESUME_TEXT[(h && h.status)] || '上次还没聊完，可以接着说。' }
 
 // 顶栏：副标题 = 当前会话标题（v-html 渲染，必须转义）；右侧「历史」「新对话」两个图标按钮
 watch(curTitle, (t) => {
@@ -282,6 +394,16 @@ function scrollBottom(force) {
   nextTick(() => { el.scrollTop = el.scrollHeight })
 }
 
+// 思考文本在增长：思考框自己滚到底；用户停在消息流底部附近时跟着往下走，往上翻历史时不打扰
+watch(thinking, () => {
+  nextTick(() => {
+    const root = scrollEl.value
+    if (!root) return
+    root.querySelectorAll('.chat-think-body').forEach(el => { el.scrollTop = el.scrollHeight })
+    if (root.scrollHeight - root.scrollTop - root.clientHeight < 120) root.scrollTop = root.scrollHeight
+  })
+})
+
 async function tick() {
   if (stopped || polling || !props.taskId) return
   const id = props.taskId
@@ -294,6 +416,9 @@ async function tick() {
     pollErr.value = ''
     pollFails = 0
     scrollBottom()
+    // 记住「我正在看的这场还在跑」：离开页面再回来时它刚跑完也能直接打开（见 landOnEntry）
+    if (d && d.status === 'running') watchedRun = { id }
+    else if (watchedRun && watchedRun.id === id) watchedRun = null
     const settled = !d || !d.status || STOP_STATUSES.includes(d.status)
     if (settled) loadSessions() // 到稳定态时顺手刷新历史列表的状态
     if (settled || d.status === 'waiting') flushQueue() // 排队的消息在 AI 空下来时自动发
@@ -340,9 +465,8 @@ function resetSession(clearPending) {
 
 onMounted(() => {
   loadCfg()
-  loadSessions()
-  // 不带会话 id 时停在首屏引导，不自动跳进最近一次对话（见文件头的路由说明）
-  if (props.taskId) tick()
+  if (props.taskId) { loadSessions(); tick() } else landOnEntry()
+  startClock()
 })
 
 // hash 里换了会话 id（前进/后退/历史里点某条/继续那个会话）：重置后重新拉取。
@@ -352,15 +476,18 @@ onMounted(() => {
 watch(() => props.taskId, (v, old) => {
   resetSession(!!(v && old && v !== old))
   loadCfg()
-  loadSessions()
+  clearTimeout(listTimer)
+  resumeHint.value = null
   if (!keepHist) histOpen.value = false
   keepHist = false
-  if (v) tick()
+  if (v) { loadSessions(); tick() } else landOnEntry()
 })
 
 onUnmounted(() => {
   stopped = true
   clearTimeout(timer)
+  clearTimeout(listTimer)
+  clearInterval(clockTimer)
   tb.clear(tbToken)
 })
 
@@ -425,6 +552,7 @@ async function deliver(item) {
     queue.value = queue.value.filter(q => q.key !== item.key)
     if (!props.taskId && e.status === 409 && e.data && e.data.id) {
       busy409.value = { id: e.data.id }
+      loadSessions() // 让历史列表与「后台处理中」条同步出现这场会话
     } else {
       toast(e.message || '发送失败')
     }
@@ -440,7 +568,6 @@ function flushQueue() {
   deliver(queue.value.shift())
 }
 
-function toggleSteps(key) { stepsOpen.value = { ...stepsOpen.value, [key]: !stepsOpen.value[key] } }
 function toggleYaml(key) { yamlOpen.value = { ...yamlOpen.value, [key]: !yamlOpen.value[key] } }
 function toggleTech(key) { techOpen.value = { ...techOpen.value, [key]: !techOpen.value[key] } }
 
@@ -465,7 +592,11 @@ async function startNewChat() {
     if (!go) return
   }
   resetSession(true)
-  if (props.taskId) emit('go', 'ai', '')
+  resumeHint.value = null
+  if (props.taskId) {
+    suppressAutoOpen = true // 回到首屏后不自动跳回刚离开的那个会话（见 landOnEntry）
+    emit('go', 'ai', '')
+  }
 }
 
 // 历史切换：写进 hash，watch(taskId) 完成重置与加载
@@ -577,6 +708,23 @@ async function copyContrib() {
         </div>
         <div class="chat-hero-title">你好，我是任务通助手</div>
         <div class="chat-hero-sub">把网站发给我，告诉我你想自动做什么，我来帮你接入并建好任务。</div>
+        <!-- 后台还有对话在跑 / 上次没聊完：一条入口，点一下就接上，不用去「历史」里翻 -->
+        <div v-if="bgRunning && !busy409" class="chat-resume" role="button" @click="openSession(bgRunning.id)">
+          <span class="chat-spin"></span>
+          <div class="chat-resume-main">
+            <div class="chat-resume-title">「{{ bgRunning.title || '未命名对话' }}」还在后台处理</div>
+            <div class="chat-resume-sub">AI 没有停，每一步通常要 1–3 分钟。点这里回去看它处理到哪了。</div>
+          </div>
+          <button class="btn sm primary" @click.stop="openSession(bgRunning.id)">查看进展</button>
+        </div>
+        <div v-else-if="resumeHint" class="chat-resume" role="button" @click="openSession(resumeHint.id)">
+          <span class="chat-dot" :class="histDotCls(resumeHint)"></span>
+          <div class="chat-resume-main">
+            <div class="chat-resume-title">继续「{{ resumeHint.title || '未命名对话' }}」</div>
+            <div class="chat-resume-sub">{{ resumeSub(resumeHint) }}</div>
+          </div>
+          <button class="btn sm" @click.stop="openSession(resumeHint.id)">继续那个对话</button>
+        </div>
         <div class="chat-cards">
           <button v-for="(c, i) in CARDS" :key="c" class="chat-card" :disabled="notConfigured" @click="sendCard(c)">
             <span class="chat-card-ico">
@@ -606,23 +754,38 @@ async function copyContrib() {
           <div class="chat-bubble user"><span class="chat-bubble-text">{{ b.m.text || '（已贴凭据）' }}</span><span class="chat-time">{{ fmtTime(b.m.at) }}</span></div>
         </div>
 
-        <!-- 过程步骤：连续的 progress 折成一行，可展开 -->
-        <div v-else-if="b.type === 'steps'" class="chat-steps" :class="{ live: b.live, open: !!stepsOpen[b.key] }">
-          <button class="chat-steps-head" @click="toggleSteps(b.key)">
+        <!-- 过程步骤：连续的 progress 折成一行；进行中默认展开（跑完自动折叠），用户点过就按用户的来 -->
+        <div v-else-if="b.type === 'steps'" class="chat-steps" :class="{ live: b.live, open: isOpen(b) }">
+          <button class="chat-steps-head" @click="toggleSteps(b)">
             <span v-if="b.live" class="chat-spin"></span>
             <span v-else class="chat-steps-check">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 13 4 4L19 7" /></svg>
             </span>
-            <span v-if="b.live" class="chat-steps-live">正在处理：{{ lastStepText(b) }}<span class="chat-steps-n">（第 {{ b.steps.length }} 步）</span></span>
+            <span v-if="b.live" class="chat-steps-live">正在处理：{{ lastStepText(b) }}<span class="chat-steps-n">（第 {{ b.steps.length }} 步 · 已用 {{ fmtElapsed(stepElapsed) }}）</span></span>
             <span v-else class="chat-steps-sum">{{ stepsSummary(b) }}</span>
-            <span class="chat-steps-toggle">{{ stepsOpen[b.key] ? '收起' : '展开' }}</span>
+            <span class="chat-steps-toggle">{{ isOpen(b) ? '收起' : '展开' }}</span>
           </button>
-          <div v-if="stepsOpen[b.key]" class="chat-steps-list">
-            <div v-for="(s, si) in b.steps" :key="si" class="chat-step">
-              <span class="chat-step-n">{{ si + 1 }}</span>
+          <div v-if="isOpen(b)" class="chat-steps-list">
+            <div v-for="(s, si) in b.steps" :key="si" class="chat-step"
+                 :class="{ done: b.live && si < b.steps.length - 1, cur: b.live && si === b.steps.length - 1 }">
+              <span class="chat-step-n">
+                <svg v-if="b.live && si < b.steps.length - 1" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 13 4 4L19 7" /></svg>
+                <span v-else-if="b.live" class="chat-spin"></span>
+                <template v-else>{{ si + 1 }}</template>
+              </span>
               <span class="chat-step-name">{{ s.step || '处理' }}</span>
               <span class="chat-step-text">{{ s.text }}</span>
               <span v-if="s.at" class="chat-step-time">{{ fmtTime(s.at) }}</span>
+            </div>
+            <!-- 当前这一步 AI 在想什么：服务端流式下发；没有思考链的模型显示正在生成的正文 -->
+            <div v-if="b.live" class="chat-think">
+              <div class="chat-think-head">
+                <span class="chat-spin"></span>{{ thinking ? (thinkingIsJson ? '正在生成结果' : 'AI 的思考过程') : '正在思考' }}
+              </div>
+              <pre v-if="thinking" class="chat-think-body" :class="{ mono: thinkingIsJson }">{{ thinking }}</pre>
+              <div v-else class="chat-think-empty">
+                还没有输出，这一步已经等了 {{ fmtElapsed(stepElapsed) }}。推理模型通常要 1–3 分钟，可以先去别的页面，回来会自动接上。
+              </div>
             </div>
           </div>
         </div>
@@ -715,10 +878,18 @@ async function copyContrib() {
         </div>
       </template>
 
-      <!-- AI 正在想：三点跳动 -->
+      <!-- AI 正在想：先三点跳动，超过 2 秒换成思考框（有思考链就实时滚动，并显示已经等了多久） -->
       <div v-if="typing" class="chat-row ai">
         <span class="chat-avatar" v-html="AVATAR"></span>
-        <div class="chat-bubble ai chat-typing"><span></span><span></span><span></span></div>
+        <div v-if="thinking || stepElapsed >= 2" class="chat-think flat">
+          <div class="chat-think-head">
+            <span class="chat-spin"></span>{{ thinking ? (thinkingIsJson ? '正在生成结果' : 'AI 的思考过程') : '正在思考' }}
+            <span class="chat-steps-n">已等待 {{ fmtElapsed(stepElapsed) }}</span>
+          </div>
+          <pre v-if="thinking" class="chat-think-body" :class="{ mono: thinkingIsJson }">{{ thinking }}</pre>
+          <div v-else class="chat-think-empty">推理模型通常要 1–3 分钟，可以先去别的页面，回来会自动接上。</div>
+        </div>
+        <div v-else class="chat-bubble ai chat-typing"><span></span><span></span><span></span></div>
       </div>
 
       <div v-if="pollErr" class="chat-poll-err">

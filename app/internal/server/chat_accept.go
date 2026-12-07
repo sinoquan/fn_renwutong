@@ -55,6 +55,9 @@ type chatView struct {
 	Error     string              `json:"error,omitempty"`
 	CreatedAt int64               `json:"createdAt"`
 	UpdatedAt int64               `json:"updatedAt"`
+	// Thinking 是当前这一轮 LLM 正在输出的片段（思考链/正文尾部）；只在处理中有值，
+	// 让用户看得到「AI 正在想什么」，而不是盯着一句话等两分钟。
+	Thinking string `json:"thinking,omitempty"`
 }
 
 // toChatView 会话快照转响应体。
@@ -64,6 +67,7 @@ func toChatView(c *agent.ChatSession) chatView {
 		Messages: c.Messages, Draft: c.Draft,
 		TaskID: c.TaskID, RuleID: c.RuleID, Error: c.Error,
 		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
+		Thinking: c.Thinking,
 	}
 }
 

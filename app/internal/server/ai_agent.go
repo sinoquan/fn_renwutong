@@ -165,6 +165,46 @@ func (s *Server) handleAITest(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true, "message": "连接成功", "latencyMs": latency})
 }
 
+// handleAIModels 列出 AI 服务上可用的模型，供设置页直接点选（不必去服务商文档里
+// 找模型名再手抄）。入参 {baseUrl, apiKey} 可空：非空字段只用于本次请求、不落盘，
+// apiKey 空串 = 沿用已存 key（与 handleAITest 同一套语义）。
+// 成功 {ok:true, models:[…]}；失败 {ok:false, message}，HTTP 仍为 200（与 /test 一致）。
+func (s *Server) handleAIModels(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		BaseURL string `json:"baseUrl"`
+		APIKey  string `json:"apiKey"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&req)
+
+	set, serr := s.aiProv.AISettings()
+	bodyProvided := strings.TrimSpace(req.BaseURL) != "" || strings.TrimSpace(req.APIKey) != ""
+	if serr != nil && !bodyProvided {
+		writeJSON(w, 200, map[string]any{"ok": false, "message": serr.Error(), "models": []string{}})
+		return
+	}
+	if serr != nil {
+		set = agent.AISettings{}
+	}
+	if v := strings.TrimSpace(req.BaseURL); v != "" {
+		set.BaseURL = v
+	}
+	if v := strings.TrimSpace(req.APIKey); v != "" {
+		set.APIKey = v
+	}
+	if strings.TrimSpace(set.BaseURL) == "" {
+		writeJSON(w, 200, map[string]any{"ok": false, "message": "未配置 Base URL", "models": []string{}})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	models, merr := ai.NewOpenAICompat(set.BaseURL, set.APIKey, "").ListModels(ctx)
+	if merr != nil {
+		writeJSON(w, 200, map[string]any{"ok": false, "message": merr.Error(), "models": []string{}})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "models": models})
+}
+
 // agentRunView 是 GET /api/agent/explore/{id} 的响应体，
 // 字段与前端契约逐字一致（id/url 是补充信息，前端可选用）。
 type agentRunView struct {

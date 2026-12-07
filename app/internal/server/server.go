@@ -162,6 +162,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/settings/ai", s.handleGetAISettings)
 	mux.HandleFunc("PUT /api/settings/ai", s.handlePutAISettings)
 	mux.HandleFunc("POST /api/settings/ai/test", s.handleAITest)
+	mux.HandleFunc("POST /api/settings/ai/models", s.handleAIModels)
 	// 清除已保存的 AI API Key（只删 key，不动 baseUrl/model）。
 	mux.HandleFunc("DELETE /api/settings/ai/key", s.handleDeleteAIKey)
 	mux.HandleFunc("POST /api/agent/explore", s.handleAgentExplore)

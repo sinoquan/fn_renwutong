@@ -7,12 +7,13 @@
 //   localStorage.setItem('aiMock', 'chat-409')    // 发起时 409：已有会话 running（body 带 id/runningId）
 //   localStorage.setItem('aiMock', 'chat-list')   // 多会话：预置 ready/failed/accepted/idle 四条历史 + 会话列表（可删除）
 //   localStorage.setItem('aiMock', 'unconfigured')// AI 未配置（输入框上方内联提示 + 去设置）
+//   localStorage.setItem('aiMock', 'chat-resume') // 回到 AI 页自动接上：预置一条一直 running 的会话（带 thinking）
 //   localStorage.setItem('aiMock', 'sites-userai')// 任务大厅/我的任务：自建站点与任务（source/verified）
 //   localStorage.removeItem('aiMock')             // 关闭 mock，恢复真实接口
 //
 // 通用流程（除 chat-409 外都能走）：
 //   ① 首句不含 URL → idle，AI 问网址；补 URL → 进入探索
-//   ② 含 URL → running（访问站点/分析页面）→ 1.5s 后 waiting 等凭据
+//   ② 含 URL → running（访问站点/分析页面，running 期间带 thinking）→ 1.5s 后 waiting 等凭据
 //   ③ reply 带整串 Cookie（credentials.value 含 ";" 和 "="）→ 用户消息记为「Cookie」→ 探测 → 4s 出草稿 ready
 //   ④ accept → accepted + 追加 card{type:'accepted'}
 //   ⑤ DELETE /api/agent/chat/:id → {ok}；running 中返回 409
@@ -21,9 +22,11 @@
 //   GET  /api/settings/ai            -> {baseUrl, model, hasKey}
 //   PUT  /api/settings/ai            body {baseUrl, apiKey, model}（apiKey 空串 = 不修改已存值）
 //   POST /api/settings/ai/test       -> {ok, message, latencyMs}
+//   POST /api/settings/ai/models    body {baseUrl?, apiKey?} -> {ok, models:[...]} | {ok:false, message}（不落盘）
 //   POST /api/agent/chat             body {text} -> {id}（409 body {error, id, runningId}）
 //   GET  /api/agent/chat/list        -> {sessions: [{id, title, status, stage, url, updatedAt, createdAt}]} 按 updatedAt 倒序
-//   GET  /api/agent/chat/:id         -> {id, url, status, stage, messages, error?, taskId?, ruleId?}
+//   GET  /api/agent/chat/:id         -> {id, url, status, stage, messages, error?, taskId?, ruleId?, thinking?}
+//     thinking：仅 running 时有值（当前这一步 LLM 正在输出的片段），其它状态不下发
 //   POST /api/agent/chat/:id/reply   body {text, credentials?:{name:value}} -> {ok}
 //   POST /api/agent/chat/:id/accept  -> {ok, taskId, ruleId}
 //   POST /api/agent/chat/:id/contribute -> {ok, content}
@@ -83,6 +86,15 @@ function connTest(b = {}) {
   if ((b.apiKey || '').includes('bad') || (b.baseUrl || '').includes('bad'))
     return { ok: false, message: '连接失败：401 Unauthorized，请检查 API Key', latencyMs: 380 }
   return { ok: true, message: `模型 ${b.model || aiCfg.model} 可用`, latencyMs: 421 }
+}
+
+// 模型列表：与后端 handleAIModels 同语义——baseUrl 非空才覆盖已存配置、不落盘；
+// 服务不支持 /models（404/405）时 ok=false + 人话提示；成功/失败都是 HTTP 200
+function aiModels(b = {}) {
+  const baseUrl = typeof b.baseUrl === 'string' && b.baseUrl.trim() ? b.baseUrl.trim() : aiCfg.baseUrl
+  if (scenarioOf() === 'unconfigured' || !baseUrl) return { ok: false, message: '未配置 Base URL，请先填写并保存' }
+  if (baseUrl.includes('bad')) return { ok: false, message: '这个 AI 服务不支持列出模型，请手动填写模型名' }
+  return { ok: true, models: ['deepseek-chat', 'deepseek-reasoner', 'qwen3-32b'] }
 }
 
 // ---------------- 聊天会话 ----------------
@@ -163,6 +175,26 @@ const chats = {}
 let chatSeq = 0
 let taskSeq = 7
 let runningExistId = '' // chat-409 场景里预置的「进行中」会话
+let resumeChatId = ''   // chat-resume 场景里预置的「一直处理中」会话
+
+// chat-resume：预置一条停在「访问站点」这一步、一直 running 的会话（holdRunning），
+// 用来验证「回到 AI 页自动接上进行中的对话」；创建时刻往前拨 50 秒，页面能显示「已用 50 秒」
+function ensureResumeChat() {
+  if (resumeChatId || scenarioOf() !== 'chat-resume') return
+  const c = newChat('帮我接入 https://resume.example.com 的每日签到')
+  c.holdRunning = true
+  c.title = 'resume.example.com 接入会话'
+  c.t0 = nowSec() - 50
+  resumeChatId = c.id
+}
+
+// running 期间实时下发的 thinking：按这一步开始后的秒数慢慢变长，模拟流式输出
+const THINK_HEAD = '先看看首页有没有签到入口的链接。'
+const THINK_TAIL = '页面里有「用户中心」的导航，签到按钮一般在 /user 页面里，先去那里找找签到表单的字段名。'
+function thinkingOf(c, now) {
+  const el = now - (c.holdRunning ? c.t0 + 1 : c.t0)
+  return el < 3 ? THINK_HEAD : THINK_HEAD + THINK_TAIL
+}
 
 function newChat(text) {
   const id = 'chat' + (++chatSeq) + '-' + (Date.now() % 100000)
@@ -199,9 +231,9 @@ function beforeCreds(c, now) {
   const el = now - c.t0
   const msgs = [user(c.firstText, c.t0 - 1)]
   msgs.push(ai('好嘞，我先去看看 ' + c.url + ' 的页面结构…', c.t0 + 1))
-  if (el < 1.5) {
+  if (el < 1.5 || c.holdRunning) {
     msgs.push(prog(CANON[0], '正在访问站点…', c.t0 + 1))
-    return { status: 'running', stage: 'visit', msgs }
+    return { status: 'running', stage: 'visit', msgs, thinking: thinkingOf(c, now) }
   }
   msgs.push(prog(CANON[0], '返回 200，用时 1.1s', c.t0 + 2))
   msgs.push(prog(CANON[1], '识别到登录页与签到入口在 /user 页', c.t0 + 3))
@@ -219,7 +251,7 @@ function afterCreds(c, now) {
   msgs.push(ai(c.texts.length ? '好，我再试一次…' : '收到，正在试登录并探测签到接口…', c.replyAt + 1))
   if (el2 < 2) {
     msgs.push(prog(CANON[2], '正在探测候选入口…', c.replyAt + 1))
-    return { status: 'running', stage: 'probe', msgs }
+    return { status: 'running', stage: 'probe', msgs, thinking: '用刚才拿到的 Cookie 请求 /user 页，看看返回的 HTML 里有没有签到按钮和接口地址。' }
   }
   msgs.push(prog(CANON[2], '找到候选接口 POST /api/checkin（响应里有积分字段）', c.replyAt + 2))
   if (c.scenario === 'chat-failed' && el2 >= 4 && !c.retried) {
@@ -240,7 +272,7 @@ function afterCreds(c, now) {
   }
   if (el2 < 4) {
     msgs.push(prog(CANON[3], '正在生成规则草稿…', c.replyAt + 3))
-    return { status: 'running', stage: 'draft', msgs }
+    return { status: 'running', stage: 'draft', msgs, thinking: '签到接口是 POST /api/checkin，需要带 Cookie。reward 从响应的 data.points 取。' }
   }
   msgs.push(prog(CANON[3], '规则草稿 v1 已生成：1 个请求步骤 + 积分采集', c.replyAt + 3))
   msgs.push(prog(CANON[4], '语法检查通过，试跑 1 次成功', c.replyAt + 4))
@@ -256,6 +288,7 @@ function stateOf(c, now) {
 }
 
 function chatGet(id) {
+  ensureResumeChat()
   const c = chats[id]
   if (!c) return fail(404, '会话不存在或已过期')
   const d = stateOf(c, nowSec())
@@ -268,7 +301,9 @@ function chatGet(id) {
       card: { type: 'accepted', taskId: c.taskId, ruleId: c.ruleId }
     }])
   }
-  return ok({ id: c.id, url: c.url, status: d.status, stage: d.stage, messages: d.msgs, error: d.error, taskId: c.taskId || undefined, ruleId: c.ruleId || undefined }, 120)
+  // thinking 只在处理中下发（与后端 chatView.Thinking `json:"thinking,omitempty"` 一致）
+  if (d.status !== 'running' || !d.thinking) delete d.thinking
+  return ok({ id: c.id, url: c.url, status: d.status, stage: d.stage, messages: d.msgs, error: d.error, taskId: c.taskId || undefined, ruleId: c.ruleId || undefined, ...(d.thinking ? { thinking: d.thinking } : {}) }, 120)
 }
 
 function chatStart(b = {}) {
@@ -389,6 +424,7 @@ function ensurePresetChats() {
 function chatList() {
   const sc = scenarioOf()
   if (sc === 'chat-list' || sc === 'chat-idle') ensurePresetChats()
+  if (sc === 'chat-resume') ensureResumeChat()
   const now = nowSec()
   const sessions = Object.values(chats)
     // chat-list 列出全部（含预置的四条）；chat-idle 只列预置的 idle；其它场景只列本场景的会话
@@ -451,6 +487,7 @@ export function mockReq(method, path, body) {
     if (method === 'PUT') return ok(settingsPut(body), 200)
   }
   if (p === '/api/settings/ai/test' && method === 'POST') return ok(connTest(body), 500)
+  if (p === '/api/settings/ai/models' && method === 'POST') return ok(aiModels(body), 420)
   if (p === '/api/agent/chat' && method === 'POST') return chatStart(body)
   // 注意顺序：/list 必须在通配 /:id 之前，否则会被当成会话 id 去查
   if (p === '/api/agent/chat/list' && method === 'GET') return chatList()

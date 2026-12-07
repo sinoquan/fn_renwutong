@@ -297,6 +297,10 @@ const aiTesting = ref(false)
 const aiTestResult = ref(null)
 const aiErr = ref('')
 const aiClearing = ref(false)
+// 模型列表：「获取模型」从 Base URL 拉回来，点一下填进模型名，不用去服务商文档里找再复制
+const modelList = ref([])
+const modelLoading = ref(false)
+const modelErr = ref('')
 
 onMounted(async () => {
   try {
@@ -304,10 +308,37 @@ onMounted(async () => {
     ai.value.baseUrl = d.baseUrl || ''
     ai.value.model = d.model || ''
     aiHas.value.hasKey = d.hasKey === true
+    // 已经填过 Base URL 就顺手把模型列表拉回来（静默：拉不到不报错，用户点「获取模型」时才提示原因）
+    if (ai.value.baseUrl) fetchModels(true)
   } catch (e) {
     aiErr.value = 'AI 配置读取失败：' + (e.message || '接口不可用')
   }
 })
+
+// silent=true：进页面时的自动拉取，失败不打扰；false：用户点了「获取模型」，失败要说明原因
+async function fetchModels(silent) {
+  if (modelLoading.value) return
+  modelLoading.value = true
+  if (!silent) modelErr.value = ''
+  try {
+    const r = await api.aiModels({ baseUrl: ai.value.baseUrl.trim(), apiKey: ai.value.apiKey })
+    if (r && r.ok) {
+      modelList.value = Array.isArray(r.models) ? r.models : []
+      if (!modelList.value.length) modelErr.value = '这个服务返回了空的模型列表，请手动填写模型名'
+    } else {
+      modelList.value = []
+      modelErr.value = (r && r.message) || '获取模型列表失败，请手动填写模型名'
+    }
+  } catch (e) {
+    modelList.value = []
+    modelErr.value = '获取失败：' + (e.message || '请求出错')
+  } finally {
+    modelLoading.value = false
+  }
+}
+function pickModel(m) { ai.value.model = m }
+// 换了 Base URL，旧列表就不对了，清掉等用户重新获取
+watch(() => ai.value.baseUrl, () => { if (modelList.value.length) { modelList.value = []; modelErr.value = '' } })
 
 async function saveAi() {
   aiSaving.value = true
@@ -427,7 +458,16 @@ async function testAi() {
       </div>
       <div class="field">
         <label>模型名</label>
-        <input class="input" v-model="ai.model" placeholder="deepseek-chat" />
+        <div class="ai-key-row">
+          <input class="input" v-model="ai.model" placeholder="deepseek-chat" />
+          <button class="btn sm" :disabled="modelLoading || aiSaving" title="从 Base URL 拉取可用模型列表，点一下即可填入"
+                  @click="fetchModels(false)">{{ modelLoading ? '获取中…' : '获取模型' }}</button>
+        </div>
+        <div v-if="modelErr" class="proxy-result bad" style="margin-top:6px"><span class="pr-dot"></span>{{ modelErr }}</div>
+        <div v-if="modelList.length" class="ai-models">
+          <span class="ai-models-label">{{ modelList.length }} 个可用模型，点选填入：</span>
+          <button v-for="m in modelList" :key="m" type="button" class="chip" :class="{ active: m === ai.model }" @click="pickModel(m)">{{ m }}</button>
+        </div>
       </div>
     </div>
     <div style="display:flex;gap:8px;align-items:center">
@@ -670,10 +710,13 @@ async function testAi() {
 </template>
 
 <style scoped>
-/* API Key 一行：输入框占满，「清除」按钮靠右；窄屏时按钮换行 */
+/* API Key / 模型名一行：输入框占满，按钮靠右；窄屏时按钮换行 */
 .ai-key-row { display: flex; gap: 6px; align-items: center; }
 .ai-key-row .input { flex: 1 1 0; min-width: 0; }
 .nc-saved { color: var(--ok, #137a41); }
+/* 模型列表：拉回来的模型名做成一排 chip，当前填的那个高亮 */
+.ai-models { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.ai-models-label { font-size: 12px; color: var(--sub); margin-right: 2px; }
 @media (max-width: 720px) {
   .ai-key-row { flex-wrap: wrap; }
   .ai-key-row .input { flex: 1 1 100%; }

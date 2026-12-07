@@ -1,7 +1,8 @@
 // 「AI 助手」聊天页 UI 端到端自测：jsdom 加载 dist 产物（真实构建包），
 // AI 接口走 aiMock 场景，断言：首屏引导四卡 / 点卡即发 / 本地回显 / 过程步骤折叠展开 /
 // Cookie 检测标签 / 排队 / 草稿卡 / accepted 卡 / error 卡技术详情折叠 / 历史删除 / 新对话 /
-// 409 冲突 / 失败重试 / 未配置提示，以及任务大厅、我的任务、设置页的其它前端回归。
+// 409 冲突 / 失败重试 / 未配置提示 / 回到 AI 页自动接上进行中的对话 + 思考过程实时显示 /
+// 设置页获取模型列表，以及任务大厅、我的任务、设置页的其它前端回归。
 // 运行：node app/web/scripts/ai-ui-test.mjs  （先 npm run build，且根目录 npm i --no-save jsdom）
 import fs from 'node:fs'
 import path from 'node:path'
@@ -117,6 +118,10 @@ async function main() {
   assert('AI 开场引导', /好嘞，我先去看看/.test(text()), text().slice(0, 300))
   const liveSteps = doc.querySelector('.chat-steps.live')
   assert('处理中：步骤行转圈 + 「正在处理」', !!liveSteps && !!liveSteps.querySelector('.chat-spin') && /正在处理：/.test(liveSteps.textContent) && /第 1 步/.test(liveSteps.textContent), liveSteps && liveSteps.textContent)
+  assert('处理中：步骤明细自动展开', !!liveSteps.querySelector('.chat-steps-list'), liveSteps && liveSteps.textContent)
+  assert('处理中：当前这一步转圈（没有已完成的勾）', !!liveSteps.querySelector('.chat-step.cur .chat-spin') && !liveSteps.querySelector('.chat-step.done'), liveSteps && liveSteps.textContent)
+  assert('处理中：显示这一步已用时长', /已用 \d+ 秒/.test(liveSteps.textContent), liveSteps && liveSteps.textContent)
+  assert('处理中：思考框实时显示服务端下发的 thinking', !!liveSteps.querySelector('.chat-think-body') && /先看看首页/.test(liveSteps.querySelector('.chat-think-body').textContent), liveSteps && liveSteps.textContent)
   assert('running 时输入框不禁用', !chatInput().disabled)
   assert('顶栏副标题 = 当前会话标题', /example\.com/.test(pageSub()), pageSub())
 
@@ -127,6 +132,7 @@ async function main() {
   const steps = doc.querySelector('.chat-steps')
   assert('步骤完成后自动收起（✓ 摘要 + 展开）', !!steps && !steps.classList.contains('live') && !!steps.querySelector('.chat-steps-check') && /访问站点 · 分析页面/.test(steps.textContent) && /展开$/.test(steps.querySelector('.chat-steps-toggle').textContent.trim()), steps && steps.textContent)
   assert('默认折叠：步骤明细不显示', !doc.querySelector('.chat-steps-list'), '')
+  assert('跑完折叠后思考框不再显示', !doc.querySelector('.chat-think'), '')
   steps.querySelector('.chat-steps-head').click()
   await sleep(150)
   const stepRows = [...doc.querySelectorAll('.chat-step')]
@@ -303,10 +309,16 @@ async function main() {
   dlgOk.click()
   await sleep(500)
   assert('确认后回欢迎态（hash #/ai + 引导）', window.location.hash === '#/ai' && !!doc.querySelector('.chat-hero'), window.location.hash)
+  assert('回欢迎态上出现「继续上次对话」条（指向刚离开的会话）', !!doc.querySelector('.chat-resume') && /quick-run\.example/.test(doc.querySelector('.chat-resume').textContent), doc.querySelector('.chat-resume') && doc.querySelector('.chat-resume').textContent)
   await openHistory()
   assert('后台会话在历史里', histItems().some(i => /quick-run\.example/.test(i.textContent)), histItems().map(i => i.textContent.slice(0, 24)))
   tbBtn('历史').click()
   await sleep(150)
+  const backBtn = find(/^查看进展$/) || find(/^继续那个对话$/)
+  assert('提示条带回上一对话的按钮', !!backBtn, '')
+  backBtn.click()
+  await sleep(900)
+  assert('点提示条按钮回到刚才的会话', /^#\/ai\/.+/.test(window.location.hash) && /quick-run\.example/.test(text()), window.location.hash)
 
   // ---------- ⑭ 409：已有会话正在处理 ----------
   window.localStorage.removeItem('aiChatLast')
@@ -360,6 +372,53 @@ async function main() {
   find(/^去设置$/, '.chat-page .chat-link').click()
   await sleep(600)
   assert('引导跳设置页', window.location.hash === '#/settings', window.location.hash)
+
+  // ---------- ⑰ 回到 AI 页自动接上进行中的对话 + 后台处理条 ----------
+  window.localStorage.removeItem('aiChatLast')
+  setScenario('chat-resume')
+  await nav('#/ai') // 不带会话 id：列表里有正在处理的会话 → 自动打开它
+  await sleep(900)
+  assert('回到 AI 页：自动打开进行中的会话', /^#\/ai\/chat/.test(window.location.hash) && /正在处理：/.test(text()), window.location.hash)
+  const thinkBox = doc.querySelector('.chat-steps.live .chat-think-body')
+  assert('进行中的会话：思考过程实时显示', !!thinkBox && /先看看首页/.test(thinkBox.textContent), thinkBox && thinkBox.textContent)
+  assert('进行中的会话：显示这一步已用时长（预置 50 秒前开始）', /已用 5\d 秒/.test(text()), (doc.querySelector('.chat-steps.live') || {}).textContent)
+  await nav('#/home')
+  assert('切到首页', window.location.hash === '#/home', window.location.hash)
+  navItems[1].click() // 点侧栏「AI 助手」回来（不带会话 id）
+  await sleep(900)
+  assert('从别的页面回到 AI 助手：自动接上仍在进行中的会话', /^#\/ai\/chat/.test(window.location.hash) && /正在处理：/.test(text()), window.location.hash)
+  tbBtn('新对话').click()
+  await sleep(250)
+  const newOk = [...doc.querySelectorAll('.confirm-box button')].find(b => /新开对话/.test(b.textContent))
+  assert('进行中点「新对话」先确认', !!newOk, '')
+  newOk.click()
+  await sleep(900)
+  assert('新对话后停在首屏（不自动跳回）', window.location.hash === '#/ai' && !!doc.querySelector('.chat-hero'), window.location.hash)
+  assert('首屏出现「后台处理中」条', /还在后台处理/.test(text()) && /resume\.example\.com/.test(text()), text().slice(0, 300))
+  find(/^查看进展$/).click()
+  await sleep(900)
+  assert('点「查看进展」回到后台会话', /^#\/ai\/chat/.test(window.location.hash) && /正在处理：/.test(text()), window.location.hash)
+
+  // ---------- ⑱ 设置页：获取模型列表 + 点选填入 ----------
+  setScenario('chat-happy')
+  await nav('#/settings')
+  await sleep(700)
+  const getModelBtn = () => find(/^获取模型$/, '.card button')
+  assert('设置页有「获取模型」按钮', !!getModelBtn(), '')
+  getModelBtn().click()
+  await sleep(700)
+  const modelChips = () => [...doc.querySelectorAll('.ai-models .chip')]
+  assert('获取后列出模型 chip', modelChips().length === 3 && modelChips().some(c => c.textContent.trim() === 'deepseek-reasoner'), modelChips().map(c => c.textContent))
+  const modelInput = doc.querySelector('input[placeholder="deepseek-chat"]')
+  modelChips().find(c => c.textContent.trim() === 'deepseek-reasoner').click()
+  await sleep(150)
+  assert('点 chip 填入模型名并高亮', modelInput.value === 'deepseek-reasoner' && modelChips().find(c => c.textContent.trim() === 'deepseek-reasoner').classList.contains('active'), modelInput.value)
+  setVal(doc.querySelector('input[placeholder="https://api.deepseek.com/v1"]'), 'https://bad.example/v1')
+  await sleep(200)
+  assert('改了 Base URL 旧模型列表清空', modelChips().length === 0, modelChips().length)
+  getModelBtn().click()
+  await sleep(700)
+  assert('不支持列模型的服务给出人话提示（不报错）', /不支持列出模型，请手动填写模型名/.test(text()) && modelChips().length === 0, text().slice(0, 200))
   // ---------- ⑫ 任务大厅「自建」标签 ----------
   setScenario('sites-userai')
   await nav('#/sites')

@@ -93,14 +93,17 @@ export const api = {
   // apiKey 传空串 = 不修改已存值
   aiSaveSettings: (payload) => req('PUT', '/api/settings/ai', payload),
   aiTest: (payload) => req('POST', '/api/settings/ai/test', payload),
+  // 拉模型列表 -> {ok, models:[...]} | {ok:false, message}；body {baseUrl, apiKey} 非空才覆盖已存配置（不落盘）
+  aiModels: (payload) => req('POST', '/api/settings/ai/models', payload),
   // 清除已保存的 AI Key -> {ok}；之后 aiSettings().hasKey === false，baseUrl/model 不变
   aiKeyClear: () => req('DELETE', '/api/settings/ai/key'),
   // 发起会话：{text} -> {id}；text 不含 URL 也可（AI 闲聊引导）。
   // 409 = 仅当已有会话 running（body {error, id, runningId}）
   chatStart: (payload) => req('POST', '/api/agent/chat', payload),
-  // {id, url, status, stage, messages, error?, taskId?, ruleId?}
+  // {id, url, status, stage, messages, error?, taskId?, ruleId?, thinking?}
   //   status: running | waiting | ready | failed | accepted | idle
   //   messages: [{role:'ai'|'user', kind:'text'|'progress'|'draft'|'card', text, at, step?, draft?, card?}]
+  //   thinking：仅处理中有值——当前这一步 LLM 正在输出的片段（思考链 / 正文尾部），前端实时展示
   chatGet: (id) => req('GET', `/api/agent/chat/${id}`),
   // 会话列表 -> {sessions: [{id, title, status, stage, url, updatedAt, createdAt}]}，按 updatedAt 倒序
   chatList: () => req('GET', '/api/agent/chat/list'),
