@@ -221,10 +221,14 @@ function md(text) {
   return out.replace(/\n/g, '<br>')
 }
 
-// ---- Cookie 识别：含「;」且含「=」或长度 >200 → 输入框上方出标签，发送时走 credentials ----
+// ---- Cookie 识别：只认形态——k=v; k2=v2 键值对链、cookie: 开头、或无空白的超长 token。
+// 网址先屏蔽再判定（带 ; 和 = 的查询串不算凭据）；字数多的长说明不再被当成凭据 ----
 function looksCred(t) {
-  const s = String(t || '')
-  return (s.includes(';') && s.includes('=')) || s.length > 200
+  const s = String(t || '').replace(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/g, '\u0000')
+  if (!s.trim()) return false
+  if (/^\s*cookie\s*[:=]/i.test(s)) return true
+  if (/[^\s;=]+=[^;\s]*(?:;\s*[^\s;=]+=[^;\s]*)+/.test(s)) return true
+  return /[A-Za-z0-9_\-+/=.]{48,}/.test(s)
 }
 function credLabel(t) {
   return /;\s*[^;=\s]+=[^;]*/.test(String(t || '')) || /^\s*cookie\s*[:=]/i.test(String(t || '')) ? 'Cookie' : '账号密码'

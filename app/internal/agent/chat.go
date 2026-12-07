@@ -18,8 +18,9 @@
 //
 // 凭据安全（与 explore 同级硬约束）：
 //   - 凭据只存内存（json:"-"），绝不落盘、绝不下发、绝不进日志；
-//   - 用户在文本里贴的凭据，LLM 只在当轮一次性看到（它要负责提取），
-//     存盘的用户消息一律脱敏成「[已提供凭据：xxx（值已隐藏）]」；
+//   - 用户在文本里贴的凭据，LLM 只在当轮一次性看到（它要负责提取）；
+//   - 存盘的用户消息只遮蔽凭据值本身（整串 Cookie /「密码：值」/ 超长 token），
+//     其余文字原样显示 —— 普通消息（网址、中文长句、含 cookie 字样的提问）绝不隐藏；
 //   - 后续轮次送 LLM 的历史由存盘消息构建，凭据值不会再次出现。
 //
 // 并发约定：同一时间只允许 1 个 running 会话（chatRunningID）；
@@ -35,9 +36,11 @@ import (
 	"net/http/cookiejar"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"renwutong/internal/ai"
 	"renwutong/internal/model"
@@ -229,7 +232,7 @@ func (s *Service) StartChat(_ context.Context, req ChatStartRequest) (string, er
 	sess := &ChatSession{
 		ID:          newRunID(now),
 		URL:         u,
-		Note:        truncateRunes(text, chatTextLimit),
+		Note:        maskedUserText(truncateRunes(text, chatTextLimit), nil), // 凭据值从建会话起就不进 Note/磁盘
 		Status:      ChatStatusRunning,
 		Stage:       ChatStageAnalyze,
 		Messages:    []ChatMessage{},
@@ -238,14 +241,12 @@ func (s *Service) StartChat(_ context.Context, req ChatStartRequest) (string, er
 		UpdatedAt:   now.Unix(),
 		Jar:         jar,
 	}
-	// 用户首句先落盘（用户立刻能看到自己发的）。
-	//   - 有 URL：按原文暂存（它同时是分析环节的补充说明），开场跑完做一次脱敏回写；
-	//   - 无 URL：原文只给本轮 LLM，落盘版本立刻按形态脱敏。
+	// 用户首句先落盘（用户立刻能看到自己发的）：有网址时它同时是分析环节的补充说明。
+	// 只遮蔽凭据值（按形态），其余原样。
 	rawText := truncateRunes(text, chatTextLimit)
-	stored := rawText
+	stored := maskedUserText(rawText, nil)
 	if u == "" {
 		sess.Stage = ChatStageIdle
-		stored = maskedUserText(rawText, nil)
 	}
 	sess.Messages = append(sess.Messages, ChatMessage{
 		Role: ChatRoleUser, Kind: ChatKindText, Text: stored,
@@ -319,15 +320,20 @@ func (s *Service) ReplyChat(_ context.Context, id string, req ChatReplyRequest) 
 			names = append(names, k)
 		}
 		sortStrings(names)
+		// 用户气泡里凭据值不出现：只发了凭据的记「已提供凭据：…」；
+		// 同时带了文字的，文字原样保留、只遮蔽其中的凭据值。
+		shown := maskedUserText(strings.TrimSpace(req.Text), creds)
+		if shown == "" {
+			shown = "[已提供凭据：" + strings.Join(names, "、") + "（值已隐藏）]"
+		}
 		sess.Messages = append(sess.Messages, ChatMessage{
 			Role: ChatRoleUser, Kind: ChatKindText,
-			Text:     "[已提供凭据：" + strings.Join(names, "、") + "（值已隐藏）]",
-			HasCreds: true, At: now.Unix(),
+			Text: shown, HasCreds: true, At: now.Unix(),
 		})
 		sess.Stage = ChatStageProbe
 		withCreds = true
 	} else {
-		// 文本轮：用户消息先落盘（按形态脱敏），再进 goroutine 调 LLM。
+		// 文本轮：用户消息先落盘（只遮蔽凭据值），再进 goroutine 调 LLM。
 		rawText := truncateRunes(text, chatTextLimit)
 		stored := maskedUserText(rawText, nil)
 		userMsgIdx = len(sess.Messages)
@@ -518,27 +524,49 @@ func sortStrings(a []string) {
 	}
 }
 
-// extractSiteURL 从任意文本里提取站点地址：http(s):// 开头的词优先，
+// extractSiteURL 从任意文本里提取站点地址：http(s):// 开头的优先，
 // 其次 www.xxx 形式（补 https://）。找不到返回空串。
+// 中文输入常常不加空格（「帮我打开https://x.com然后每天签到」），所以不按「整个词
+// 以协议头开头」判断，而是在每个词里找协议头的位置，再把后面紧跟的中文和句末标点
+// 截掉 —— 否则要么找不到网址，要么把半句话当成网址去访问。
 func extractSiteURL(text string) string {
-	fields := strings.FieldsFunc(text, func(r rune) bool {
-		return r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '，' || r == '、' || r == '　'
-	})
+	fields := urlFields(text)
 	for _, f := range fields {
-		f = strings.Trim(f, "\"'“”()（）<>，。；！？,.;!?")
 		low := strings.ToLower(f)
-		if strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://") {
-			return f
+		for _, p := range []string{"http://", "https://"} {
+			if i := strings.Index(low, p); i >= 0 {
+				return cutURLTail(f[i:])
+			}
 		}
 	}
 	for _, f := range fields {
-		f = strings.Trim(f, "\"'“”()（）<>，。；！？,.;!?")
 		low := strings.ToLower(f)
-		if strings.HasPrefix(low, "www.") && strings.Contains(low[4:], ".") {
-			return "https://" + f
+		i := strings.Index(low, "www.")
+		// www. 前面只能是词首或中文：紧跟在英文/数字后面的不算（如 awww.x.com）。
+		if i >= 0 && (i == 0 || f[i-1] > 0x7e) && strings.Contains(low[i+4:], ".") {
+			return "https://" + cutURLTail(f[i:])
 		}
 	}
 	return ""
+}
+
+// urlFields 按空白和中文顿逗号切词，并去掉词两侧的引号、括号和句末标点。
+func urlFields(text string) []string {
+	fields := strings.FieldsFunc(text, func(r rune) bool {
+		return r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '，' || r == '、' || r == '　'
+	})
+	for i, f := range fields {
+		fields[i] = strings.Trim(f, "\"'“”()（）<>「」『』【】《》，。；！？,.;!?")
+	}
+	return fields
+}
+
+// cutURLTail 截掉网址末尾紧跟的中文/全角字符和句末标点。
+func cutURLTail(u string) string {
+	if i := strings.IndexFunc(u, func(r rune) bool { return r > 0x7e }); i > 0 {
+		u = u[:i]
+	}
+	return strings.TrimRight(u, "\"',.;!?")
 }
 
 // ---------------------------------------------------------------------------
@@ -572,17 +600,18 @@ func (s *Service) chatOpen(ctx context.Context, sess *ChatSession, set AISetting
 			"你可以说「重试」，或换个网址再试。")
 		return
 	}
-	// 分析结果持锁发布；用户首句可能带凭据，这里顺带脱敏回写（只改仍是原文的那条）。
+	// 分析结果持锁发布。首句与 Note 在建会话时已遮蔽凭据值；这里再过一遍是为兼容
+	// 旧版本落盘的会话（当时首句在开场结束前是原文），对已脱敏的文本是幂等的。
 	s.mu.Lock()
 	rawNote := sess.Note
-	uncensored := maskedUserText(rawNote, nil)
-	userMasked := uncensored != rawNote
+	censored := maskedUserText(rawNote, nil)
+	userMasked := censored != rawNote
 	sess.Analysis = &an
-	sess.Note = uncensored
+	sess.Note = censored
 	for i := range sess.Messages {
 		if sess.Messages[i].Role == ChatRoleUser && sess.Messages[i].Kind == ChatKindText &&
 			sess.Messages[i].Text == rawNote {
-			sess.Messages[i].Text = uncensored
+			sess.Messages[i].Text = censored
 			sess.Messages[i].HasCreds = userMasked
 		}
 	}
@@ -771,13 +800,10 @@ func (s *Service) chatActionTurn(ctx context.Context, sess *ChatSession, set AIS
 
 	s.mu.Lock()
 	if userMsgIdx >= 0 && userMsgIdx < len(sess.Messages) {
-		cur := sess.Messages[userMsgIdx].Text
-		masked := maskedUserText(userText, extracted)
-		// 落盘时已按形态预脱敏的，模型没提取出凭据就继续保持隐藏。
-		if masked != userText || cur == userText {
-			sess.Messages[userMsgIdx].Text = masked
-		}
-		sess.Messages[userMsgIdx].HasCreds = len(extracted) > 0 || sess.Messages[userMsgIdx].Text != userText
+		// 落盘版本 = 按形态遮蔽 + 模型提取出的凭据值一并遮蔽（比预落盘版本只会更严）。
+		final := maskedUserText(userText, extracted)
+		sess.Messages[userMsgIdx].Text = final
+		sess.Messages[userMsgIdx].HasCreds = final != userText
 	}
 	if err == nil {
 		sess.Messages = append(sess.Messages, ChatMessage{
@@ -895,7 +921,8 @@ func (s *Service) chatConsumeRetry(sess *ChatSession) bool {
 // ---------------------------------------------------------------------------
 
 // chatHistoryForLLM 构建送 LLM 的最近历史（最多 chatHistoryLimit 条）。硬约束：
-//   - 带凭据的用户消息一律替换成占位符（凭据值绝不进 LLM 上下文）；
+//   - 带凭据的用户消息：整句只是凭据的（「[已提供凭据：…]」）替换成统一占位符；
+//     其余已遮蔽凭据值的文本原样送（网址、说明这些上下文对后续轮次有用，值不在里面）；
 //   - 只送 kind=text 的消息：progress / draft / card 是给用户看的过程事件，
 //     不进上下文（进度条把对话切碎、草稿 YAML 挤爆上下文都是历史问题）；
 //   - skipIdx 是本轮用户消息已落盘的下标：它由调用方原文临时拼进去，这里跳过。
@@ -914,7 +941,7 @@ func (s *Service) chatHistoryForLLM(sess *ChatSession, skipIdx int) []ai.Message
 	}
 	out := make([]ai.Message, 0, len(msgs))
 	for _, m := range msgs {
-		if m.HasCreds {
+		if m.HasCreds && strings.HasPrefix(m.Text, chatCredNotePrefix) {
 			out = append(out, ai.Message{Role: m.Role, Content: "[用户已提供凭据，值保密]"})
 			continue
 		}
@@ -1257,34 +1284,151 @@ func tmpRun(sess *ChatSession) *Run {
 	return &Run{URL: sess.URL, Note: sess.Note, Credentials: sess.Credentials}
 }
 
-// maskedUserText 把用户原文里的凭据形态脱敏成占位文本。
-// creds 是解析出的凭据（可 nil）：文本里只要长得像凭据（cookie 头/键值串/长 token）
-// 就整段替换 —— 宁可多脱敏一段话，也不让凭据值进会话历史。
+// chatCredNotePrefix 是「整句只是凭据」的用户消息前缀（前端只发 credentials 时落的文本）。
+const chatCredNotePrefix = "[已提供凭据："
+
+// credHidden 是凭据值在会话历史里的占位符：用户气泡里看到的就是它，其余文字原样保留。
+const credHidden = "[凭据已隐藏]"
+
+// 凭据形态判定。
+//
+// 原则（2026-12-07 用户定）：普通消息绝不隐藏 —— 网址、中文长句、带 cookie 字样的提问
+// 都不是凭据，用户发了什么就显示什么；只有凭据值本身（整串 Cookie、「密码：值」、
+// 超长 token）不进会话历史、不进 LLM 上下文。
+// 旧判定「≥24 个连续非空白字符即凭据」对没有空格的中文句子必然误判
+// （「网址 + 中文说明」整句被换成「含疑似凭据」），已废弃。
+var (
+	// credURLRe 匹配网址：带协议头 / www. 开头，或前面是空白、括号、后面带路径的
+	// 无协议域名（bbs.xxx.com/forum-1-1.html）。网址没有空格、长度经常超过阈值，
+	// 但它是用户要我访问的地址 —— 判定前用哨兵把它摘出来，判完放回。
+	// 不带路径的裸域名不在这里处理（否则 JWT 这种带点的长串会被当成域名），
+	// 由 credDomainRe 在不透明长串判定里放行。
+	credURLRe = regexp.MustCompile(`(?i)(?:https?://|www\.)[^\s\x00<>"'（）【】《》，。；！？、“”‘’]+` +
+		`|(^|[\s(（「【"'“‘])(?:[a-z0-9-]{1,63}\.)+[a-z]{2,24}/[^\s\x00<>"'（）【】《》，。；！？、“”‘’]*`)
+	// credDomainRe 匹配一个整体就是域名的串（裸域名不是凭据）。
+	credDomainRe = regexp.MustCompile(`^(?i:(?:[a-z0-9-]{1,63}\.)+[a-z]{2,24})$`)
+	// credHeadedRe 匹配标头形凭据：cookie / 密码 / 账号 / token 等关键字后紧跟冒号或等号，
+	// 值是从那里到行尾（或第一个中文字符）的 ASCII 起头的串。两个捕获组：
+	// 1 关键字、2 分隔符（都保留），值紧随其后（遮蔽）。
+	credHeadedRe = regexp.MustCompile(`(?i)(cookie|cookies|password|passwd|pwd|token|secret|` +
+		`authorization|api[_-]?key|username|user[_-]?name|account|login|email|` +
+		`密码|口令|令牌|密钥|账号|帐号|用户名|邮箱)(\s*[:=：]\s*)` +
+		`[A-Za-z0-9._~!#$&*+,;=:%@/?'|\-]{4,}[^\r\n\x00\p{Han}，。；：！？、“”‘’]*`)
+	// credKVChainRe 匹配键值对串 k=v; k2=v2（Cookie / 账号密码的典型形态，至少两段）。
+	credKVChainRe = regexp.MustCompile(`[^\s\x00;=,，:："']{1,64}=[^\s\x00;,\r\n]{3,512}` +
+		`(?:;[^\S\x00\r\n]*[^\s\x00;=,，:："']{1,64}=[^\s\x00;,\r\n]{1,512})+`)
+	// credOpaqueRe 匹配不透明长串（≥32 位 Base64 / Hex / JWT 形态）。
+	credOpaqueRe = regexp.MustCompile(`[A-Za-z0-9._+/=-]{32,}`)
+)
+
+// maskedUserText 把用户原文里的凭据值遮蔽成 credHidden，其余文字原样保留。
+// creds 是已识别的凭据（结构化的或模型提取的，可 nil）：它们的值在原文里出现也一并遮掉。
 func maskedUserText(text string, creds map[string]string) string {
-	names := credentialNames(creds)
-	if len(names) == 0 {
-		// 没有结构化凭据：文本形态可疑（含 cookie 字样或长连续 token）也脱敏。
-		low := strings.ToLower(text)
-		if strings.Contains(low, "cookie") || containsLongToken(text) {
-			return "[用户消息含疑似凭据，已隐藏]"
+	shielded, urls := shieldURLs(text)
+	out := maskHeadedCreds(shielded)
+	out = credKVChainRe.ReplaceAllString(out, credHidden)
+	out = credOpaqueRe.ReplaceAllStringFunc(out, func(m string) string {
+		// 短的裸域名（带数字的长子域名）不是 token，放行。
+		if len(m) < 48 && credDomainRe.MatchString(m) {
+			return m
 		}
-		return text
+		if hasLetterAndDigit(m) {
+			return credHidden
+		}
+		return m
+	})
+	for _, v := range creds {
+		if credValueMaskable(v) {
+			out = strings.ReplaceAll(out, v, credHidden)
+		}
 	}
-	return "[已提供凭据：" + strings.Join(names, "、") + "（值已隐藏）]"
+	return restoreURLs(out, urls)
 }
 
-// containsLongToken 判断文本里是否有 ≥24 连续非空白字符（cookie/token 的典型形态）。
-func containsLongToken(text string) bool {
-	n := 0
-	for _, r := range text {
-		if r == ' ' || r == '\t' || r == '\n' || r == '\r' {
-			n = 0
-			continue
+// shieldURLs 把网址换成哨兵（\x00序号\x00），判完凭据形态后由 restoreURLs 放回。
+func shieldURLs(text string) (string, []string) {
+	locs := credURLRe.FindAllStringSubmatchIndex(text, -1)
+	if len(locs) == 0 {
+		return text, nil
+	}
+	var b strings.Builder
+	var urls []string
+	last := 0
+	for _, loc := range locs {
+		start := loc[0]
+		if len(loc) >= 4 && loc[2] >= 0 {
+			start = loc[3] // 无协议分支：前导的空白/括号不属于网址
 		}
-		n++
-		if n >= 24 {
-			return true
+		b.WriteString(text[last:start])
+		urls = append(urls, text[start:loc[1]])
+		b.WriteString("\x00" + strconv.Itoa(len(urls)-1) + "\x00")
+		last = loc[1]
+	}
+	b.WriteString(text[last:])
+	return b.String(), urls
+}
+
+// restoreURLs 是 shieldURLs 的逆操作。
+func restoreURLs(text string, urls []string) string {
+	for i, u := range urls {
+		text = strings.ReplaceAll(text, "\x00"+strconv.Itoa(i)+"\x00", u)
+	}
+	return text
+}
+
+// maskHeadedCreds 遮蔽「cookie: 值」这类标头形凭据的值；关键字、分隔符和值末尾的空白保留。
+func maskHeadedCreds(text string) string {
+	locs := credHeadedRe.FindAllStringSubmatchIndex(text, -1)
+	if len(locs) == 0 {
+		return text
+	}
+	var b strings.Builder
+	last := 0
+	for _, loc := range locs {
+		vStart, vEnd := loc[5], loc[1] // 值从第 2 组（分隔符）之后开始
+		trimEnd := vEnd
+		for trimEnd > vStart && (text[trimEnd-1] == ' ' || text[trimEnd-1] == '\t') {
+			trimEnd--
+		}
+		b.WriteString(text[last:vStart])
+		b.WriteString(credHidden)
+		b.WriteString(text[trimEnd:vEnd])
+		last = vEnd
+	}
+	b.WriteString(text[last:])
+	return b.String()
+}
+
+// hasLetterAndDigit：不透明长串必须同时含字母和数字才算 token（纯字母的长单词、
+// 纯数字的长编号不是）。
+func hasLetterAndDigit(s string) bool {
+	var letter, digit bool
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case c >= '0' && c <= '9':
+			digit = true
+		case (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'):
+			letter = true
 		}
 	}
-	return false
+	return letter && digit
+}
+
+// credValueMaskable 判断已识别的凭据值要不要在原文里做精确替换：
+// 含 = 或 ; 的（Cookie 形态）或 ≥6 位的 ASCII 串才遮；太短的、像一句中文的
+// （模型幻觉出的「凭据」）不动，免得把用户的正常句子抠掉一块。
+func credValueMaskable(v string) bool {
+	if len([]rune(v)) < 4 {
+		return false
+	}
+	if strings.ContainsAny(v, "=;") {
+		return true
+	}
+	for i := 0; i < len(v); i++ {
+		if v[i] > unicode.MaxASCII {
+			return false
+		}
+	}
+	return len([]rune(v)) >= 6
 }

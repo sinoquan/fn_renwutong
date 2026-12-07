@@ -70,9 +70,9 @@ func TestChatNoURLSmallTalk(t *testing.T) {
 	}
 
 	// ② 用户补网址 → 自动设置 URL 并启动探索，对话不中断（AI 回复照常落盘）。
-	if err := svc.ReplyChat(context.Background(), id, ChatReplyRequest{
-		Text: site.URL + " 帮我做每日积分领取",
-	}); err != nil {
+	// 网址后面紧跟中文、中间没有空格：这正是旧版被误判成「含疑似凭据」的形态。
+	msgText := site.URL + "帮我做每日积分领取"
+	if err := svc.ReplyChat(context.Background(), id, ChatReplyRequest{Text: msgText}); err != nil {
 		t.Fatalf("ReplyChat(URL) err = %v", err)
 	}
 	c = waitForChat(t, svc, id, 20*time.Second)
@@ -81,6 +81,15 @@ func TestChatNoURLSmallTalk(t *testing.T) {
 	}
 	if c.Status != ChatStatusWaiting || c.Analysis == nil {
 		t.Fatalf("补网址后 status = %s analysis=%v error=%s", c.Status, c.Analysis, c.Error)
+	}
+	shown := false
+	for _, msg := range c.Messages {
+		if msg.Role == ChatRoleUser && msg.Kind == ChatKindText && msg.Text == msgText && !msg.HasCreds {
+			shown = true
+		}
+	}
+	if !shown {
+		t.Fatalf("用户发的「网址+说明」没有原样显示：\n%+v", c.Messages)
 	}
 	hasReply := false
 	for _, msg := range c.Messages {
@@ -113,6 +122,9 @@ func TestChatNoURLSmallTalk(t *testing.T) {
 	}
 	if strings.Contains(string(b), "uid=1") {
 		t.Fatal("会话落盘泄露了凭据值")
+	}
+	if !strings.Contains(string(b), msgText) {
+		t.Fatal("会话落盘里没有用户那句原话（网址+说明应原样保存）")
 	}
 }
 
@@ -422,13 +434,16 @@ func TestHistoryExcludesProgress(t *testing.T) {
 		{Role: ChatRoleAI, Kind: ChatKindProgress, Text: "探测了 1 个入口", Step: StepProbe, At: 4},
 		{Role: ChatRoleAI, Kind: ChatKindDraft, Text: "规则草稿", Draft: &Draft{}, At: 5},
 		{Role: ChatRoleAI, Kind: ChatKindCard, Text: "失败", Card: &ChatCard{Type: ChatCardError, Title: "失败"}, At: 6},
-		{Role: ChatRoleUser, Kind: ChatKindText, Text: "[已提供凭据：cookie（值已隐藏）]", HasCreds: true, At: 7},
-		{Role: ChatRoleUser, Kind: ChatKindText, Text: "本轮原文（应被 skip）", At: 8},
+		{Role: ChatRoleUser, Kind: ChatKindText, Text: "帮我接入 https://x.example，cookie: [凭据已隐藏]", HasCreds: true, At: 7},
+		{Role: ChatRoleUser, Kind: ChatKindText, Text: "[已提供凭据：cookie（值已隐藏）]", HasCreds: true, At: 8},
+		{Role: ChatRoleUser, Kind: ChatKindText, Text: "本轮原文（应被 skip）", At: 9},
 	}}
-	got := svc.chatHistoryForLLM(sess, 7)
+	got := svc.chatHistoryForLLM(sess, 8)
 	want := []ai.Message{
 		{Role: ChatRoleUser, Content: "用户一"},
 		{Role: ChatRoleAI, Content: "AI 一"},
+		// 已遮蔽凭据值的文本原样送（网址、说明是有用上下文）；整句只是凭据的才换成统一占位符。
+		{Role: ChatRoleUser, Content: "帮我接入 https://x.example，cookie: [凭据已隐藏]"},
 		{Role: ChatRoleUser, Content: "[用户已提供凭据，值保密]"},
 	}
 	if len(got) != len(want) {

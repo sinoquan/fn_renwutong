@@ -394,6 +394,54 @@ func TestChatCredentialsFromText(t *testing.T) {
 	}
 }
 
+// ---- 结构化凭据 + 文字一起发：文字原样显示，凭据值不落盘 ----
+
+func TestChatCredentialsWithTextKeepsWords(t *testing.T) {
+	site, _ := newChatSite(t)
+	good := chatSiteYAML(site.URL)
+
+	m := &mockLLM{}
+	dispatchLLM(m, chatAnalysisJSON, []string{good}, nil)
+	dir := t.TempDir()
+	svc := newTestService(t, dir, m)
+
+	id, err := svc.StartChat(context.Background(), ChatStartRequest{Text: site.URL})
+	if err != nil {
+		t.Fatalf("StartChat() err = %v", err)
+	}
+	waitForChat(t, svc, id, 10*time.Second)
+	if err := svc.ReplyChat(context.Background(), id, ChatReplyRequest{
+		Text:        "这是那个站的 cookie，帮我接上",
+		Credentials: map[string]string{"value": "uid=1; sid=x"},
+	}); err != nil {
+		t.Fatalf("ReplyChat(text+creds) err = %v", err)
+	}
+	c := waitForChat(t, svc, id, 20*time.Second)
+	want := "这是那个站的 cookie，帮我接上"
+	shown := false
+	for _, msg := range c.Messages {
+		if msg.Role != ChatRoleUser || msg.Kind != ChatKindText {
+			continue
+		}
+		if strings.Contains(msg.Text, "uid=1") {
+			t.Fatalf("用户消息里带了凭据值：%q", msg.Text)
+		}
+		if msg.Text == want && msg.HasCreds {
+			shown = true
+		}
+	}
+	if !shown {
+		t.Fatalf("随凭据一起发的文字没有原样显示：\n%+v", c.Messages)
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "agent_chats", id+".json"))
+	if err != nil {
+		t.Fatalf("会话没落盘：%v", err)
+	}
+	if strings.Contains(string(b), "uid=1") || !strings.Contains(string(b), want) {
+		t.Fatalf("落盘内容不对（应含原话、不含凭据值）：%s", b)
+	}
+}
+
 // ---- 重启恢复：running 会话按进度改判 ----
 
 func TestChatRecoverOnRestart(t *testing.T) {
@@ -529,6 +577,12 @@ func TestExtractSiteURL(t *testing.T) {
 		"www.c.com 试试":             "https://www.c.com",
 		"没有网址的一段话":                 "",
 		"":                         "",
+		"https://www.52pojie.cn帮我做每日签到":    "https://www.52pojie.cn",
+		"帮我打开https://www.52pojie.cn然后每天签到": "https://www.52pojie.cn",
+		"http://127.0.0.1:49890帮我做每日积分领取":  "http://127.0.0.1:49890",
+		"看这个（https://x.com/a?b=1）。":        "https://x.com/a?b=1",
+		"看看www.d.com试试":                    "https://www.d.com",
+		"邮箱 someone@a.com 不算网址":            "",
 	}
 	for in, want := range cases {
 		if got := extractSiteURL(in); got != want {
@@ -537,14 +591,83 @@ func TestExtractSiteURL(t *testing.T) {
 	}
 }
 
+// ---- 用户消息脱敏：只遮蔽凭据值，普通消息原样保留 ----
+
 func TestMaskedUserText(t *testing.T) {
-	if got := maskedUserText("cookie: uid=1; sid=x", map[string]string{"cookie": "uid=1"}); strings.Contains(got, "uid=1") {
-		t.Fatalf("凭据未脱敏：%q", got)
+	cases := []struct {
+		name  string
+		text  string
+		creds map[string]string
+		want  string // 期望的落盘文本（逐字）
+	}{
+		{"网址+中文说明（没有空格，远超 24 字）原样显示",
+			"帮我接入 https://www.52pojie.cn/，做一个每日签到任务", nil,
+			"帮我接入 https://www.52pojie.cn/，做一个每日签到任务"},
+		{"中文长句原样显示",
+			"这个网站怎么自动签到我想每天自动领积分然后签到", nil,
+			"这个网站怎么自动签到我想每天自动领积分然后签到"},
+		{"带 cookie 字样的提问原样显示",
+			"cookie 过期了怎么办？", nil,
+			"cookie 过期了怎么办？"},
+		{"无协议头的域名+路径原样显示",
+			"帮我接入 bbs.52pojie.cn/forum-16-1-1.html 做签到", nil,
+			"帮我接入 bbs.52pojie.cn/forum-16-1-1.html 做签到"},
+		{"网址里的长查询参数是网址的一部分，不遮",
+			"打开 https://example.com/invite?token=abcdefghijklmnopqrstuvwxyz123456 帮我签到", nil,
+			"打开 https://example.com/invite?token=abcdefghijklmnopqrstuvwxyz123456 帮我签到"},
+		{"文件路径、版本号、纯字母长单词不是凭据",
+			"日志在 /var/apps/renwutong/data/agent_chats 里，版本 2.0.188.20261207，aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", nil,
+			"日志在 /var/apps/renwutong/data/agent_chats 里，版本 2.0.188.20261207，aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		{"一句话里夹了 cookie：只遮值，前后的说明保留",
+			"这是我的登录信息 cookie: uid=1; sid=x  帮我接上", nil,
+			"这是我的登录信息 cookie: [凭据已隐藏]  帮我接上"},
+		{"整串 Cookie 键值对",
+			"c_secure_uid=100; c_secure_pass=abcdef0123456789", nil,
+			"[凭据已隐藏]"},
+		{"密码：值",
+			"账号是 zhangsan，密码：abc123456，帮我接入 https://x.example", nil,
+			"账号是 zhangsan，密码：[凭据已隐藏]，帮我接入 https://x.example"},
+		{"长 token",
+			"token 一长串 ABCDEFGHIJKLMNOPQRSTUVWXYZ123456", nil,
+			"token 一长串 [凭据已隐藏]"},
+		{"JWT",
+			"Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc", nil,
+			"Authorization: [凭据已隐藏]"},
+		{"已识别的凭据值在原文里出现也遮掉",
+			"密码是 abcd1234", map[string]string{"password": "abcd1234"},
+			"密码是 [凭据已隐藏]"},
+		{"模型幻觉出的「凭据」（像一句中文）不遮",
+			"帮我做每日签到任务", map[string]string{"cookie": "签到任务"},
+			"帮我做每日签到任务"},
+		{"模型没提取出凭据但文本里有 cookie 值：仍遮值",
+			"cookie: uid=1; sid=x", map[string]string{"cookie": "uid=1"},
+			"cookie: [凭据已隐藏]"},
+		{"旧版占位文本幂等（不会被二次改写）", "[已提供凭据：cookie（值已隐藏）]", nil, "[已提供凭据：cookie（值已隐藏）]"},
+		{"旧版误判占位文本幂等", "[用户消息含疑似凭据，已隐藏]", nil, "[用户消息含疑似凭据，已隐藏]"},
+		{"带数字的裸域名不是 token", "帮我接入 bbs52pojie123.examplecommunity.com 做签到", nil,
+			"帮我接入 bbs52pojie123.examplecommunity.com 做签到"},
+		{"英文句子原样显示", "Please help me sign in to https://example.com every day, thanks", nil,
+			"Please help me sign in to https://example.com every day, thanks"},
+		{"账号=…; 密码=…：两段的值都遮掉，标签留着",
+			"账号=zhangsan; 密码=abc12345", nil, "账号=[凭据已隐藏] 密码=[凭据已隐藏]"},
+		{"Cookie: 单个键值对", "Cookie: abc=1", nil, "Cookie: [凭据已隐藏]"},
+		{"网址两侧是中文括号和标点", "（https://x.example/a?b=1），帮我看看", nil, "（https://x.example/a?b=1），帮我看看"},
 	}
-	if got := maskedUserText("普通的一段话", nil); got != "普通的一段话" {
-		t.Fatalf("普通文本不应脱敏：%q", got)
-	}
-	if got := maskedUserText("token 一长串 ABCDEFGHIJKLMNOPQRSTUVWXYZ123456", nil); strings.Contains(got, "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456") {
-		t.Fatalf("长 token 未脱敏：%q", got)
+	for _, tc := range cases {
+		got := maskedUserText(tc.text, tc.creds)
+		if got != tc.want {
+			t.Errorf("%s:\n maskedUserText(%q) =\n  %q\n want\n  %q", tc.name, tc.text, got, tc.want)
+		}
+		// 幂等：再过一遍结果不变（chatOpen 的兼容回写依赖这一点）。
+		if again := maskedUserText(got, tc.creds); again != got {
+			t.Errorf("%s: 不幂等：再脱敏一次变成 %q", tc.name, again)
+		}
+		if tc.creds != nil {
+			for _, v := range tc.creds {
+				if credValueMaskable(v) && strings.Contains(got, v) {
+					t.Errorf("%s: 凭据值 %q 仍留在文本里：%q", tc.name, v, got)
+				}
+			}
+		}
 	}
 }

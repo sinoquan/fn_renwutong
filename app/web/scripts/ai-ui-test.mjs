@@ -138,6 +138,18 @@ async function main() {
   assert('AI 消息带头像', doc.querySelectorAll('.chat-row.ai .chat-avatar svg').length >= 1, '')
 
   // ---------- ⑤ Cookie 检测标签 → 取消 → 再发走 credentials ----------
+  // 形态判定：长说明、带分号/等号的网址都不算凭据；无空白的超长 token 才算
+  const longDesc = '我想每天自动登录这个网站完成签到，'.repeat(16) // 320 字
+  setVal(chatInput(), longDesc)
+  await sleep(120)
+  assert('超过 200 字的普通长说明不出凭据标签', !doc.querySelector('.chat-credtag'), 'len=' + longDesc.length)
+  setVal(chatInput(), '帮我接入 https://www.52pojie.cn/home.php?mod=space;uid=1&do=profile 这个站点')
+  await sleep(120)
+  assert('带分号和等号的网址说明不出凭据标签', !doc.querySelector('.chat-credtag'), '')
+  const rawToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjF9.abcdefghijklmnopqrstuvwxyz012345'
+  setVal(chatInput(), rawToken)
+  await sleep(120)
+  assert('无空白的超长 token 仍出凭据标签', !!doc.querySelector('.chat-credtag'), '')
   const cookie = 'a_uid=12345; b_sid=abcdef; c_t=zzz'
   setVal(chatInput(), cookie)
   await sleep(120)
