@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"renwutong/internal/browser"
-	"renwutong/internal/cookiecloud"
 	"renwutong/internal/crypto"
 	"renwutong/internal/importer"
 	"renwutong/internal/netx"
@@ -372,7 +371,7 @@ func main() {
 
 	sch := scheduler.New(st, reg, key, *dataDir)
 	sch.Start(context.Background())
-	startCloudSync(context.Background(), st, sch)
+	sch.StartCloudSync(context.Background())
 	sch.StartDigest(context.Background())
 
 	// 启动清理一次，之后每 6 小时按保留天数清一次旧日志。
@@ -755,59 +754,6 @@ func initLogger() {
 		level = slog.LevelError
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: level})))
-}
-
-// startCloudSync 按设置周期自动同步 CookieCloud，每小时看一次是否到点。
-//
-// 与 scheduler.StartCloudSync 的区别只在一条守卫：设置里打开了开关、但服务器地址或 KEY
-// 为空时，直接跳过并且**不写 lastSync**（写了就会被当成同步成功），同时每天最多提醒一次。
-// 线上曾因为空配置每小时报一次错、累计 577 行；配置不完整是用户要去设置页处理的事，
-// 提醒一次就够了，剩下的交给"配置完整后自然开始同步"。
-func startCloudSync(ctx context.Context, st *store.Store, sch *scheduler.Scheduler) {
-	go func() {
-		t := time.NewTicker(time.Hour)
-		defer t.Stop()
-		time.Sleep(30 * time.Second)
-		var lastWarn time.Time
-		for {
-			// 周期为 off 只跳过本轮、不退出：设置页改了周期要能生效。
-			cron := st.GetSetting("cookiecloudCron", "off")
-			if cron != "off" && cron != "" && !cookiecloud.Configured(st.GetSetting("cookiecloudServer", ""), st.GetSetting("cookiecloudKey", "")) {
-				if time.Since(lastWarn) >= 24*time.Hour {
-					lastWarn = time.Now()
-					slog.Warn(cookiecloud.ErrNotConfigured.Error())
-				}
-			} else if cron != "off" && cron != "" && dueForCloudSync(st, cron) {
-				n, err := sch.SyncFromCloud()
-				if err != nil {
-					slog.Warn("CookieCloud 自动同步失败", "err", err)
-				} else {
-					slog.Info("CookieCloud 自动同步完成", "updated", n)
-				}
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-			}
-		}
-	}()
-}
-
-// dueForCloudSync 判断按 cron（daily / weekly）与上次同步时间，现在是否该同步。
-func dueForCloudSync(st *store.Store, cron string) bool {
-	var interval time.Duration
-	switch cron {
-	case "daily":
-		interval = 24 * time.Hour
-	case "weekly":
-		interval = 7 * 24 * time.Hour
-	default:
-		return false
-	}
-	var last int64
-	fmt.Sscanf(st.GetSetting("cookiecloudLastSync", "0"), "%d", &last)
-	return time.Now().Unix()-last >= int64(interval.Seconds())
 }
 
 // untilRandomHour 睡到当天凌晨的随机时刻（02:10–05:10）。

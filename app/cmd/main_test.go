@@ -1,9 +1,7 @@
 package main
 
 import (
-	"strconv"
 	"testing"
-	"time"
 
 	"renwutong/internal/store"
 )
@@ -17,31 +15,6 @@ func openTestStore(t *testing.T) *store.Store {
 	}
 	t.Cleanup(func() { _ = st.Close() })
 	return st
-}
-
-// TestDueForCloudSync：daily/weekly 按上次同步时间判断是否到点；off/未知周期永不到点。
-func TestDueForCloudSync(t *testing.T) {
-	st := openTestStore(t)
-	now := time.Now().Unix()
-	cases := []struct {
-		cron  string
-		last  int64
-		want  bool
-		label string
-	}{
-		{"daily", now - 25*3600, true, "daily 超过 24h 应到点"},
-		{"daily", now - 2*3600, false, "daily 未到 24h 不应到点"},
-		{"weekly", now - 8*24*3600, true, "weekly 超过 7 天应到点"},
-		{"weekly", now - 24*3600, false, "weekly 未到 7 天不应到点"},
-		{"off", 0, false, "off 永不到点"},
-		{"hourly", 0, false, "未知周期永不到点"},
-	}
-	for _, c := range cases {
-		_ = st.SetSetting("cookiecloudLastSync", strconv.FormatInt(c.last, 10))
-		if got := dueForCloudSync(st, c.cron); got != c.want {
-			t.Errorf("%s：dueForCloudSync(%s) = %v, want %v", c.label, c.cron, got, c.want)
-		}
-	}
 }
 
 // TestAutoUpdateSwitchReadsSetting：自更新开关每轮从 settings 读，默认关，设置页改完立刻可读。

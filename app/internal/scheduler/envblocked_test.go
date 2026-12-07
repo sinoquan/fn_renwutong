@@ -2,10 +2,13 @@ package scheduler
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"renwutong/internal/model"
 	"renwutong/internal/notify"
+	"renwutong/internal/store"
 )
 
 // 环境未就绪（没装浏览器等）不是任务失败：不重试、不计失败天数、不推送。
@@ -183,5 +186,39 @@ func TestRetryLimitForPolicyOverride(t *testing.T) {
 	}
 	if got := retryLimitFor(model.TypeKeepalive, plain); got != 1 {
 		t.Fatalf("未分类失败保活仍是 1 次，实际 %d", got)
+	}
+}
+
+// TestMaybeSyncSkipsWhenNotConfigured：CookieCloud 开关/周期都在，但地址或 KEY 为空时，
+// maybeSync 跳过同步、不写 lastSync（否则会被当成已同步），且提醒每天最多一次。
+func TestMaybeSyncSkipsWhenNotConfigured(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.Open(filepath.Join(dir, "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	_ = st.SetSetting("cookiecloudCron", "daily")
+	_ = st.SetSetting("cookiecloudEnabled", "true")
+	_ = st.SetSetting("cookiecloudServer", "http://127.0.0.1:1/cc")
+	// key 为空：fetch 一定不会发生，lastSync 不会被写
+	s := &Scheduler{st: st, pendingNotify: map[string]notify.Event{}}
+	s.maybeSync()
+	if got := st.GetSetting("cookiecloudLastSync", ""); got != "" {
+		t.Fatalf("配置不完整不应写 lastSync，got %q", got)
+	}
+	first := s.cloudWarnAt
+	if first.IsZero() {
+		t.Fatal("首次应记录提醒时间")
+	}
+	s.maybeSync()
+	if !s.cloudWarnAt.Equal(first) {
+		t.Fatal("24 小时内不应重复提醒")
+	}
+	s.cloudWarnAt = first.Add(-25 * time.Hour)
+	s.maybeSync()
+	// 不拿"新时间 ≠ 旧时间"判断：Windows 时钟粒度粗，两次 Now() 可能完全相同。
+	if time.Since(s.cloudWarnAt) > time.Hour {
+		t.Fatalf("超过 24 小时应再次刷新提醒时间，got %v", s.cloudWarnAt)
 	}
 }

@@ -117,36 +117,35 @@ func TestQuietHoursFlushByTimer(t *testing.T) {
 	}
 }
 
-// TestAutoPauseForcesNotify：自动暂停任务的事件不受静默限制，立刻发送。
-// 调度器调用点没有 Force 标记，靠文案关键字「自动暂停」识别。
+// TestAutoPauseForcesNotify：带 Force 标记的事件（调度器自动暂停任务时打上）不受静默限制，立刻发送；
+// 同一批里没带标记的普通事件仍然暂存。
 func TestAutoPauseForcesNotify(t *testing.T) {
 	m, cap, _ := newTestManager(t, true)
 
-	// ① 文案关键字识别（当前调度器的调用方式）
 	n := m.Dispatch(context.Background(), []Event{{
 		Kind: EventFailed, TaskID: 7, SiteName: "soulvoice", TaskName: "模拟登录",
-		Message: "连续 3 天失败，已自动暂停；修好后重新启用",
+		Message: "连续 3 天失败，已自动暂停；修好后重新启用", Force: true,
 	}})
 	if n != 1 || len(cap.msgs) != 1 {
-		t.Fatalf("自动暂停事件应立即发送，channels=%d msgs=%d", n, len(cap.msgs))
+		t.Fatalf("强制事件应立即发送，channels=%d msgs=%d", n, len(cap.msgs))
 	}
 	if !strings.Contains(cap.msgs[0].Brief, "已自动暂停") {
 		t.Fatalf("消息应带自动暂停说明，got %q", cap.msgs[0].Brief)
 	}
-	// ② 显式 Force 标记
-	n = m.Dispatch(context.Background(), []Event{{
-		Kind: EventFailed, TaskID: 8, SiteName: "x", Message: "y", Force: true,
-	}})
-	if n != 1 || len(cap.msgs) != 2 {
-		t.Fatalf("Force 事件应立即发送，channels=%d msgs=%d", n, len(cap.msgs))
-	}
-	// ③ 同一批里混着的普通事件仍然暂存，不被强制事件带着一起发
+	// 同一批里混着的普通事件仍然暂存，不被强制事件带着一起发
 	m.Dispatch(context.Background(), []Event{
-		{Kind: EventFailed, TaskID: 9, SiteName: "a", Message: "自动暂停"},
+		{Kind: EventFailed, TaskID: 9, SiteName: "a", Message: "连续 3 天失败，已自动暂停", Force: true},
 		{Kind: EventFailed, TaskID: 10, SiteName: "b", Message: "普通失败"},
 	})
-	if len(cap.msgs) != 3 || m.DeferredCount() != 1 {
+	if len(cap.msgs) != 2 || m.DeferredCount() != 1 {
 		t.Fatalf("普通事件应暂存：msgs=%d deferred=%d", len(cap.msgs), m.DeferredCount())
+	}
+	// 没有标记、只是文案里带「自动暂停」的事件不走强推（口径只认标记，不认文案）
+	m.Dispatch(context.Background(), []Event{
+		{Kind: EventFailed, TaskID: 11, SiteName: "c", Message: "文案里提到自动暂停"},
+	})
+	if len(cap.msgs) != 2 || m.DeferredCount() != 2 {
+		t.Fatalf("无标记事件应暂存：msgs=%d deferred=%d", len(cap.msgs), m.DeferredCount())
 	}
 }
 

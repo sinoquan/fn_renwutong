@@ -165,16 +165,6 @@ type Event struct {
 	Deferred bool `json:"-"`
 }
 
-// autoPauseKeyword 是调度器自动暂停任务时的文案关键字。
-//
-// 调度器直接调 Dispatch 而没打 Force 标记，这里按文案兜底识别，
-// 保证"任务被系统停掉"这件事无论几点都能立刻送到。
-const autoPauseKeyword = "自动暂停"
-
-func (e Event) forced() bool {
-	return e.Force || strings.Contains(e.Message, autoPauseKeyword)
-}
-
 // Dispatch 把一批事件合并成一条消息发给订阅的渠道。返回实际发出的渠道数。
 //
 // 去重与限流的账记在 settings 里（notifyRecent），这样重启后不会突然补发一堆旧告警。
@@ -209,7 +199,7 @@ func (m *Manager) Dispatch(ctx context.Context, evs []Event) int {
 			// 静默期：强制事件（自动暂停）照发，其余攒到静默期结束。
 			var immediate, later []Event
 			for _, e := range group {
-				if e.forced() {
+				if e.Force {
 					immediate = append(immediate, e)
 				} else {
 					e.Deferred = true

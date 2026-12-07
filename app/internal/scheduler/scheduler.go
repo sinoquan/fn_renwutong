@@ -48,6 +48,8 @@ type Scheduler struct {
 	// 让"同账号"的并发在 refresh+写回这段串行化。
 	accountLocks   map[string]*sync.Mutex
 	accountLocksMu sync.Mutex
+	// cloudWarnAt 是上次「CookieCloud 配置不完整」提醒的时间，用来把提醒压到每天一次。
+	cloudWarnAt time.Time
 }
 
 func New(st *store.Store, reg *sites.Registry, key *crypto.Keyring, dataDir string) *Scheduler {
@@ -278,8 +280,9 @@ func (s *Scheduler) runTask(ctx context.Context, task *model.Task, trigger strin
 					_ = s.st.SetTaskEnabled(task.ID, false)
 					msg = fmt.Sprintf("连续 %d 天失败，已自动暂停；修好后重新启用", days)
 					slog.Warn("连续失败达到上限，已自动暂停任务", "site", task.SiteID, "days", days)
+					// Force：任务被系统停掉这件事不受静默时段限制，半夜发生也立刻送到。
 					s.notifier.Dispatch(context.Background(), []notify.Event{{
-						Kind: notify.EventFailed, TaskID: task.ID,
+						Kind: notify.EventFailed, TaskID: task.ID, Force: true,
 						SiteName: siteName(task.SiteID, site), TaskName: task.Name,
 						Message: msg,
 					}})
@@ -475,6 +478,15 @@ func (s *Scheduler) StartCloudSync(ctx context.Context) {
 func (s *Scheduler) maybeSync() {
 	cron := s.st.GetSetting("cookiecloudCron", "off")
 	if cron == "off" || cron == "" {
+		return
+	}
+	// 配置不完整（开关开着但地址/KEY 没填）：跳过同步且不写 lastSync，
+	// 否则每小时失败一次、日志里刷屏。提醒每天最多一次 —— 这是用户要去设置页处理的事。
+	if !cookiecloud.Configured(s.st.GetSetting("cookiecloudServer", ""), s.st.GetSetting("cookiecloudKey", "")) {
+		if time.Since(s.cloudWarnAt) >= 24*time.Hour {
+			s.cloudWarnAt = time.Now()
+			slog.Warn(cookiecloud.ErrNotConfigured.Error())
+		}
 		return
 	}
 	var interval time.Duration
