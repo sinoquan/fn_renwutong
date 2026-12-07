@@ -27,7 +27,7 @@ provide('isMobile', isMobile)
 const moreOpen = ref(false)
 
 // ai 是流程页（不进桌面侧栏外的隐藏页）：#/ai/<会话id> 支持一级子路径，
-// 刷新后按 localStorage 最近会话恢复回聊天。
+// 刷新时地址栏带着会话 id，回到上次的聊天；不带 id 的 #/ai 是首屏引导。
 const pages = ['home', 'ai', 'tasks', 'sites', 'verify', 'live', 'sync', 'settings', 'about']
 function parseHash() {
   const seg = location.hash.replace(/^#\/?/, '').split('/')

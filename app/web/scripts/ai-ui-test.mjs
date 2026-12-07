@@ -194,13 +194,18 @@ async function main() {
   find(/^关闭$/).click()
   await sleep(300)
 
-  // ---------- ⑩ 成功卡链接跳我的任务 + 刷新恢复最近会话 ----------
+  // ---------- ⑩ 成功卡链接跳我的任务 + 不带 id 的 #/ai 回到首屏引导 ----------
+  const lastChatHash = window.location.hash // 当前会话地址，后面用它模拟"刷新回到同一会话"
   doc.querySelector('.chat-ok-card .chat-link').click()
   await sleep(600)
   assert('成功卡链接跳我的任务', window.location.hash === '#/tasks', window.location.hash)
-  await nav('#/ai') // 无参数：按 localStorage 最近会话恢复
+  await nav('#/ai') // 无参数：即使有历史会话，也停在首屏引导，不自动跳进上一次对话
   await sleep(900)
-  assert('刷新后回到最近会话 hash', /^#\/ai\/chat/.test(window.location.hash), window.location.hash)
+  assert('打开 AI 助手停在首屏引导（不自动跳进最近会话）', window.location.hash === '#/ai', window.location.hash)
+  assert('首屏有引导语和示例卡', /你好，我是任务通助手/.test(text()) && doc.querySelectorAll('.chat-card').length >= 4, text().slice(0, 200))
+  await nav(lastChatHash) // 等同于刷新：地址栏带会话 id
+  await sleep(900)
+  assert('带会话 id 的地址回到同一会话', lastChatHash === window.location.hash, window.location.hash)
   assert('历史消息完整渲染（步骤折叠摘要仍在）', /好嘞，我先去看看|Example 每日签到/.test(text()) && /访问站点 · 分析页面/.test(text()), text().slice(0, 200))
   assert('已加入状态不再显示加入按钮', !find(/^加入我的任务$/))
   assert('顶栏标题来自会话列表', /example\.com/.test(pageSub()), pageSub())

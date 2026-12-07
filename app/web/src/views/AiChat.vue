@@ -1,8 +1,9 @@
 // 「AI 助手」聊天页：像 ChatGPT 那样的对话——发消息、看回复、贴凭据、确认草稿。
 // 首屏是助手引导（头像 + 一句话 + 4 张示例卡），有会话后是消息流 + 固定在底部的输入区。
 //
-// 路由：#/ai/<会话id>（App.vue 支持一级子路径）。无 id 时按 localStorage
-// 最近会话恢复，刷新后回到上次的聊天。
+// 路由：#/ai/<会话id>（App.vue 支持一级子路径）。刷新时地址栏带着会话 id，自然回到
+// 上次的聊天；打开不带 id 的 #/ai（点侧栏「AI 助手」或「新对话」）一律回到首屏引导，
+// 不自动跳进上一次的对话——用户要的是一进来就看到"能帮我做什么"，历史从右上角进。
 // 行为：status=running/waiting 时 2s 轮询，idle/ready/failed/accepted 停止。
 //
 // 设计基调：AI 成功率不会是 100%，failed 和「只能人工」都是正常产出，
@@ -24,8 +25,6 @@ const toast = inject('toast')
 const tb = useTopbar()
 const tbToken = {}
 
-// 「刷新回到最近会话」用的键，aiMock.js 注释里同款
-const LAST_KEY = 'aiChatLast'
 // 到这些状态就停轮询；waiting 仍在等后端，继续轮询
 const STOP_STATUSES = ['idle', 'ready', 'failed', 'accepted']
 const POLL_MS = 2000
@@ -290,7 +289,6 @@ async function tick() {
     notFound.value = false
     pollErr.value = ''
     pollFails = 0
-    try { localStorage.setItem(LAST_KEY, id) } catch { /* 无痕模式等 */ }
     scrollBottom()
     const settled = !d || !d.status || STOP_STATUSES.includes(d.status)
     if (settled) loadSessions() // 到稳定态时顺手刷新历史列表的状态
@@ -298,10 +296,9 @@ async function tick() {
     if (settled) return
   } catch (e) {
     if (e.status === 404) {
-      // 会话可能已被清理：清掉「最近会话」，回到欢迎态
+      // 会话可能已被清理：给出「会话不存在」的提示 + 回欢迎态的入口
       notFound.value = true
       st.value = null
-      try { localStorage.removeItem(LAST_KEY) } catch { /* 忽略 */ }
       return
     }
     pollErr.value = e.message || '查询会话失败'
@@ -340,13 +337,8 @@ function resetSession(clearPending) {
 onMounted(() => {
   loadCfg()
   loadSessions()
+  // 不带会话 id 时停在首屏引导，不自动跳进最近一次对话（见文件头的路由说明）
   if (props.taskId) tick()
-  else {
-    // 刷新后按最近会话回到聊天
-    let last = ''
-    try { last = localStorage.getItem(LAST_KEY) || '' } catch { /* 忽略 */ }
-    if (last) emit('go', 'ai', last)
-  }
 })
 
 // hash 里换了会话 id（前进/后退/历史里点某条/继续那个会话）：重置后重新拉取。
@@ -417,7 +409,6 @@ async function deliver(item) {
     if (!props.taskId) {
       // 新会话：POST 建会话只能带 text；凭据类的第一句也先按文本发
       const r = await api.chatStart({ text: item.text })
-      try { localStorage.setItem(LAST_KEY, r.id) } catch { /* 无痕模式等 */ }
       loadSessions() // 新会话立刻进历史列表
       emit('go', 'ai', r.id) // hash 变化触发 watch → 拉会话
       return
@@ -469,7 +460,6 @@ async function startNewChat() {
     })
     if (!go) return
   }
-  try { localStorage.removeItem(LAST_KEY) } catch { /* 忽略 */ }
   resetSession(true)
   if (props.taskId) emit('go', 'ai', '')
 }
@@ -497,7 +487,6 @@ async function removeSession(s) {
     sessions.value = sessions.value.filter(x => x.id !== s.id)
     toast('已删除对话')
     if (s.id === props.taskId) {
-      try { localStorage.removeItem(LAST_KEY) } catch { /* 忽略 */ }
       keepHist = true // 回欢迎态，但下拉不关，还能接着删
       emit('go', 'ai', '')
     }

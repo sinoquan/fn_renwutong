@@ -37,7 +37,6 @@
 // 后端就绪后：删掉本文件，并去掉 api.js 顶部对 mockReq 的引用即可。
 
 const KEY = 'aiMock'
-const LAST_CHAT_KEY = 'aiChatLast' // 聊天页「刷新回到最近会话」用的 localStorage 键，与 AiChat.vue 一致
 
 function scenarioOf() {
   // 场景两个入口：URL 查询参数 ?aiMock=<场景>（便于自动化测试），或 localStorage['aiMock']
@@ -476,4 +475,4 @@ export function mockReq(method, path, body) {
 }
 
 // 导出给 Node 单测：真实 localStorage/location 不可用时也能驱动场景切换
-export const __internals = { scenarioOf, LAST_CHAT_KEY, credKindOf }
+export const __internals = { scenarioOf, credKindOf }
