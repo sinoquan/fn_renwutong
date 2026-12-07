@@ -168,6 +168,11 @@ function metaOf(type) {
   return (notifyData.value.metas || []).find(m => m.type === type) || { fields: [], label: type, hint: '', tutorial: '' }
 }
 
+// Secret 类字段（sendkey/token/webhook/pass/key）后端下发的是脱敏串：前 6 位 + ***（如 SCT123***）。
+// 用户没改就原样随 PUT 提交，后端自动还原成完整值；这里不做任何格式校验，只在脱敏串下方注明一句。
+const MASKED_RE = /^.{0,6}\*{3}$/
+function isMasked(v) { return MASKED_RE.test(String(v || '').trim()) }
+
 // 一次 PUT 落库。channels 由调用方给：新增渠道时先把新数组拼好再存，
 // 不能"先往列表里 push 一个空壳再保存"，那样点错一下就多一个空渠道。
 async function saveNotifyWith(channels) {
@@ -335,16 +340,14 @@ async function clearAiKey() {
   if (!ok) return
   aiClearing.value = true
   try {
-    // 路径按「相对当前页面」发，与 api.js 一致（飞牛网关下页面在 /app/renwutong/）
-    const r = await fetch('./api/settings/ai/key', { method: 'DELETE' })
-    if (!r.ok) {
-      let msg = `清除失败（${r.status}）`
-      try { const d = await r.json(); if (d && d.error) msg = d.error } catch (e) { /* 非 JSON 沿用状态码 */ }
-      throw new Error(msg)
-    }
+    // DELETE /api/settings/ai/key -> {ok}；走 api.js 与其它请求同一条路径
+    await api.aiKeyClear()
     ai.value.apiKey = ''
+    // 重新拉一遍：hasKey=false，baseUrl / model 保持不变
     const d = await api.aiSettings()
     aiHas.value.hasKey = d.hasKey === true
+    ai.value.baseUrl = d.baseUrl || ai.value.baseUrl || ''
+    ai.value.model = d.model || ai.value.model || ''
     toast('已清除 API Key')
   } catch (e) {
     toast(e.message)
@@ -514,7 +517,8 @@ async function testAi() {
         <div v-for="f in metaOf(ch.type).fields" :key="f.key" class="field">
           <label>{{ f.label }}<span v-if="f.required" style="color:#d14343"> *</span></label>
           <input class="input" :type="f.secret ? 'password' : 'text'"
-                 v-model="ch.config[f.key]" :placeholder="f.placeholder" />
+                 v-model="ch.config[f.key]" :placeholder="f.placeholder" autocomplete="new-password" />
+          <div v-if="f.secret && isMasked(ch.config[f.key])" class="help nc-saved">已保存，留空则不修改（当前显示的是脱敏值）</div>
           <div v-if="f.help" class="help">{{ f.help }}</div>
         </div>
 
@@ -669,6 +673,7 @@ async function testAi() {
 /* API Key 一行：输入框占满，「清除」按钮靠右；窄屏时按钮换行 */
 .ai-key-row { display: flex; gap: 6px; align-items: center; }
 .ai-key-row .input { flex: 1 1 0; min-width: 0; }
+.nc-saved { color: var(--ok, #137a41); }
 @media (max-width: 720px) {
   .ai-key-row { flex-wrap: wrap; }
   .ai-key-row .input { flex: 1 1 100%; }

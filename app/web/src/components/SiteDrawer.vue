@@ -251,6 +251,7 @@ onUnmounted(() => {
 const verifyTitle = computed(() => {
   if (site.value.verifyStatus === 'verified') return '已验证'
   if (site.value.verifyStatus === 'blocked') return '需处理'
+  if (site.value.verifyStatus === 'na') return '不适用'
   return site.value.capability === 'keepalive' ? '仅能保活' : '未接入'
 })
 
@@ -258,6 +259,7 @@ const verifyHint = computed(() => {
   const s = site.value
   if (s.verifyStatus === 'blocked') return s.verifyNote || '站点拦截了普通请求，需要浏览器才能通过'
   if (s.verifyStatus === 'verified') return '已经用真实账号跑通过，可以放心添加'
+  if (s.verifyStatus === 'na') return '这个站点由内置代码执行，不走验证；填好凭据后直接执行即可'
   if (s.capability === 'keepalive') {
     return '这个站点没有任务入口，只会访问首页维持活跃，不会产生实际收益'
   }

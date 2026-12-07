@@ -5,7 +5,7 @@ import SiteAvatar from '../components/SiteAvatar.vue'
 
 const toast = inject('toast', () => {})
 const items = ref([])
-const stats = ref({ total: 0, verified: 0, pending: 0, blocked: 0, checkin: 0, keepalive: 0, withTask: 0 })
+const stats = ref({ total: 0, verified: 0, pending: 0, blocked: 0, na: 0, checkin: 0, keepalive: 0, withTask: 0 })
 const loading = ref(true)
 const filter = ref('all')
 const keyword = ref('')
@@ -18,7 +18,8 @@ let timer = null
 
 const CAT_LABEL = { pt: 'PT', community: '社区', forum: '论坛', media: '影视', cloud: '云盘', game: '游戏', ai: 'AI', tool: '工具', airport: '机场', other: '其他' }
 
-const STATUS_TEXT = { verified: '已验证', pending: '未接入', blocked: '需处理' }
+// na = 不适用：kind=go 的站点由内置代码执行，不走「验证」这一套，不算 pending
+const STATUS_TEXT = { verified: '已验证', pending: '未接入', blocked: '需处理', na: '不适用' }
 const CAP_TEXT = { checkin: '任务接口', keepalive: '仅保活' }
 
 const counts = computed(() => ({
@@ -27,7 +28,8 @@ const counts = computed(() => ({
   notask: items.value.filter(i => !i.hasTask).length,
   verified: items.value.filter(i => i.verifyStatus === 'verified').length,
   pending: items.value.filter(i => i.verifyStatus === 'pending').length,
-  blocked: items.value.filter(i => i.verifyStatus === 'blocked').length
+  blocked: items.value.filter(i => i.verifyStatus === 'blocked').length,
+  na: items.value.filter(i => i.verifyStatus === 'na').length
 }))
 
 const filtered = computed(() => {
@@ -38,6 +40,7 @@ const filtered = computed(() => {
     if (filter.value === 'verified' && i.verifyStatus !== 'verified') return false
     if (filter.value === 'pending' && i.verifyStatus !== 'pending') return false
     if (filter.value === 'blocked' && i.verifyStatus !== 'blocked') return false
+    if (filter.value === 'na' && i.verifyStatus !== 'na') return false
     if (!kw) return true
     return [i.name, i.id, i.host, i.categoryText].join(' ').toLowerCase().includes(kw)
   })
@@ -50,7 +53,7 @@ const pageList = computed(() => {
 })
 
 function statusClass(s) {
-  return { verified: 'vs-ok', pending: 'vs-idle', blocked: 'vs-warn' }[s] || 'vs-idle'
+  return { verified: 'vs-ok', pending: 'vs-idle', blocked: 'vs-warn', na: 'vs-na' }[s] || 'vs-idle'
 }
 
 function toggle(id) {
@@ -152,6 +155,11 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
         <div class="vsum-hint">站点拦截或域名不可达</div>
       </div>
       <div class="vsum">
+        <div class="vsum-num na">{{ stats.na || 0 }}</div>
+        <div class="vsum-cap">不适用</div>
+        <div class="vsum-hint">内置代码执行的站点，不走验证</div>
+      </div>
+      <div class="vsum">
         <div class="vsum-num">{{ stats.checkin }}</div>
         <div class="vsum-cap">有任务入口</div>
         <div class="vsum-hint">能真正执行任务，不只是保活</div>
@@ -171,6 +179,7 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
         <span class="chip" :class="{ active: filter === 'verified' }" @click="filter = 'verified'; page = 1">已验证 {{ counts.verified }}</span>
         <span class="chip" :class="{ active: filter === 'pending' }" @click="filter = 'pending'; page = 1">未接入 {{ counts.pending }}</span>
         <span class="chip" :class="{ active: filter === 'blocked' }" @click="filter = 'blocked'; page = 1">需处理 {{ counts.blocked }}</span>
+        <span class="chip" :class="{ active: filter === 'na' }" @click="filter = 'na'; page = 1">不适用 {{ counts.na }}</span>
       </div>
       <div class="toolbar-right">
         <input class="input" style="width:200px" v-model="keyword" @input="page = 1" placeholder="搜站点名或域名" />
@@ -207,7 +216,8 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
           </tr>
         </thead>
         <tbody>
-          <tr v-for="i in pageList" :key="i.id" :class="{ 'row-off': !i.alive && i.aliveKnown }">
+          <!-- alive 三态：true / false / null（null = 还没巡检过），只有明确 false 才算失效 -->
+          <tr v-for="i in pageList" :key="i.id" :class="{ 'row-off': i.alive === false }">
             <td>
               <input type="checkbox" :checked="selected.has(i.id)" @change="toggle(i.id)" />
             </td>
@@ -258,10 +268,20 @@ onUnmounted(() => { if (timer) clearInterval(timer) })
     <div class="verify-note">
       <b>怎么看这个页面：</b>
       <b>已验证</b> = 有用真实账号跑通过；<b>未接入</b> = 域名能打开，但你还没在这个站加账号；
-      <b>需处理</b> = 站点拦截了普通请求或域名不可达。
+      <b>需处理</b> = 站点拦截了普通请求或域名不可达；<b>不适用</b> = 内置代码执行的站点，没有可验证的任务接口。
       注意「能力」列：标<b>仅保活</b>的站点没有任务入口，只访问首页维持活跃，不会产生实际收益；
       标<b>任务接口</b>的才是真的调用了站点任务。
       站点被「用账号执行」成功一次后，状态会自动变成已验证，不用手工点。
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 统计卡从 5 张变 6 张（多了「不适用」）：栅格同步改成 6 列，窄屏折成 3 列 */
+.verify-summary { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.vsum-num.na { color: #6b7280; }
+.vs-tag.vs-na { background: #f2f4f6; color: #8b919a; }
+@media (max-width: 900px) {
+  .verify-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+</style>

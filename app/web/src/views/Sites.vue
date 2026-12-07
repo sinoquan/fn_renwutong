@@ -168,6 +168,8 @@ const GROUP_ICON = {
 function tagText(s) {
   if (s.verifyStatus === 'blocked') return '需处理'
   if (s.verifyStatus === 'verified') return '已验证'
+  // na = 不适用：内置代码执行的站点没有可验证的任务接口
+  if (s.verifyStatus === 'na') return '不适用'
   if (s.capability === 'keepalive') return '仅保活'
   return '每日任务'
 }
