@@ -30,6 +30,8 @@ keyring
 # ===== 临时与噪音 =====
 app/*.png
 *.log
+__pycache__/
+*.pyc
 .DS_Store
 Thumbs.db
 

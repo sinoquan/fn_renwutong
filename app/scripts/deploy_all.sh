@@ -43,7 +43,9 @@ fi
 # 内置站点资料随版本覆盖；db / keyring / sites.json 一律不碰
 mkdir -p "$D/icons" "$D/donate"
 [ -f "$A/seed/site-meta.json" ] && cp -f "$A/seed/site-meta.json" "$D/site-meta.json"
-[ -f "$A/seed/site-alive.json" ] && cp -f "$A/seed/site-alive.json" "$D/site-alive.json"
+# 巡检结果是运行时数据（每轮全量巡检写回），只在缺失时铺种子，不能每次部署都拿仓库里的
+# 旧快照覆盖——否则巡检刚查到的结果一部署就丢，站点页又回到"一半站点没巡检过"。
+[ -f "$A/seed/site-alive.json" ] && [ ! -f "$D/site-alive.json" ] && cp "$A/seed/site-alive.json" "$D/site-alive.json"
 [ -d "$A/seed/icons" ] && cp -n "$A/seed/icons/"* "$D/icons/" 2>/dev/null || true
 [ -d "$A/seed/donate" ] && cp -n "$A/seed/donate/"* "$D/donate/" 2>/dev/null || true
 chown -R $APP:$APP "$D"
